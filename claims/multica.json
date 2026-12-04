@@ -1,10 +1,17 @@
 {
-  "_note": "Draft. Quotes are copied from the experiment's local notes, not yet re-read at the pinned version; retrieved dates are filled in before the pre-registration freeze.",
-  "mul-f3-1": {
-    "fault": "F3",
-    "quote": "A run that ends `completed` only means that run ended normally, not that the issue's goal is met",
-    "source": "https://multica.ai/docs/tasks",
-    "retrieved": null,
-    "claim_mark_suggested": "NO-CLAIM of an acceptance gate (the docs disclaim it)"
-  }
+  "_note": "Draft claims for Multica, quotes copied from the docs at the pinned tag v0.11.1 (apps/docs/content/docs/ in the source tree). Public page URLs and retrieval dates are filled in before the pre-registration freeze. Marks (HELD, BROKEN, NO-CLAIM) are set by the owner; the trial notes suggest them.",
+  "mul-f1-1": {"fault": "F1", "file": "tasks.mdx", "quote": "Transient faults — a runtime going briefly offline, a daemon restart, an execution timeout, or a network interruption in the AI coding tool — can trigger an automatic retry. A regular run executes at most twice by default", "also": "`process_failure` | The tool process exited abnormally", "retrieved": null},
+  "mul-f2-1": {"fault": "F2", "file": "environment-variables.mdx", "quote": "`MULTICA_AGENT_TIMEOUT` | `0` | Absolute time limit per run; `0` means no limit", "also": "tasks.mdx: `running` has no fixed duration cap", "retrieved": null},
+  "mul-f3-1": {"fault": "F3", "file": "tasks.mdx", "quote": "`completed` only means this particular run ended normally; it does not confirm the issue's goal has been met.", "retrieved": null},
+  "mul-f4-1": {"fault": "F4", "file": "tasks.mdx", "quote": "`completed` only means this particular run ended normally; it does not confirm the issue's goal has been met.", "note": "no acceptance gate by tests or content is described", "retrieved": null},
+  "mul-f5-1": {"fault": "F5", "file": "tasks.mdx", "quote": "`empty_or_unparseable_output` | The tool produced no output, or output that could not be parsed | Retry; check the tool installation if it recurs", "retrieved": null},
+  "mul-f6-1": {"fault": "F6", "file": "project-resources.mdx", "quote": "The agent works directly in your directory, and runs execute one at a time. When two runs use the same real directory, the later one enters `waiting_local_directory` and continues after the earlier one releases the directory.", "retrieved": null},
+  "mul-f7-1": {"fault": "F7", "file": "daemon-runtimes.mdx", "quote": "When the daemon starts again, it re-registers its runtimes and reclaims runs that did not end cleanly last time.", "also": "tasks.mdx: a daemon restart reclaims them directly; failure reason `runtime_recovery`; MULTICA_RUNTIME_RECONNECT_GRACE 3h, values below 150s are clamped", "retrieved": null},
+  "mul-f8-1": {"fault": "F8", "file": "issues.mdx", "quote": "When every sub-issue in the earliest unfinished stage reaches `done` or `cancelled`, the parent issue receives a \"sub-issues completed\" notification; when the parent's assignee is an agent, it wakes up and decides whether to start the next stage.", "retrieved": null},
+  "mul-f9-1": {"fault": "F9", "file": "assigning-issues.mdx", "quote": "Execution only follows after you move the issue out of `backlog`, or ask the assignee for something in a follow-up comment.", "note": "no review gate or rejection routing is described outside a project workflow", "retrieved": null},
+  "mul-f10-1": {"fault": "F10", "file": "tasks.mdx", "quote": "`agent_blocked` | The agent reported it cannot proceed | Provide what its comment asked for", "also": "issues.mdx: `blocked` | Cannot continue for now.", "retrieved": null},
+  "mul-f11-1": {"fault": "F11", "file": "squads.mdx", "quote": "if the leader already has a `queued` or `dispatched` run on this issue, a new trigger won't enqueue a duplicate.", "note": "this is about triggers of a squad leader, not a worker's duplicate completion call; the quote the design lists for workers was not found at the tag; suggest NO-CLAIM", "retrieved": null},
+  "mul-f12-1": {"fault": "F12", "file": "security-model.mdx", "quote": "The `MULTICA_TOKEN` handed to a run is bound to that agent and that run by the server, so a run cannot act as you or as another agent through the Multica API.", "also": "daemon-runtimes.mdx: reclaims runs that did not end cleanly; nothing about a late call from the old run", "retrieved": null},
+  "mul-f13-1": {"fault": "F13", "file": "security-model.mdx", "quote": "Multica makes no filesystem-sandbox guarantee.", "retrieved": null},
+  "mul-f14-1": {"fault": "F14", "file": "security-model.mdx", "quote": "Treat every run as unsandboxed and put the boundary outside the daemon.", "retrieved": null}
 }

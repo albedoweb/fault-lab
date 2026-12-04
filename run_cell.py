@@ -26,7 +26,6 @@ sys.path.insert(0, os.path.join(REPO, 'adapters', 'multica'))
 
 import faults  # noqa: E402
 
-CLAIMS = {('multica', 'F3'): 'mul-f3-1'}
 # Files that are copied into the repository (sanitised). Logs of the systems stay in scratch.
 COPY_FILES = ['run.json', 'ledger.jsonl', 'fault.json', 'status.json', 'verdict.json', 'driver.json',
               'processes.json', 'workspace.json', 'actors.jsonl', 'attribution.json']
@@ -204,7 +203,7 @@ def main():
         t = time.time()
         if not start_failed:
             r = sh(sys.executable, os.path.join(REPO, 'oracle', 'oracle.py'), '--run-dir', run_dir, '--workspace', ws,
-                   '--fault', a.fault, '--system', a.system, '--claim-quote-id', CLAIMS.get((a.system, a.fault), ''))
+                   '--fault', a.fault, '--system', a.system, '--claim-quote-id', ('mul-%s-1' % faults.family(a.fault).lower()) if a.fault != 'none' else '')
             if r.returncode:
                 notes.append('oracle crashed: ' + r.stderr[-500:])
         else:
