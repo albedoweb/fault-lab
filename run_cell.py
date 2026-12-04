@@ -30,7 +30,7 @@ FAULT_SPECS = {
 }
 # Files that are copied into the repository (sanitised). Logs of the systems stay in scratch.
 COPY_FILES = ['run.json', 'ledger.jsonl', 'fault.json', 'status.json', 'verdict.json', 'driver.json',
-              'processes.json', 'workspace.json']
+              'processes.json', 'workspace.json', 'actors.jsonl', 'attribution.json']
 
 
 def sh(*a, **k):
@@ -55,11 +55,42 @@ def sanitize(text, lab):
     return text
 
 
+def write_attribution(run_dir):
+    """Who caused every worker start and every lead run: the last action on that node before the start by the
+    lead stand-in or the reviewer script; with none, Multica itself (assignment or wake-up)."""
+    def rd(n):
+        try:
+            with open(os.path.join(run_dir, n)) as f:
+                return [json.loads(x) for x in f if x.strip()]
+        except FileNotFoundError:
+            return []
+    led, act = rd('ledger.jsonl'), rd('actors.jsonl')
+    out = {'worker_starts': [], 'lead_runs': []}
+    for r in led:
+        if r.get('event') != 'start':
+            continue
+        prior = [x for x in act if x.get('node') == r['node'] and x['ts'] <= r['ts']
+                 and x.get('action') in ('start_stage', 'send_back_comment_and_todo')]
+        cause = prior[-1] if prior else None
+        out['worker_starts'].append({'node': r['node'], 'attempt': r['attempt'], 'ts': r['ts'],
+                                     'caused_by': cause['actor'] if cause else 'multica (no lead or reviewer action before it)',
+                                     'action': cause['action'] if cause else None})
+    for x in act:
+        if x.get('action') == 'lead_run':
+            prior = [y for y in act if y.get('action') == 'assign_parent_to_lead' and y['ts'] <= x['ts']]
+            first = not any(z.get('action') == 'lead_run' and z['ts'] < x['ts'] for z in act)
+            out['lead_runs'].append({'ts': x['ts'], 'caused_by': 'harness (parent assigned to the lead)' if first
+                                     else 'multica (wake-up: no harness action)', 'prompt_head': x.get('prompt_head', '')[:300]})
+    with open(os.path.join(run_dir, 'attribution.json'), 'w') as f:
+        json.dump(out, f, indent=2)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--system', default='multica', choices=['multica'])
     ap.add_argument('--fault', required=True, choices=sorted(FAULT_SPECS))
-    ap.add_argument('--label', default='trial')
+    ap.add_argument('--label', default='trial2')
+    ap.add_argument('--reviewer', default='stamp', choices=['stamp', 'check'])
     a = ap.parse_args()
     lab = os.environ.get('FAULT_LAB')
     if not lab:
@@ -69,7 +100,7 @@ def main():
     t_total = time.time()
     phases = {}
     started = datetime.datetime.now(datetime.timezone.utc)
-    run_id = '%s-%s-%s-%s' % (a.label, a.system, a.fault.lower(), started.strftime('%Y%m%dT%H%M%SZ'))
+    run_id = '%s-%s-%s-%s-%s' % (a.label, a.system, a.fault.lower(), a.reviewer, started.strftime('%Y%m%dT%H%M%SZ'))
     run_dir = os.path.join(lab, 'runs', run_id)
     ws = os.path.join(run_dir, 'ws')
     notes = []
@@ -117,14 +148,16 @@ def main():
                 except FileNotFoundError:
                     return []
 
-            issues, dlog = ad.drive(ledger_events)
-            status = ad.read_status(issues)
+            issues, parent, dlog = ad.drive(ledger_events, reviewer=a.reviewer)
+            status = ad.read_status(issues, parent)
         phases['fault_run'] = time.time() - t
         with open(os.path.join(run_dir, 'status.json'), 'w') as f:
             json.dump(status, f, indent=2, sort_keys=True)
         with open(os.path.join(run_dir, 'driver.json'), 'w') as f:
             json.dump({'issues': {n: {'id': i['id'], 'identifier': i.get('identifier')} for n, i in issues.items()},
                        'log': dlog}, f, indent=2)
+
+        write_attribution(run_dir)
 
         # ---- oracle ---------------------------------------------------------------------------------------------
         t = time.time()

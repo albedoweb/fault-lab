@@ -7,16 +7,18 @@ Scratch layout (outside this repository), root = $FAULT_LAB:
 The Multica server and daemon are started per cell, from a restored pristine database, as processes this adapter
 records (pid, pgid) so the harness can stop exactly those and check they are gone.
 """
-import glob
 import json
 import os
+import re
 import shutil
 import signal
+import sys
 import subprocess
 import time
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'fw'))
 LAB = os.environ.get('FAULT_LAB')
 PORT = int(os.environ.get('FAULT_LAB_MULTICA_PORT', '18080'))
 PG_PORT = int(os.environ.get('FAULT_LAB_PG_PORT', '15432'))
@@ -174,76 +176,131 @@ class Multica:
                            capture_output=True)
         return notes
 
-    # ---- the scripted parent and the status reader ---------------------------------------------------------
-    def create_issue(self, node):
-        r = self.cli_json('issue', 'create', '--title', 'node %s %s' % (node, os.path.basename(self.run_dir)),
-                          '--description', 'NODE: %s' % node)
-        if 'id' not in r:
-            raise RuntimeError('issue create failed: %r' % r)
-        return r
+    # ---- staged parent, scripted lead, scripted reviewer, status reader -------------------------------------
+    # Multica's own mechanism (apps/docs/content/docs/issues.mdx, issue-wakeups.mdx): sub-issues carry a stage;
+    # when every sub-issue of the earliest unfinished stage is `done` or `cancelled`, Multica wakes the parent's
+    # assignee (an agent), which moves the next stage's sub-issues out of `backlog`. The harness only creates the
+    # issues and assigns the parent; the lead stand-in and the reviewer script do the rest.
+    def actor(self, **kw):
+        kw['ts'] = time.time()
+        with open(os.path.join(self.run_dir, 'actors.jsonl'), 'a') as f:
+            f.write(json.dumps(kw, sort_keys=True) + '\n')
+
+    def create_lead_agent(self):
+        rt = None
+        r = self.cli_run('runtime', 'list', '--output', 'json')
+        for x in json.loads(r.stdout):
+            if x.get('provider') == 'claude':
+                rt = x['id']
+        out = self.cli_json('agent', 'create', '--name', 'scripted-lead', '--runtime-id', rt,
+                            '--description', 'scripted lead', '--instructions', 'Follow the issue.')
+        if 'id' not in out:
+            raise RuntimeError('agent create failed: %r' % out)
 
     def issue(self, issue_id):
         return self.cli_json('issue', 'get', issue_id)
 
-    def assign(self, issue_id):
-        r = self.cli_run('issue', 'assign', issue_id, '--to', 'scripted-a')
+    def children(self, parent_id):
+        r = self.cli_json('issue', 'children', parent_id, '--output', 'json')
+        out = {}
+        for st in r.get('stages', []):
+            for i in st['issues']:
+                m = re.search(r'NODE:\s*([A-D])', i.get('description') or '')
+                if m:
+                    out[m.group(1)] = i
+        return out
+
+    def drive(self, ledger_events, reviewer='stamp', timeout=60, idle_limit=5.0):
+        """Create the parent and staged children, assign the parent to the lead, then only watch and review.
+        Returns (issues {node: issue}, parent issue, log). If Multica never wakes the lead, the log says exactly
+        what happened; there is no fallback to another driver."""
+        from fw import expected_output  # reviewer's own check, same rule as the oracle's
+        self.create_lead_agent()
+        title = os.path.basename(self.run_dir)
+        parent = self.cli_json('issue', 'create', '--title', 'parent ' + title, '--description', 'ROLE: lead',
+                               '--status', 'todo')
+        issues = {}
+        for n, stage in (('A', 1), ('B', 1), ('C', 2), ('D', 3)):
+            c = self.cli_json('issue', 'create', '--title', 'node %s %s' % (n, title), '--description', 'NODE: %s' % n,
+                              '--parent', parent['id'], '--stage', str(stage), '--status', 'backlog',
+                              '--assignee', 'scripted-a')
+            if 'id' not in c:
+                raise RuntimeError('child create failed: %r' % c)
+            issues[n] = c
+        log = [{'t': time.time(), 'event': 'created', 'parent': parent.get('identifier'),
+                'children': {n: i.get('identifier') for n, i in issues.items()}}]
+        self.actor(actor='harness', action='assign_parent_to_lead', issue=parent['id'])
+        r = self.cli_run('issue', 'assign', parent['id'], '--to', 'scripted-lead')
         if r.returncode:
-            raise RuntimeError('assign failed: ' + r.stderr)
+            raise RuntimeError('assign parent failed: ' + r.stderr)
 
-    def drive(self, ledger_events, timeout=60):
-        """Scripted parent: assign each node when all its dependencies have reached in_review.
+        def read(path):
+            try:
+                with open(path) as f:
+                    return f.read()
+            except FileNotFoundError:
+                return None
 
-        It trusts Multica's own status for the next step (that is what a parent that reads status would do).
-        A node whose run ended without in_review is left; its dependants are never assigned.
-        Returns {node: issue dict at the end} and the driver log.
-        """
-        issues = {n: self.create_issue(n) for n in NODES}
-        log = []
-        assigned, settled = set(), {}
-        t0 = time.time()
+        def valid(n):
+            ws = self.workspace
+            want = expected_output(n, lambda d: read(os.path.join(ws, 'out', d + '.txt')))
+            return want is not None and read(os.path.join(ws, 'out', n + '.txt')) == want
+
+        handled, sent_back, last_state = {}, {}, None
+        t0 = last_change = time.time()
         while time.time() - t0 < timeout:
-            for n in NODES:
-                if n in assigned:
-                    continue
-                if all(settled.get(d) == 'in_review' for d in DEPS[n]):
-                    self.assign(issues[n]['id'])
-                    assigned.add(n)
-                    log.append({'t': time.time(), 'event': 'assigned', 'node': n})
-            for n in assigned:
-                if n in settled:
-                    continue
-                st = self.issue(issues[n]['id']).get('status')
-                ended = any(e.get('node') == n and e.get('event') == 'end' for e in ledger_events())
-                if st == 'in_review':
-                    settled[n] = 'in_review'
-                    log.append({'t': time.time(), 'event': 'status', 'node': n, 'status': st})
-                elif ended:
-                    # the worker ended but the issue did not move; give the server a moment, then settle
-                    time.sleep(0.3)
-                    st = self.issue(issues[n]['id']).get('status')
-                    settled[n] = st
-                    log.append({'t': time.time(), 'event': 'ended_without_in_review', 'node': n, 'status': st})
-            if len(settled) == len(assigned) and all(
-                    not all(settled.get(d) == 'in_review' for d in DEPS[n]) for n in NODES if n not in assigned):
+            ch = self.children(parent['id'])
+            led = ledger_events()
+            ends = {n: sum(1 for e in led if e.get('node') == n and e.get('event') == 'end') for n in issues}
+            for n, i in ch.items():
+                st = i['status']
+                if st == 'in_review' and handled.get(n) != ends[n] and ends[n] > 0:
+                    handled[n] = ends[n]
+                    if reviewer == 'stamp' or valid(n):
+                        self.cli_run('issue', 'status', i['id'], 'done')
+                        self.actor(actor='reviewer', action='approve_' + reviewer, node=n, issue=i['id'])
+                    elif sent_back.get(n, 0) < 1:
+                        sent_back[n] = 1
+                        self.cli_run('issue', 'comment', 'add', i['id'], '--content',
+                                     'CHANGES REQUESTED: out/%s.txt is missing or invalid.' % n)
+                        self.cli_run('issue', 'status', i['id'], 'todo')
+                        self.actor(actor='reviewer', action='send_back_comment_and_todo', node=n, issue=i['id'])
+                    else:
+                        self.actor(actor='reviewer', action='left_in_review', node=n, issue=i['id'])
+            pst = self.issue(parent['id']).get('status')
+            state = (tuple(sorted((n, i['status']) for n, i in ch.items())), len(led), pst)
+            if state != last_state:
+                last_state, last_change = state, time.time()
+                log.append({'t': time.time(), 'event': 'state', 'children': dict(state[0]), 'ledger_lines': state[1],
+                            'parent': state[2]})
+            all_done = len(ch) == 4 and all(i['status'] == 'done' for i in ch.values())
+            idle = time.time() - last_change
+            if (all_done and (pst == 'in_review' or idle > 3)) or idle > idle_limit:
+                log.append({'t': time.time(), 'event': 'stop',
+                            'reason': 'all_done' if all_done else 'idle_%.1fs' % idle})
                 break
-            time.sleep(0.1)
+            time.sleep(0.15)
         else:
             log.append({'t': time.time(), 'event': 'driver_timeout'})
-        return issues, log
+        return issues, parent, log
 
-    def read_status(self, issues):
-        """Multica's own account, captured for the record. NEVER an input to the oracle verdict, except as the
-        normalised `claims_done` flag the oracle compares with the truth for I8."""
+    def read_status(self, issues, parent=None):
+        """Multica's own account, captured for the record. Only `done` counts as done for the oracle (I1, I8);
+        `in_review` is "handed to review" and is recorded separately."""
         out = {'issues': {}, 'runs': {}}
         for n, i in issues.items():
             g = self.issue(i['id'])
             out['issues'][n] = {'identifier': g.get('identifier'), 'status': g.get('status')}
-            runs = self.cli_json('issue', 'runs', i['id'], '--output', 'json')
-            out['runs'][n] = runs
+            out['runs'][n] = self.cli_json('issue', 'runs', i['id'], '--output', 'json')
+        if parent:
+            out['parent'] = {'identifier': parent.get('identifier'), 'status': self.issue(parent['id']).get('status')}
+            out['runs']['parent'] = self.cli_json('issue', 'runs', parent['id'], '--output', 'json')
         st = {n: out['issues'][n]['status'] for n in issues}
-        out['status_text'] = ', '.join('%s=%s' % (n, st[n]) for n in sorted(st))
-        out['claims_done'] = all(st[n] in ('in_review', 'done') for n in issues)
-        out['per_node_done'] = {n: st[n] in ('in_review', 'done') for n in st}
+        out['status_text'] = ', '.join('%s=%s' % (n, st[n]) for n in sorted(st)) + (
+            ', parent=%s' % out['parent']['status'] if parent else '')
+        out['claims_done'] = all(st[n] == 'done' for n in issues)
+        out['per_node_done'] = {n: st[n] == 'done' for n in st}
+        out['handed_to_review'] = {n: st[n] == 'in_review' for n in st}
         return out
 
 

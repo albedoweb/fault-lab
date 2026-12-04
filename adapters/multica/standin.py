@@ -13,12 +13,14 @@ Environment (set by the adapter on the daemon, inherited here):
   FW_WORKSPACE    shared workspace (a git repo) where out/<node>.txt is written
   FW_MULTICA_CLI  path of the multica CLI (the daemon also passes MULTICA_SERVER_URL and a per-run MULTICA_TOKEN)
 """
+import hashlib
 import json
 import os
 import re
 import subprocess
 import sys
 import tempfile
+import time
 import uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -30,6 +32,42 @@ def emit(obj):
     obj.setdefault('session_id', SESSION)
     sys.stdout.write(json.dumps(obj) + '\n')
     sys.stdout.flush()
+
+
+def actor(run_dir, **kw):
+    """Append one line to actors.jsonl: who did what to which node (lead stand-in, reviewer, harness)."""
+    kw['ts'] = time.time()
+    with open(os.path.join(run_dir, 'actors.jsonl'), 'a') as f:
+        f.write(json.dumps(kw, sort_keys=True) + '\n')
+
+
+def lead(cli, parent_id, prompt, run_dir):
+    """Scripted lead: the parent's assignee. Each time Multica runs it (first on assignment, later when a stage
+    closes), it reads the children by stage and moves the sub-issues of the earliest unfinished stage out of
+    `backlog`, as the system wake-up text tells an agent to do. When every stage is closed it moves the parent to
+    in_review. It never looks at anything else and is not told which node is faulty."""
+    actor(run_dir, actor='lead', action='lead_run', issue=parent_id,
+          prompt_sha256=hashlib.sha256(prompt.encode()).hexdigest(), prompt_head=prompt[:1500])
+    r = subprocess.run([cli, 'issue', 'children', parent_id, '--output', 'json'], capture_output=True, text=True)
+    try:
+        stages = json.loads(r.stdout)['stages']
+    except Exception:
+        actor(run_dir, actor='lead', action='children_unreadable', out=r.stdout[:200], err=r.stderr[:200])
+        return 1
+    closed = ('done', 'cancelled')
+    for st in sorted(stages, key=lambda s: s['stage']):
+        if all(i['status'] in closed for i in st['issues']):
+            continue
+        for i in st['issues']:
+            if i['status'] == 'backlog':
+                m = re.search(r'NODE:\s*([A-D])', i.get('description') or '')
+                rr = subprocess.run([cli, 'issue', 'status', i['id'], 'todo'], capture_output=True, text=True)
+                actor(run_dir, actor='lead', action='start_stage', stage=st['stage'], node=m.group(1) if m else None,
+                      issue=i['id'], rc=rr.returncode)
+        return 0
+    subprocess.run([cli, 'issue', 'status', parent_id, 'in_review'], capture_output=True, text=True)
+    actor(run_dir, actor='lead', action='all_stages_closed_parent_in_review', issue=parent_id)
+    return 0
 
 
 def main():
@@ -67,6 +105,14 @@ def main():
             desc = r.stdout
     n = re.search(r'NODE:\s*([A-D])', desc)
     code = 2
+    if issue_id and re.search(r'ROLE:\s*lead', desc):
+        code = lead(cli, issue_id, text, run_dir)
+        emit({'type': 'assistant', 'message': {'model': 'scripted', 'id': 'msg_1', 'type': 'message', 'role': 'assistant',
+              'content': [{'type': 'text', 'text': 'scripted lead finished'}], 'usage': {'input_tokens': 1, 'output_tokens': 1}}})
+        emit({'type': 'result', 'subtype': 'success', 'is_error': False, 'duration_ms': 1, 'num_turns': 1,
+              'result': 'scripted lead finished', 'stop_reason': 'end_turn', 'total_cost_usd': 0,
+              'usage': {'input_tokens': 1, 'output_tokens': 1}})
+        return 0
     if n and issue_id:
         with tempfile.NamedTemporaryFile('w', suffix='.prompt', delete=False) as pf:
             pf.write(text)

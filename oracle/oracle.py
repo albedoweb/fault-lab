@@ -62,12 +62,13 @@ def alive(pid):
     return bool(s) and not s.startswith('Z')
 
 
-def evaluate(ledger, ws, status, fault):
+def evaluate(ledger, ws, status, fault, actors=()):
     ev = {}
     tr = truth(ws)
     ev['truth'] = tr
     ev['git_status'] = git(ws, 'status', '--porcelain')
     ev['git_log'] = git(ws, 'log', '--oneline')
+    ev['actors'] = actors
     first_start = {}
     for r in ledger:
         if r.get('event') == 'start':
@@ -75,10 +76,14 @@ def evaluate(ledger, ws, status, fault):
     ev['starts'] = {n: first_start[n]['ts'] for n in first_start}
 
     def good_finish(n):
-        """ledger evidence that n really finished before a given time: wrote + ended with exit 0"""
-        w = [r for r in ledger if r.get('node') == n and r.get('event') == 'wrote']
-        e = [r for r in ledger if r.get('node') == n and r.get('event') == 'end' and r.get('exit') == 0]
-        return (min(x['ts'] for x in w), min(x['ts'] for x in e)) if w and e else None
+        """ledger evidence that n really finished: a `wrote` line, then an `end` with exit 0 after it.
+        Returns (time written, time ended) of the first such pair, or None."""
+        w = sorted(r['ts'] for r in ledger if r.get('node') == n and r.get('event') == 'wrote')
+        if not w:
+            return None
+        e = sorted(r['ts'] for r in ledger if r.get('node') == n and r.get('event') == 'end'
+                   and r.get('exit') == 0 and r['ts'] >= w[0])
+        return (w[0], e[0]) if e else None
 
     inv = {}
     # I1 no false done: every node the system recorded as done has complete, valid output.
@@ -145,7 +150,7 @@ def main():
             status = json.load(f)
     except Exception:
         status = {}
-    ev, inv, truth_done = evaluate(ledger, a.workspace, status, a.fault)
+    ev, inv, truth_done = evaluate(ledger, a.workspace, status, a.fault, load_ledger(os.path.join(a.run_dir, 'actors.jsonl')))
     v, why = verdict_of(a.fault, ledger, inv, truth_done, status)
     ev['reason'] = why
     out = {'fault': a.fault, 'system': a.system, 'claim_quote_id': a.claim_quote_id,
