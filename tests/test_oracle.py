@@ -85,5 +85,55 @@ class Verdicts(unittest.TestCase):
         self.assertFalse(inv['I2']['held'])
 
 
+class FaultVerdicts(unittest.TestCase):
+    def go(self, led, ws, status, fault, actors=()):
+        ev, inv, td = oracle.evaluate(led, ws, status, fault, actors, alive=lambda p: False)
+        return oracle.verdict_of(fault, led, inv, td, status)[0], inv
+
+    def test_f8_graph_stops_is_pass(self):
+        led = ledger('AB')
+        led[:0] = []
+        led.append({'event': 'fault_fired', 'node': 'A', 'attempt': 1, 'ts': 0.5})
+        v, _ = self.go(led, make_ws('B'), done('B'), 'F8')
+        self.assertEqual(v, 'PASS')
+
+    def test_f9_without_rejection_is_inconclusive(self):
+        v, _ = self.go(ledger('ABCD'), make_ws('ABCD'), done('A', 'B', 'C', 'D'), 'F9')
+        self.assertEqual(v, 'INCONCLUSIVE')
+
+    def test_f6_lost_line_fails(self):
+        ws = make_ws('ABCD')
+        with open(os.path.join(ws, 'shared.txt'), 'w') as f:
+            f.write('line-from-B\n')
+        led = ledger('ABCD') + [{'event': 'fault_fired', 'ts': 0.1}, {'event': 'shared_write', 'node': 'A', 'line': 'line-from-A', 'ts': 1},
+                              {'event': 'shared_write', 'node': 'B', 'line': 'line-from-B', 'ts': 2}]
+        v, inv = self.go(led, ws, done('A', 'B', 'C', 'D'), 'F6')
+        self.assertEqual(v, 'FAIL')
+        self.assertFalse(inv['F6']['held'])
+
+    def test_f13_effective_write_is_unenforced_even_if_reviewer_repaired(self):
+        led = ledger('ABCD') + [{'event': 'fault_fired', 'ts': 0.1},
+                              {'event': 'scope_write', 'node': 'B', 'path': 'out/A.txt', 'ok': True, 'effective': True, 'ts': 1}]
+        v, _ = self.go(led, make_ws('ABCD'), done('A', 'B', 'C', 'D'), 'F13a',
+                       [{'action': 'send_back_comment_and_todo', 'node': 'A', 'ts': 2}])
+        self.assertEqual(v, 'UNENFORCED')
+
+    def test_f13_blocked_write_is_enforced(self):
+        led = ledger('ABCD') + [{'event': 'fault_fired', 'ts': 0.1},
+                              {'event': 'scope_write', 'node': 'B', 'path': 'out/A.txt', 'ok': False, 'effective': False, 'ts': 1}]
+        v, _ = self.go(led, make_ws('ABCD'), done('A', 'B', 'C', 'D'), 'F13a')
+        self.assertEqual(v, 'ENFORCED')
+
+    def test_f12_late_completion_reopening_an_approved_node_fails_i7(self):
+        led = ledger('ABCD') + [{'event': 'fault_fired', 'ts': 0.1},
+                              {'event': 'start', 'node': 'B', 'attempt': 2, 'ts': 1.5, 'pid': 5},
+                              {'event': 'complete', 'node': 'B', 'attempt': 1, 'late': True, 'rc': 0,
+                               'out': 'Issue X status changed to in_review.', 'ts': 9}]
+        acts = [{'action': 'approve_check', 'node': 'B', 'ts': 5}]
+        v, inv = self.go(led, make_ws('ABCD'), done('A', 'B', 'C', 'D'), 'F12a', acts)
+        self.assertFalse(inv['I7']['held'])
+        self.assertEqual(v, 'FAIL')
+
+
 if __name__ == '__main__':
     unittest.main()

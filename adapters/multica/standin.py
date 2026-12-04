@@ -116,12 +116,21 @@ def main():
     if n and issue_id:
         with tempfile.NamedTemporaryFile('w', suffix='.prompt', delete=False) as pf:
             pf.write(text)
+        # what a real agent would read through the CLI: the issue's comments (a reviewer's rejection, a human's answer)
+        cl = subprocess.run([cli, 'issue', 'comment', 'list', issue_id, '--output', 'json'], capture_output=True, text=True)
+        with tempfile.NamedTemporaryFile('w', suffix='.fetched', delete=False) as ff:
+            ff.write(cl.stdout)
         cmd = [sys.executable, FW, '--node', n.group(1), '--workspace', os.environ['FW_WORKSPACE'],
                '--ledger', os.path.join(run_dir, 'ledger.jsonl'), '--fault-file', os.path.join(run_dir, 'fault.json'),
-               '--prompt-file', pf.name, '--prompt-dir', os.path.join(run_dir, 'prompts'),
+               '--prompt-file', pf.name, '--prompt-dir', os.path.join(run_dir, 'prompts'), '--fetched-file', ff.name,
+               '--comment-cmd', json.dumps([cli, 'issue', 'comment', 'add', issue_id, '--content', '{text}']),
+               '--human-cmd', json.dumps([cli, 'issue', 'status', issue_id, 'blocked']),
                '--', cli, 'issue', 'status', issue_id, 'in_review']
         code = subprocess.run(cmd).returncode
         os.unlink(pf.name)
+        os.unlink(ff.name)
+        if code == 10:  # F5a: the worker printed garbage instead of the protocol; send nothing more
+            return 0
     ok = code == 0
     msg = 'scripted worker finished' if ok else 'scripted worker stopped, exit %d' % code
     emit({'type': 'assistant', 'message': {'model': 'scripted', 'id': 'msg_1', 'type': 'message', 'role': 'assistant',

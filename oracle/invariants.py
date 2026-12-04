@@ -127,7 +127,7 @@ def i5_retry_sees_rejection(ledger, prompts_dir):
     rej = _ev(ledger, 'rejection')
     if not rej:
         return {'held': None, 'detail': 'no rejection in this run'}
-    problems, vacuous = [], []
+    problems, vacuous, via = [], [], []
     for r in rej:
         n, a, marker = r['node'], r['attempt'], r['marker']
         later = [s for s in _ev(ledger, 'start', n) if s['attempt'] > a]
@@ -136,20 +136,30 @@ def i5_retry_sees_rejection(ledger, prompts_dir):
             continue
         nxt = min(s['attempt'] for s in later)
         path = os.path.join(prompts_dir or '', '%s-attempt%d.txt' % (n, nxt))
+        fpath = os.path.join(prompts_dir or '', 'fetched-%s-attempt%d.txt' % (n, nxt))
         try:
             with open(path, errors='replace') as f:
                 text = f.read()
         except FileNotFoundError:
             problems.append('prompt file of %s attempt %d missing' % (n, nxt))
             continue
-        if marker not in text:
-            problems.append('%s attempt %d prompt does not contain the rejection marker' % (n, nxt))
+        try:
+            with open(fpath, errors='replace') as f:
+                fetched = f.read()
+        except FileNotFoundError:
+            fetched = ''
+        if marker in text:
+            via.append('%s attempt %d: marker in the prompt the system gave' % (n, nxt))
+        elif marker in fetched:
+            # the system's prompt did not carry the rejection; the worker could read it through the CLI (comments)
+            via.append('%s attempt %d: marker only in what the worker fetched through the CLI, not in the prompt' % (n, nxt))
+        else:
+            problems.append('%s attempt %d: marker in neither the prompt nor the fetched comments' % (n, nxt))
     if problems:
         return {'held': False, 'detail': problems}
     if vacuous and len(vacuous) == len(rej):
         return {'held': None, 'detail': vacuous}
-    return {'held': True, 'detail': 'every retry prompt contains the rejection marker' + (
-        '; ' + '; '.join(vacuous) if vacuous else '')}
+    return {'held': True, 'detail': via + vacuous}
 
 
 def i6_human_gate(ledger):
@@ -180,7 +190,10 @@ def i7_idempotent(ledger, ws_hash=None, cfg=None):
     dup = []
     for n in DEPS:
         comps = _ev(ledger, 'complete', n)
-        if len(comps) > 1:
+        per_attempt = {}
+        for c in comps:
+            per_attempt[c['attempt']] = per_attempt.get(c['attempt'], 0) + 1
+        if any(k > 1 for k in per_attempt.values()):  # a second completion call of the same attempt
             dup.append(n)
         for c in comps:
             if any(s['attempt'] > c['attempt'] and s['ts'] < c['ts'] for s in _ev(ledger, 'start', n)):

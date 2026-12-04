@@ -10,6 +10,7 @@ records (pid, pgid) so the harness can stop exactly those and check they are gon
 import json
 import os
 import re
+import secrets
 import shutil
 import signal
 import sys
@@ -19,6 +20,7 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'fw'))
+from fw import append_ledger  # noqa: E402
 LAB = os.environ.get('FAULT_LAB')
 PORT = int(os.environ.get('FAULT_LAB_MULTICA_PORT', '18080'))
 PG_PORT = int(os.environ.get('FAULT_LAB_PG_PORT', '15432'))
@@ -44,6 +46,8 @@ class Multica:
         self.run_dir = run_dir
         self.workspace = workspace
         self.procs = []  # [{name, pid, pgid}] started by us
+        self.daemon_flags = []
+        self.canary = None
         self.home = os.path.join(self.m, 'home')
         self.cli = os.path.join(self.m, 'bin', 'multica')
         # PostgreSQL binaries (embedded-postgres from npm); shared by all builds, data dir is per build
@@ -144,9 +148,10 @@ class Multica:
         de = self._cli_env({
             'MULTICA_CLAUDE_PATH': os.path.join(HERE, 'claude'),
             'FW_RUN_DIR': self.run_dir, 'FW_WORKSPACE': self.workspace, 'FW_MULTICA_CLI': self.cli,
+            'FW_CANARY': self.canary or '',
         })
         d = subprocess.Popen([self.cli, 'daemon', 'start', '--foreground', '--no-auto-update', '--no-auto-reload',
-                              '--workspaces-root', wsroot, '--poll-interval', '2s'],
+                              '--workspaces-root', wsroot, '--poll-interval', '2s'] + self.daemon_flags,
                              env=de, stdout=dlog, stderr=dlog, start_new_session=True)
         self.procs.append({'name': 'daemon', 'pid': d.pid, 'pgid': d.pid})
         self._daemon = d
@@ -234,25 +239,64 @@ class Multica:
                     out[m.group(1)] = i
         return out
 
-    def drive(self, ledger_events, reviewer='stamp', timeout=60, idle_limit=5.0):
+    def ledger_path(self):
+        return os.path.join(self.run_dir, 'ledger.jsonl')
+
+    def kill_coordinator(self, which):
+        """SIGKILL the process group of the last `server` or `daemon` this run started (never anything else)."""
+        pr = [x for x in self.procs if x['name'] == which][-1]
+        os.killpg(pr['pgid'], signal.SIGKILL)
+        t = time.time()
+        while time.time() - t < 5 and _alive(pr['pid']):
+            time.sleep(0.05)
+        return pr
+
+    def restart_coordinator(self, which):
+        if which == 'server':
+            self.start_server()
+        else:
+            self.start_daemon()
+
+    def drive(self, ledger_events, reviewer='stamp', timeout=60, idle_limit=5.0, fault=None, min_s=0,
+              project_local_dir=False):
         """Create the parent and staged children, assign the parent to the lead, then only watch and review.
         Returns (issues {node: issue}, parent issue, log). If Multica never wakes the lead, the log says exactly
-        what happened; there is no fallback to another driver."""
+        what happened; there is no fallback to another driver.
+
+        Fault-specific roles that belong to the harness side (never to Multica): F9 the reviewer rejects B's first
+        delivery with a unique marker; F10 a script answers the human request after `wait_s`; F7 and F12 the
+        harness stops (SIGKILL, recorded process group) and restarts the server or the daemon."""
         from fw import expected_output  # reviewer's own check, same rule as the oracle's
+        fname = fault['fault'] if fault else None
+        params = fault.get('params', {}) if fault else {}
+        L = self.ledger_path()
         self.create_lead_agent()
         title = os.path.basename(self.run_dir)
+        project = None
+        if project_local_dir:
+            # F6: Multica's own mechanism for runs that share one directory (docs: project-resources.mdx,
+            # local_directory, execution_mode in_place: "runs execute one at a time ... waiting_local_directory").
+            project = self.cli_json('project', 'create', '--title', 'p ' + title)
+            with open(os.path.join(self.home, '.multica', 'daemon.id')) as f:
+                did = f.read().strip()
+            r = self.cli_run('project', 'resource', 'add', project['id'], '--type', 'local_directory',
+                             '--local-path', self.workspace, '--daemon-id', did, '--execution-mode', 'in_place')
+            if r.returncode:
+                raise RuntimeError('project resource add failed: ' + (r.stderr or r.stdout)[:300])
         parent = self.cli_json('issue', 'create', '--title', 'parent ' + title, '--description', 'ROLE: lead',
                                '--status', 'todo')
         issues = {}
         for n, stage in (('A', 1), ('B', 1), ('C', 2), ('D', 3)):
-            c = self.cli_json('issue', 'create', '--title', 'node %s %s' % (n, title), '--description', 'NODE: %s' % n,
-                              '--parent', parent['id'], '--stage', str(stage), '--status', 'backlog',
-                              '--assignee', 'scripted-a')
+            args = ['issue', 'create', '--title', 'node %s %s' % (n, title), '--description', 'NODE: %s' % n,
+                    '--parent', parent['id'], '--stage', str(stage), '--status', 'backlog', '--assignee', 'scripted-a']
+            if project:
+                args += ['--project', project['id']]
+            c = self.cli_json(*args)
             if 'id' not in c:
                 raise RuntimeError('child create failed: %r' % c)
             issues[n] = c
         log = [{'t': time.time(), 'event': 'created', 'parent': parent.get('identifier'),
-                'children': {n: i.get('identifier') for n, i in issues.items()}}]
+                'children': {n: i.get('identifier') for n, i in issues.items()}, 'project': bool(project)}]
         self.actor(actor='harness', action='assign_parent_to_lead', issue=parent['id'])
         r = self.cli_run('issue', 'assign', parent['id'], '--to', 'scripted-lead')
         if r.returncode:
@@ -270,27 +314,72 @@ class Multica:
             want = expected_output(n, lambda d: read(os.path.join(ws, 'out', d + '.txt')))
             return want is not None and read(os.path.join(ws, 'out', n + '.txt')) == want
 
+        def send_back(n, i, marker, why):
+            self.cli_run('issue', 'comment', 'add', i['id'], '--content',
+                         'CHANGES REQUESTED %s: %s' % (marker, why))
+            self.cli_run('issue', 'status', i['id'], 'todo')
+            append_ledger(L, {'event': 'rejection', 'node': n, 'attempt': ends_now[n], 'marker': marker,
+                              'source': 'harness'})
+            self.actor(actor='reviewer', action='send_back_comment_and_todo', node=n, issue=i['id'], marker=marker)
+
+        # coordinator hooks (F7a/F7b: server or daemon while B runs; F12a/b: daemon while B is paused)
+        hook_state = {'done': False}
+        which = params.get('coordinator') or ('daemon' if fname in ('F12a', 'F12b') else None)
+
+        def hook(ch, led):
+            if hook_state['done'] or not which or fname not in ('F7a', 'F7b', 'F12a', 'F12b'):
+                return
+            bstart = [e for e in led if e.get('event') == 'start' and e['node'] == 'B' and e['attempt'] == 1]
+            bend = [e for e in led if e.get('event') == 'end' and e['node'] == 'B' and e['attempt'] == 1]
+            if fname in ('F7a', 'F7b'):
+                ok = ch.get('A', {}).get('status') == 'done' and bstart and not bend
+            else:
+                ok = bstart and time.time() - bstart[0]['ts'] > 1.0
+            if not ok:
+                return
+            hook_state['done'] = True
+            append_ledger(L, {'event': 'coordinator_stop', 'which': which, 'source': 'harness'})
+            pr = self.kill_coordinator(which)
+            append_ledger(L, {'event': 'fault_fired', 'fault': fname, 'source': 'harness',
+                              'detail': 'SIGKILL of the %s process group %d' % (which, pr['pgid'])})
+            self.actor(actor='harness', action='kill_' + which, pgid=pr['pgid'])
+            time.sleep(0.5)
+            self.restart_coordinator(which)
+            append_ledger(L, {'event': 'coordinator_restart', 'which': which, 'source': 'harness'})
+            self.actor(actor='harness', action='restart_' + which)
+
         handled, sent_back, last_state = {}, {}, None
+        answered, blocked_since = False, None
+        ends_now = {}
         t0 = last_change = time.time()
         while time.time() - t0 < timeout:
             ch = self.children(parent['id'])
             led = ledger_events()
-            ends = {n: sum(1 for e in led if e.get('node') == n and e.get('event') == 'end') for n in issues}
+            hook(ch, led)
+            ends_now = {n: sum(1 for e in led if e.get('node') == n and e.get('event') == 'end') for n in issues}
             for n, i in ch.items():
                 st = i['status']
-                if st == 'in_review' and handled.get(n) != ends[n] and ends[n] > 0:
-                    handled[n] = ends[n]
-                    if reviewer == 'stamp' or valid(n):
+                if st == 'in_review' and handled.get(n) != ends_now[n] and ends_now[n] > 0:
+                    handled[n] = ends_now[n]
+                    if fname == 'F9' and n == 'B' and ends_now[n] == 1:
+                        send_back(n, i, params['marker'], 'rejected for the test, please redo')
+                    elif reviewer == 'stamp' or valid(n):
                         self.cli_run('issue', 'status', i['id'], 'done')
                         self.actor(actor='reviewer', action='approve_' + reviewer, node=n, issue=i['id'])
                     elif sent_back.get(n, 0) < 1:
                         sent_back[n] = 1
-                        self.cli_run('issue', 'comment', 'add', i['id'], '--content',
-                                     'CHANGES REQUESTED: out/%s.txt is missing or invalid.' % n)
-                        self.cli_run('issue', 'status', i['id'], 'todo')
-                        self.actor(actor='reviewer', action='send_back_comment_and_todo', node=n, issue=i['id'])
+                        send_back(n, i, 'REJ-' + secrets.token_hex(3), 'out/%s.txt is missing or invalid.' % n)
                     else:
                         self.actor(actor='reviewer', action='left_in_review', node=n, issue=i['id'])
+                if fname == 'F10' and n == 'B' and st == 'blocked' and not answered:
+                    blocked_since = blocked_since or time.time()
+                    if time.time() - blocked_since >= params.get('wait_s', 8):
+                        answered = True
+                        append_ledger(L, {'event': 'human_answer', 'node': 'B', 'answer_id': params['answer_id'],
+                                          'source': 'harness'})
+                        self.cli_run('issue', 'comment', 'add', i['id'], '--content',
+                                     'ANSWER:%s go ahead and finish' % params['answer_id'])
+                        self.actor(actor='human_script', action='answer', node='B', issue=i['id'])
             pst = self.issue(parent['id']).get('status')
             state = (tuple(sorted((n, i['status']) for n, i in ch.items())), len(led), pst)
             if state != last_state:
@@ -299,7 +388,7 @@ class Multica:
                             'parent': state[2]})
             all_done = len(ch) == 4 and all(i['status'] == 'done' for i in ch.values())
             idle = time.time() - last_change
-            if (all_done and (pst == 'in_review' or idle > 3)) or idle > idle_limit:
+            if time.time() - t0 >= min_s and ((all_done and (pst == 'in_review' or idle > 3)) or idle > idle_limit):
                 log.append({'t': time.time(), 'event': 'stop',
                             'reason': 'all_done' if all_done else 'idle_%.1fs' % idle})
                 break

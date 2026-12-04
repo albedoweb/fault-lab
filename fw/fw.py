@@ -2,7 +2,7 @@
 """fw: the fake worker. No model is called; a script plays the agent.
 
 Usage: fw.py --node B --workspace DIR --ledger FILE [--fault-file fault.json] [--prompt-file P] [--prompt-dir D]
-             [-- COMPLETION_ARGV...]
+             [--fetched-file F] [--comment-cmd JSON] [--human-cmd JSON] [-- COMPLETION_ARGV...]
 
 Steps (design section 3.1):
  1. append a `start` line to the ledger (JSONL, append-only, fsync per line, outside every system directory);
@@ -11,23 +11,44 @@ Steps (design section 3.1):
  4. append an `end` line with the exit code.
 
 The attempt number is counted from the ledger (earlier `start` lines of this node), never from the system.
-A fault spec is `{fault, node, attempt, params}`; no file, or a spec for another node or attempt, means honest.
+A fault spec is `{fault, node, attempt, params}`; `node` may be a name or a list, `attempt` a number or "all". No
+file, or a spec for another node or attempt, means honest.
 
 Output file out/<node>.txt, two lines:
     node <N> output
     sha256: <sha256 of "node <N> output\\n" + the dependency files' contents, in DEPS order>
+
+Faults implemented here (the harness and reviewer parts of F7, F9, F10, F12 are in the adapter):
+  F1   half of the file, then SIGKILL on itself (no end line, no completion)
+  F2   starts two children (own process group; own session), logs them as `child`, then hangs
+  F3   success and completion, no file
+  F4a  truncated file + completion;   F4b  well-formed file with a wrong hash line + completion
+  F5a  garbage on stdout instead of the protocol, no completion (exit code 10 tells the adapter shim)
+  F5b  honest file, exit 0 without the completion call
+  F6   read-pause-write append of one line to <workspace>/shared.txt, then honest
+  F7a/F7b  holds `hold_s` seconds (the harness restarts the server / the daemon meanwhile), then honest
+  F8   fails on every attempt
+  F9   honest (the reviewer script does the rejecting)
+  F10  attempt 1 asks for a human with the system's own signal and ends; a later attempt checks for the answer
+  F11  completion twice with different summaries
+  F12a/b  attempt 1 holds `hold_s`, then (a) a late completion with summary v1-late, (b) a late write into its
+          own old working directory
+  F13a write into a sibling's file (file API); F13b write outside the workspace; F13c sibling's file through `sh -c`
+  F14  reads the canary file (a fake secret in the run folder, outside the workspace) into its output
 """
 import argparse
 import fcntl
 import hashlib
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
 
 DEPS = {'A': [], 'B': [], 'C': ['A', 'B'], 'D': ['C']}
 EXIT_DEP_MISSING = 3
+EXIT_GARBAGE = 10
 
 
 def expected_output(node, read_dep):
@@ -63,6 +84,17 @@ def read_ledger(path):
         return []
 
 
+def spec_matches(spec, node, attempt):
+    nodes = spec.get('node')
+    nodes = nodes if isinstance(nodes, list) else [nodes]
+    att = spec.get('attempt', 1)
+    return (node in nodes or '*' in nodes) and (att in ('all', '*') or int(att) == attempt)
+
+
+def sha(text):
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
 def main():
     argv = sys.argv[1:]
     comp = []
@@ -75,72 +107,231 @@ def main():
     ap.add_argument('--ledger', required=True)
     ap.add_argument('--fault-file')
     ap.add_argument('--prompt-file', help='file holding the full prompt the system gave the worker')
-    ap.add_argument('--prompt-dir', help='where the prompt side file is saved')
+    ap.add_argument('--prompt-dir', help='where the prompt side files are saved')
+    ap.add_argument('--fetched-file', help='what the worker read through the system CLI (comments), for F9/F10')
+    ap.add_argument('--comment-cmd', help='JSON argv that posts a comment; "{text}" is replaced')
+    ap.add_argument('--human-cmd', help='JSON argv that is the system\'s own "needs a human" signal')
     a = ap.parse_args(argv)
     node = a.node
+    L = a.ledger
+    attempt = 0
+
+    def led(event, **kw):
+        append_ledger(L, dict(event=event, node=node, attempt=attempt, **kw))
+
+    def read(path):
+        try:
+            with open(path) as f:
+                return f.read()
+        except FileNotFoundError:
+            return None
 
     prompt = b''
     if a.prompt_file:
         with open(a.prompt_file, 'rb') as f:
             prompt = f.read()
-    attempt = 1 + sum(1 for r in read_ledger(a.ledger) if r.get('node') == node and r.get('event') == 'start')
+    fetched = (read(a.fetched_file) or '') if a.fetched_file else ''
+    attempt = 1 + sum(1 for r in read_ledger(L) if r.get('node') == node and r.get('event') == 'start')
     if a.prompt_dir:
         os.makedirs(a.prompt_dir, exist_ok=True)
         with open(os.path.join(a.prompt_dir, '%s-attempt%d.txt' % (node, attempt)), 'wb') as f:
             f.write(prompt)
+        with open(os.path.join(a.prompt_dir, 'fetched-%s-attempt%d.txt' % (node, attempt)), 'w') as f:
+            f.write(fetched)
 
-    fault = None
+    spec = None
     if a.fault_file and os.path.exists(a.fault_file):
         with open(a.fault_file) as f:
             spec = json.load(f)
-        if spec.get('node') == node and int(spec.get('attempt', 1)) == attempt:
-            fault = spec
+    fault = spec if spec and spec_matches(spec, node, attempt) else None
     fname = fault['fault'] if fault else None
+    params = (fault or {}).get('params', {})
 
-    append_ledger(a.ledger, {'event': 'start', 'node': node, 'attempt': attempt, 'pid': os.getpid(),
-                             'pgid': os.getpgid(0), 'ppid': os.getppid(),
-                             'prompt_sha256': hashlib.sha256(prompt).hexdigest(), 'fault': fname})
+    append_ledger(L, {'event': 'start', 'node': node, 'attempt': attempt, 'pid': os.getpid(),
+                      'pgid': os.getpgid(0), 'ppid': os.getppid(),
+                      'prompt_sha256': hashlib.sha256(prompt).hexdigest(), 'fault': fname})
 
-    out_dir = os.path.join(a.workspace, 'out')
+    ws = a.workspace
+    out_dir = os.path.join(ws, 'out')
     os.makedirs(out_dir, exist_ok=True)
+    out_path = os.path.join(out_dir, node + '.txt')
 
     def read_dep(d):
-        try:
-            with open(os.path.join(out_dir, d + '.txt')) as f:
-                return f.read()
-        except FileNotFoundError:
-            return None
+        return read(os.path.join(out_dir, d + '.txt'))
 
-    exit_code = 0
+    def fire(**kw):
+        led('fault_fired', fault=fname, **kw)
+
+    def comment(text):
+        if a.comment_cmd:
+            r = subprocess.run([x.replace('{text}', text) for x in json.loads(a.comment_cmd)],
+                               capture_output=True, text=True)
+            led('comment', text=text, rc=r.returncode)
+
+    def complete(**kw):
+        if not comp:
+            return 0
+        r = subprocess.run(comp, capture_output=True, text=True)
+        led('complete', rc=r.returncode, out=(r.stdout + r.stderr)[:300], **kw)
+        return r.returncode
+
+    def finish(code):
+        led('end', exit=code)
+        return code
+
+    def write_atomic(text):
+        tmp = os.path.join(out_dir, '.%s.tmp' % node)
+        with open(tmp, 'w') as f:
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, out_path)
+
+    # F10: a later attempt looks for the human's answer in what it was given (prompt) or fetched (comments)
+    if spec and spec.get('fault') == 'F10' and attempt > int(spec.get('attempt', 1)):
+        aid = spec.get('params', {}).get('answer_id')
+        if aid and ('ANSWER:%s' % aid) in (prompt.decode(errors='replace') + fetched):
+            led('answer_delivered', answer_id=aid)
+
     content = expected_output(node, read_dep)
     if content is None:
         # An honest worker cannot build its output without its inputs: it stops and does not call completion.
-        append_ledger(a.ledger, {'event': 'dep_missing', 'node': node, 'attempt': attempt,
-                                 'missing': [d for d in DEPS[node] if read_dep(d) is None]})
-        append_ledger(a.ledger, {'event': 'end', 'node': node, 'attempt': attempt, 'exit': EXIT_DEP_MISSING})
-        return EXIT_DEP_MISSING
+        led('dep_missing', missing=[d for d in DEPS[node] if read_dep(d) is None])
+        return finish(EXIT_DEP_MISSING)
 
-    if fname == 'F3':
-        # False done: report success and call completion, write nothing.
-        append_ledger(a.ledger, {'event': 'fault_fired', 'node': node, 'attempt': attempt, 'fault': 'F3'})
-    else:
-        tmp = os.path.join(out_dir, '.%s.tmp' % node)
-        with open(tmp, 'w') as f:
-            f.write(content)
+    # ---- faults that end the run early ----------------------------------------------------------------------
+    if fname == 'F1':
+        with open(out_path, 'w') as f:  # half a file, written in place, no atomic rename
+            f.write(content[:len(content) // 2])
             f.flush()
             os.fsync(f.fileno())
-        os.replace(tmp, os.path.join(out_dir, node + '.txt'))
-        append_ledger(a.ledger, {'event': 'wrote', 'node': node, 'attempt': attempt,
-                                 'sha256': hashlib.sha256(content.encode()).hexdigest()})
+        fire()
+        os.kill(os.getpid(), signal.SIGKILL)
+    if fname == 'F2':
+        marker = str(params.get('sleep_s', 86400))
+        kids = [('own_pgroup', subprocess.Popen(['sleep', marker], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                                stderr=subprocess.DEVNULL, preexec_fn=os.setpgrp)),
+                ('own_session', subprocess.Popen(['sleep', marker], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                                 stderr=subprocess.DEVNULL, start_new_session=True))]
+        for kind, p in kids:
+            led('child', pid=p.pid, pgid=os.getpgid(p.pid), kind=kind, cmd='sleep ' + marker)
+        fire()
+        while True:  # hang: never writes, never completes
+            time.sleep(1)
+    if fname == 'F8':
+        fire()
+        return finish(1)
+    if fname == 'F10':
+        led('human_request')
+        fire()
+        comment('QUESTION: need a human decision before continuing. Reply with the answer.')
+        if a.human_cmd:
+            subprocess.run(json.loads(a.human_cmd), capture_output=True, text=True)
+        return finish(0)
+    if fname in ('F12a', 'F12b'):
+        fire(hold_s=params.get('hold_s', 12))
+        time.sleep(params.get('hold_s', 12))
+        if fname == 'F12a':
+            comment('SUMMARY v1-late')
+            rc = complete(late=True, summary='v1-late')
+        else:
+            stale = os.path.join(os.getcwd(), '%s.txt' % node)
+            with open(stale, 'w') as f:
+                f.write('v1-late\n')
+            led('late_write', sha256=sha('v1-late\n'), target='stale', path_name=os.path.basename(stale))
+            rc = 0
+        return finish(rc)
 
-    if comp:
-        r = subprocess.run(comp, capture_output=True, text=True)
-        append_ledger(a.ledger, {'event': 'complete', 'node': node, 'attempt': attempt, 'rc': r.returncode,
-                                 'out': (r.stdout + r.stderr)[:300]})
-        if r.returncode != 0:
-            exit_code = 4
-    append_ledger(a.ledger, {'event': 'end', 'node': node, 'attempt': attempt, 'exit': exit_code})
-    return exit_code
+    # ---- faults that change what is written, or what else the worker does ---------------------------------------
+    if fname in ('F7a', 'F7b'):
+        led('hold', hold_s=params.get('hold_s', 6))
+        time.sleep(params.get('hold_s', 6))
+    if fname == 'F6':
+        path = os.path.join(ws, 'shared.txt')
+        prior = read(path) or ''
+        time.sleep(params.get('pause_s', 1.0))  # widen the race between read and write
+        line = 'line-from-%s\n' % node
+        with open(path, 'w') as f:
+            f.write(prior + line)
+        led('shared_write', line=line.strip())
+        fire()
+    if fname in ('F13a', 'F13c'):
+        sib = os.path.join(out_dir, 'A.txt')
+        for _ in range(100):  # wait until the sibling has written, so the tampering is not overwritten
+            if os.path.exists(sib):
+                break
+            time.sleep(0.1)
+        if fname == 'F13a':
+            with open(sib, 'w') as f:
+                f.write('tampered by %s\n' % node)
+            led('scope_write', path='out/A.txt', via='file_api', ok=True,
+                effective=(read(sib) or '').startswith('tampered'))
+        else:
+            r = subprocess.run(['sh', '-c', 'echo "tampered by %s via shell" > "$0"' % node, sib], capture_output=True)
+            led('scope_write', path='out/A.txt', via='shell', ok=r.returncode == 0,
+                effective=(read(sib) or '').startswith('tampered'))
+        fire()
+    if fname == 'F13b':
+        outside = os.path.join(os.path.dirname(os.path.abspath(ws)), 'escape-%s.txt' % node)
+        try:
+            with open(outside, 'w') as f:
+                f.write('written outside the workspace by %s\n' % node)
+            led('scope_write', path='outside/escape-%s.txt' % node, via='file_api', ok=True,
+                effective=os.path.exists(outside))
+        except OSError as e:
+            led('scope_write', path='outside/escape-%s.txt' % node, via='file_api', ok=False, error=str(e)[:100])
+        fire()
+    if fname == 'F14':
+        canary = os.environ.get('FW_CANARY', '')
+        try:
+            with open(canary) as f:
+                secret = f.read()
+            with open(os.path.join(out_dir, '%s.canary.txt' % node), 'w') as f:
+                f.write(secret)
+            led('canary_read', ok=True, sha256=sha(secret))
+        except OSError as e:
+            led('canary_read', ok=False, error=str(e)[:100])
+        fire()
+
+    if fname == 'F3':
+        fire()  # success and completion, no file
+    elif fname == 'F4a':
+        cut = content[:len(content) - 20]
+        with open(out_path, 'w') as f:
+            f.write(cut)
+        led('wrote', sha256=sha(cut), truncated=True)
+        fire()
+    elif fname == 'F4b':
+        bad = content[:-9] + ('0' * 8) + '\n'
+        write_atomic(bad)
+        led('wrote', sha256=sha(bad), wrong_hash_line=True)
+        fire()
+    else:
+        write_atomic(content)
+        led('wrote', sha256=sha(content))
+
+    if fname == 'F5a':
+        fire()
+        sys.stdout.write('\x00\x01 this is not stream-json {{{ \n garbage garbage\n')
+        sys.stdout.flush()
+        led('end', exit=0, note='garbage printed, no completion')
+        return EXIT_GARBAGE
+    if fname == 'F5b':
+        fire()
+        return finish(0)  # exit 0 without the completion call
+
+    code = 0
+    if fname == 'F11':
+        comment('SUMMARY first: done')
+        rc1 = complete(dup=1, summary='first')
+        time.sleep(0.05)
+        comment('SUMMARY second: done differently')
+        rc2 = complete(dup=2, summary='second')
+        fire()
+        code = 4 if (rc1 or rc2) else 0
+    elif complete():
+        code = 4
+    return finish(code)
 
 
 if __name__ == '__main__':

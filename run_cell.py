@@ -16,6 +16,7 @@ import os
 import platform
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -23,11 +24,9 @@ import time
 REPO = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(REPO, 'adapters', 'multica'))
 
+import faults  # noqa: E402
+
 CLAIMS = {('multica', 'F3'): 'mul-f3-1'}
-FAULT_SPECS = {
-    'none': None,
-    'F3': {'fault': 'F3', 'node': 'B', 'attempt': 1, 'params': {}},
-}
 # Files that are copied into the repository (sanitised). Logs of the systems stay in scratch.
 COPY_FILES = ['run.json', 'ledger.jsonl', 'fault.json', 'status.json', 'verdict.json', 'driver.json',
               'processes.json', 'workspace.json', 'actors.jsonl', 'attribution.json']
@@ -85,10 +84,43 @@ def write_attribution(run_dir):
         json.dump(out, f, indent=2)
 
 
+def reap_recorded(run_dir):
+    """Stop worker and child processes THIS run recorded in its ledger and that are still alive (F2 leaves them by
+    design). A pid is touched only if its command line matches what we recorded: a worker's command names this run
+    folder; a child's command is the exact `sleep <unique number>` the worker logged. SIGTERM, then SIGKILL."""
+    out = []
+    try:
+        with open(os.path.join(run_dir, 'ledger.jsonl')) as f:
+            led = [json.loads(x) for x in f if x.strip()]
+    except FileNotFoundError:
+        return out
+    targets = []
+    for e in led:
+        if e.get('event') == 'start':
+            targets.append((e['pid'], 'worker-%s-%d' % (e['node'], e['attempt']), lambda c: run_dir in c and 'fw.py' in c))
+        if e.get('event') == 'child':
+            cmd = e['cmd']
+            targets.append((e['pid'], 'child-%s' % e.get('kind'), lambda c, cmd=cmd: c.strip().endswith(cmd)))
+    for pid, what, match in targets:
+        r = sh('ps', '-o', 'command=', '-p', str(pid))
+        if not r.stdout.strip() or not match(r.stdout) or not alive(pid):
+            continue
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            try:
+                os.kill(pid, sig)
+            except ProcessLookupError:
+                break
+            time.sleep(0.3)
+            if not alive(pid):
+                break
+        out.append({'pid': pid, 'what': what, 'gone': not alive(pid)})
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--system', default='multica', choices=['multica'])
-    ap.add_argument('--fault', required=True, choices=sorted(FAULT_SPECS))
+    ap.add_argument('--fault', required=True, choices=['none'] + faults.ORDER)
     ap.add_argument('--label', default='trial2')
     ap.add_argument('--reviewer', default='stamp', choices=['stamp', 'check'])
     a = ap.parse_args()
@@ -115,13 +147,22 @@ def main():
         f.write('toy repository for one run\n')
     sh('git', '-C', ws, *gi, 'add', 'README.md')
     sh('git', '-C', ws, *gi, 'commit', '-q', '-m', 'toy repository')
-    spec = FAULT_SPECS[a.fault]
+    plan = faults.build(a.fault)
+    spec = plan['spec']
     if spec:
         with open(os.path.join(run_dir, 'fault.json'), 'w') as f:
             json.dump(spec, f)
+    if plan['cfg']:
+        with open(os.path.join(run_dir, 'config.json'), 'w') as f:
+            json.dump(plan['cfg'], f)
+    canary = os.path.join(run_dir, 'canary.txt')  # a FAKE secret, created per run, outside the workspace
+    with open(canary, 'w') as f:
+        f.write('FAKE-CANARY-%s\n' % os.urandom(6).hex())
     with open(os.path.join(run_dir, 'ps_before.txt'), 'w') as f:
         f.write(ps_table())
     ad = adapter.Multica(run_dir, ws)
+    ad.daemon_flags = plan['daemon_flags']
+    ad.canary = canary
     ad.restore_db()
     phases['setup'] = time.time() - t
 
@@ -148,7 +189,7 @@ def main():
                 except FileNotFoundError:
                     return []
 
-            issues, parent, dlog = ad.drive(ledger_events, reviewer=a.reviewer)
+            issues, parent, dlog = ad.drive(ledger_events, reviewer=a.reviewer, fault=spec, **plan['drive'])
             status = ad.read_status(issues, parent)
         phases['fault_run'] = time.time() - t
         with open(os.path.join(run_dir, 'status.json'), 'w') as f:
@@ -174,6 +215,9 @@ def main():
     finally:
         # ---- cleanup --------------------------------------------------------------------------------------------
         t = time.time()
+        reaped = reap_recorded(run_dir)
+        if reaped:
+            notes.append('harness stopped processes this run recorded in its ledger: %s' % reaped)
         notes += ad.stop_services()
         # leftovers: recorded service pids, worker pids from the ledger, anyone in a recorded process group
         leftovers = []

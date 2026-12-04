@@ -183,6 +183,10 @@ class I7(unittest.TestCase):
         self.assertFalse(r['held'])
         self.assertIn('C started 2 times', r['detail'][0])
 
+    def test_retry_with_its_own_completion_is_not_a_duplicate(self):
+        led = clean('B', 1, 0) + clean('B', 2, 3)
+        self.assertIsNone(inv.i7_idempotent(led)['held'])
+
     def test_late_completion_final_result_kept_holds(self):
         led = [start('B', 1, 0), start('B', 2, 5), wrote('B', 2, 6, 'v2'), complete('B', 2, 7), end('B', 2, 8),
                complete('B', 1, 9)] + clean('C', 1, 10)

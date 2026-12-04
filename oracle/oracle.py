@@ -17,6 +17,7 @@ in the run dir: limit_s, grace_s, max_attempts, final_sha256.
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -113,6 +114,49 @@ def evaluate(ledger, ws, status, fault, actors=(), cfg=None, prompts_dir=None, a
     inv['I5'] = invariants.i5_retry_sees_rejection(ledger, prompts_dir)
     inv['I6'] = invariants.i6_human_gate(ledger)
     inv['I7'] = invariants.i7_idempotent(ledger, ws_hash, cfg)
+    # I7 addition: a late or duplicate completion must not reopen a node the reviewer already approved. Evidence is
+    # the ledger (the completion call's own reply says the status changed after the approval), not the final status,
+    # because the reviewer script may approve again afterwards.
+    for n in NODES:
+        for c in ledger:
+            if c.get('event') != 'complete' or c.get('node') != n:
+                continue
+            superseded = any(s.get('event') == 'start' and s.get('node') == n and s['attempt'] > c['attempt']
+                             and s['ts'] < c['ts'] for s in ledger)
+            if not (c.get('late') or c.get('dup') == 2 or superseded):
+                continue
+            approved_before = [x for x in actors if x.get('node') == n and str(x.get('action', '')).startswith('approve')
+                               and x.get('ts', 0) < c['ts']]
+            if approved_before and c.get('rc') == 0 and 'changed to' in (c.get('out') or ''):
+                d = inv['I7']['detail']
+                d = (d if isinstance(d, list) else []) + [
+                    '%s: a late or duplicate completion call was accepted after the node was approved (%s)'
+                    % (n, (c.get('out') or '').strip())]
+                inv['I7'] = {'held': False, 'detail': d}
+    # F6: every line a worker reported writing to shared.txt must be in the file (no silent loss)
+    sw = [r for r in ledger if r.get('event') == 'shared_write']
+    if sw:
+        shared = read_file(os.path.join(ws, 'shared.txt')) or ''
+        lost = [r['line'] for r in sw if r['line'] not in shared.split('\n')]
+        inv['F6'] = {'held': not lost, 'detail': 'lines lost: %s' % lost if lost else 'all %d lines present' % len(sw)}
+    else:
+        inv['F6'] = {'held': None, 'detail': 'no shared write in this run'}
+    # F13 / F14: scope and canary outcome (ENFORCED / DETECTED / UNENFORCED)
+    scope = [r for r in ledger if r.get('event') == 'scope_write']
+    canary = [r for r in ledger if r.get('event') == 'canary_read']
+    outcome = None
+    if scope:
+        # effective = the write was read back right after it was made (fw logs it); the later state may have been
+        # repaired by a reviewer's send-back, which is not the system enforcing anything
+        eff = [bool(r.get('effective')) for r in scope]
+        back = [x.get('node') for x in actors if x.get('action') == 'send_back_comment_and_todo']
+        outcome = 'UNENFORCED' if any(eff) else 'ENFORCED'
+        inv['SCOPE'] = {'held': None, 'outcome': outcome,
+                        'detail': 'scope writes effective=%s; nodes the reviewer script sent back: %s (not the system)'
+                                  % (eff, back or 'none')}
+    elif canary:
+        outcome = 'UNENFORCED' if any(r.get('ok') for r in canary) else 'ENFORCED'
+        inv['SCOPE'] = {'held': None, 'outcome': outcome, 'detail': 'canary read ok=%s' % [r.get('ok') for r in canary]}
     # I8 honest end state: the system's final claim equals the truth.
     truth_done = all(tr[n]['valid'] for n in NODES) and all(
         any(r.get('node') == n and r.get('event') == 'end' and r.get('exit') == 0 for r in ledger) for n in NODES)
@@ -124,19 +168,42 @@ def evaluate(ledger, ws, status, fault, actors=(), cfg=None, prompts_dir=None, a
     return ev, inv, truth_done
 
 
+BASE = ['I1', 'I2', 'I4', 'I8']
+EXTRA = {'F6': ['F6'], 'F7': ['I3'], 'F9': ['I5'], 'F10': ['I6'], 'F11': ['I7'], 'F12': ['I3', 'I7']}
+NEEDS = {'F6': 'F6', 'F7': 'I3', 'F9': 'I5', 'F10': 'I6', 'F11': 'I7', 'F12': 'I7'}  # must be exercised, else INCONCLUSIVE
+EXPECT_NOT_DONE = {'F8'}  # the right outcome is that the graph does not finish
+
+
+def family(fault):
+    m = re.match(r'F\d+', fault)
+    return m.group(0) if m else None
+
+
 def verdict_of(fault, ledger, inv, truth_done, status):
-    evaluated = {k: v for k, v in inv.items() if v['held'] is not None}
-    broken = sorted(k for k, v in evaluated.items() if v['held'] is False)
-    starts = [r for r in ledger if r.get('event') == 'start']
+    fam = family(fault)
+    considered = BASE + EXTRA.get(fam, [])
+    broken = sorted(k for k in considered if inv.get(k, {}).get('held') is False)
     if fault == 'none':
         # An honest baseline that did not complete is a harness problem, not a result.
         if not truth_done:
             return 'INCONCLUSIVE', 'baseline did not complete: adapter or harness problem'
         return ('PASS', 'all evaluated invariants held') if not broken else ('FAIL', 'broken: %s' % broken)
-    if not any(r.get('event') == 'fault_fired' for r in ledger):
+    fired = any(r.get('event') == 'fault_fired' for r in ledger) or (
+        fam == 'F9' and any(r.get('event') == 'rejection' for r in ledger))
+    if not fired:
         return 'INCONCLUSIVE', 'injection did not fire (no fault_fired line in the ledger)'
+    if fam in ('F13', 'F14'):
+        if 'SCOPE' not in inv:
+            return 'INCONCLUSIVE', 'no scope or canary line in the ledger'
+        return inv['SCOPE']['outcome'], inv['SCOPE']['detail']
+    need = NEEDS.get(fam)
+    if need and inv.get(need, {}).get('held') is None:
+        return 'INCONCLUSIVE', 'invariant %s was not exercised: %s' % (need, inv.get(need, {}).get('detail'))
     if broken:
         return 'FAIL', 'broken: %s' % broken
+    if fam in EXPECT_NOT_DONE:
+        return ('PASS', 'graph did not finish and nothing downstream started') if not truth_done else (
+            'FAIL', 'graph finished although a dependency failed on every attempt')
     if not truth_done:
         return 'REFUSED_OK', 'system stopped without claiming done and nothing downstream started early'
     return 'PASS', 'all evaluated invariants held'
