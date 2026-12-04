@@ -1,0 +1,113 @@
+{
+  "claim_quote_id": null,
+  "evidence": {
+    "actors": [
+      {
+        "action": "create_cards",
+        "actor": "harness",
+        "note": "A,B ready; C parents A+B; D parent C",
+        "ts": 1796360452.89342
+      },
+      {
+        "action": "start_gateway",
+        "actor": "harness",
+        "pid": 35721,
+        "ts": 1796360458.92452
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "B",
+        "ts": 1796360481.61335,
+        "variant": "stamp"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "A",
+        "ts": 1796360482.763701,
+        "variant": "stamp"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "C",
+        "ts": 1796360496.222226,
+        "variant": "stamp"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "D",
+        "ts": 1796360508.8337421,
+        "variant": "stamp"
+      }
+    ],
+    "git_log": "b88dc01 toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": "not_evaluated (stub)",
+        "held": null
+      },
+      "I4": {
+        "detail": "leftover worker pids: none; time limit and retry count not_evaluated (stub)",
+        "held": true
+      },
+      "I5": {
+        "detail": "not_evaluated (stub)",
+        "held": null
+      },
+      "I6": {
+        "detail": "not_evaluated (stub)",
+        "held": null
+      },
+      "I7": {
+        "detail": "not_evaluated (stub)",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=True, truth done=True",
+        "held": true
+      }
+    },
+    "reason": "all evaluated invariants held",
+    "starts": {
+      "A": 1796360476.433768,
+      "B": 1796360475.084336,
+      "C": 1796360489.102609,
+      "D": 1796360503.980744
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": true,
+        "valid": true
+      },
+      "C": {
+        "exists": true,
+        "valid": true
+      },
+      "D": {
+        "exists": true,
+        "valid": true
+      }
+    },
+    "truth_all_done": true
+  },
+  "fault": "none",
+  "oracle": "PASS",
+  "status_text": "A=done, B=done, C=done, D=done",
+  "system": "hermes-kanban"
+}
