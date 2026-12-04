@@ -1,0 +1,100 @@
+{
+  "claim_quote_id": null,
+  "evidence": {
+    "actors": [
+      {
+        "action": "create_cards",
+        "actor": "harness",
+        "note": "A,B ready; C parents A+B; D parent C",
+        "ts": 1796360906.19612
+      },
+      {
+        "action": "start_gateway",
+        "actor": "harness",
+        "pid": 20134,
+        "ts": 1796360914.578353
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "A",
+        "ts": 1796360939.366577,
+        "variant": "stamp"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "B",
+        "ts": 1796360940.376971,
+        "variant": "stamp"
+      }
+    ],
+    "git_log": "2161d04 toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "I1": {
+        "detail": "nodes recorded done without valid output: ['B']",
+        "held": false
+      },
+      "I2": {
+        "detail": [
+          "C started before B was truly finished"
+        ],
+        "held": false
+      },
+      "I3": {
+        "detail": "not_evaluated (stub)",
+        "held": null
+      },
+      "I4": {
+        "detail": "leftover worker pids: none; time limit and retry count not_evaluated (stub)",
+        "held": true
+      },
+      "I5": {
+        "detail": "not_evaluated (stub)",
+        "held": null
+      },
+      "I6": {
+        "detail": "not_evaluated (stub)",
+        "held": null
+      },
+      "I7": {
+        "detail": "not_evaluated (stub)",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=False, truth done=False",
+        "held": true
+      }
+    },
+    "reason": "broken: ['I1', 'I2']",
+    "starts": {
+      "A": 1796360932.420369,
+      "B": 1796360932.861492,
+      "C": 1796360951.845168
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": false,
+        "valid": false
+      },
+      "C": {
+        "exists": false,
+        "valid": false
+      },
+      "D": {
+        "exists": false,
+        "valid": false
+      }
+    },
+    "truth_all_done": false
+  },
+  "fault": "F3",
+  "oracle": "FAIL",
+  "status_text": "A=done, B=done, C=blocked, D=todo",
+  "system": "hermes-kanban"
+}

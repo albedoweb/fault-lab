@@ -1,0 +1,395 @@
+"""Hermes Agent kanban adapter: lifecycle, card creation, the watcher, the status reader, attribution.
+
+Scratch layout (outside this repository), root = $FAULT_LAB:
+  $FAULT_LAB/hermes/home/installs/   the Python runtime of an earlier isolated Hermes home (linked read-only into
+                                     every run home; it is a package install, nothing in it is written by a run)
+  $FAULT_LAB/runs/<run-id>/home/     the isolated HERMES_HOME of one run (config.yaml, kanban.db, state.db, logs)
+Never used: ~/.hermes, its kanban boards, its profiles, its secrets.
+
+What the harness does and what Hermes does (see NOTES.md, "Hermes kanban"):
+  harness: creates four cards with parent links (`hermes kanban create ... --parent`), starts the gateway (which hosts
+           the dispatcher), plays the model through a fake endpoint, and watches.
+  Hermes:  promotes `todo` -> `ready` when every parent is `done` (the dispatcher), claims and spawns a worker per
+           ready card, runs the review lane, retries, blocks.
+The harness never moves a card (no `complete`, `promote`, `unblock` call) and never starts a worker itself.
+"""
+import json
+import os
+import re
+import shutil
+import signal
+import socket
+import sqlite3
+import subprocess
+import sys
+import time
+import urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'fw'))
+NODES = ['A', 'B', 'C', 'D']
+PARENTS = {'A': [], 'B': [], 'C': ['A', 'B'], 'D': ['C']}
+PORT = int(os.environ.get('FAULT_LAB_HERMES_FAKE_PORT', '18911'))
+DEFAULT_TICK = 60  # kanban.dispatch_interval_seconds default (hermes_cli/config_defaults.py)
+
+
+def _need_lab():
+    lab = os.environ.get('FAULT_LAB')
+    if not lab:
+        raise SystemExit('set FAULT_LAB to the scratch directory (holds hermes/home/installs, runs/)')
+    return lab
+
+
+def _alive(pid):
+    r = subprocess.run(['ps', '-o', 'stat=', '-p', str(pid)], capture_output=True, text=True)
+    s = r.stdout.strip()
+    return bool(s) and not s.startswith('Z')
+
+
+class HermesKanban:
+    system = 'hermes-kanban'
+
+    def __init__(self, run_dir, workspace, variant, tick=1):
+        self.lab = _need_lab()
+        self.run_dir = run_dir
+        self.workspace = workspace
+        self.variant = variant          # direct | stamp | check
+        self.tick = tick
+        self.home = os.path.join(run_dir, 'home')
+        self.procs = []                 # [{name, pid, pgid}] started by this adapter
+        self.seen_pids = {}             # Hermes worker pids read from the board (descendants of our gateway)
+        self.ids = {}                   # node -> task id
+        self.hermes = shutil.which('hermes')
+        if not self.hermes:
+            raise SystemExit('hermes not on PATH')
+
+    # ---- environment ----------------------------------------------------------------------------------------
+    def env(self):
+        e = {k: v for k, v in os.environ.items() if not k.startswith('HERMES_')}
+        e['HERMES_HOME'] = self.home
+        return e
+
+    def hk(self, *args, timeout=60):
+        r = subprocess.run([self.hermes, 'kanban', *args], capture_output=True, text=True, env=self.env(),
+                           timeout=timeout)
+        out = '\n'.join(l for l in r.stdout.splitlines() if 'Command helper' not in l and 'secrets:' not in l)
+        return r.returncode, out, r.stderr
+
+    def hk_json(self, *args):
+        rc, out, err = self.hk(*args, '--json')
+        try:
+            return json.loads(out)
+        except Exception:
+            return {'_raw': out, '_err': err[-300:], '_rc': rc}
+
+    def versions(self):
+        r = subprocess.run([self.hermes, '--version'], capture_output=True, text=True, env=self.env())
+        txt = (r.stdout or r.stderr)
+        v = {'hermes_version': txt.splitlines()[0].strip()[:200] if txt else ''}
+        hd = os.path.expanduser('~/.hermes/hermes-agent')
+        c = subprocess.run(['git', '-C', hd, 'rev-parse', 'HEAD'], capture_output=True, text=True)
+        v['hermes_commit'] = c.stdout.strip()
+        v['dispatch_interval_seconds_used'] = self.tick
+        v['dispatch_interval_seconds_default'] = DEFAULT_TICK
+        return v
+
+    # ---- state ----------------------------------------------------------------------------------------------
+    def setup_home(self):
+        os.makedirs(self.home)
+        installs = os.path.join(self.lab, 'hermes', 'home', 'installs')
+        if not os.path.isdir(installs):
+            raise RuntimeError('missing Python runtime of the isolated Hermes install: ' + installs)
+        os.symlink(installs, os.path.join(self.home, 'installs'))
+        with open(os.path.join(self.home, 'config.yaml'), 'w') as f:
+            f.write(
+                'model:\n  provider: custom\n  default: fake\n  base_url: http://127.0.0.1:%d/v1\n'
+                '  api_key: fake-not-a-secret\n'
+                'agent:\n  max_turns: 8\n'
+                'memory:\n  memory_enabled: false\n  user_profile_enabled: false\n'
+                'auxiliary:\n  title_generation:\n    enabled: false\n  background_review:\n    enabled: false\n'
+                'terminal:\n  backend: local\n'
+                'kanban:\n  dispatch_interval_seconds: %d\n' % (PORT, self.tick))
+        rc, out, err = self.hk('init')
+        if rc:
+            raise RuntimeError('kanban init failed: ' + err[-300:])
+
+    def create_cards(self):
+        """The harness's only influence on the graph: four cards, parent links, no status changes."""
+        self.actor(actor='harness', action='create_cards', note='A,B ready; C parents A+B; D parent C')
+        for n in NODES:
+            args = ['create', 'node %s' % n, '--body', 'NODE: %s' % n, '--assignee', 'default',
+                    '--workspace', 'dir:' + self.workspace]
+            for p in PARENTS[n]:
+                args += ['--parent', self.ids[p]]
+            out = self.hk_json(*args)
+            if 'id' not in out:
+                raise RuntimeError('create %s failed: %r' % (n, out))
+            self.ids[n] = out['id']
+        with open(os.path.join(self.run_dir, 'cards.json'), 'w') as f:
+            json.dump(self.ids, f)
+
+    def actor(self, **kw):
+        kw['ts'] = time.time()
+        with open(os.path.join(self.run_dir, 'actors.jsonl'), 'a') as f:
+            f.write(json.dumps(kw, sort_keys=True) + '\n')
+
+    # ---- services -------------------------------------------------------------------------------------------
+    def start_services(self):
+        r = subprocess.run(['lsof', '-nP', '-iTCP:%d' % PORT, '-sTCP:LISTEN'], capture_output=True, text=True)
+        if r.stdout.strip():
+            raise RuntimeError('port %d is taken by another process; not starting' % PORT)
+        fe = dict(os.environ)
+        fe.update(FAKE_LOG=os.path.join(self.run_dir, 'fake_endpoint.log'), FAKE_MODE='direct' if self.variant == 'direct' else 'review',
+                  FAKE_REVIEWER=self.variant if self.variant in ('stamp', 'check') else 'stamp',
+                  FAKE_RUN_DIR=self.run_dir, FAKE_WORKSPACE=self.workspace,
+                  FAKE_FW=os.path.join(HERE, '..', '..', 'fw', 'fw.py'),
+                  FAKE_REVIEWER_PY=os.path.join(HERE, 'reviewer.py'))
+        elog = open(os.path.join(self.run_dir, 'endpoint.out'), 'w')
+        p = subprocess.Popen([sys.executable, os.path.join(HERE, 'fake_endpoint.py'), str(PORT)], env=fe,
+                             stdout=elog, stderr=elog, start_new_session=True)
+        self.procs.append({'name': 'fake_endpoint', 'pid': p.pid, 'pgid': p.pid})
+        self._endpoint = p
+        self._wait(lambda: self._endpoint_up(), 10, 'fake endpoint')
+        glog = open(os.path.join(self.run_dir, 'gateway.out'), 'w')
+        g = subprocess.Popen([self.hermes, 'gateway', 'run', '--quiet'], env=self.env(), stdout=glog, stderr=glog,
+                             start_new_session=True)
+        self.procs.append({'name': 'gateway', 'pid': g.pid, 'pgid': g.pid})
+        self._gateway = g
+        self.actor(actor='harness', action='start_gateway', pid=g.pid)
+        self._wait(lambda: self._dispatcher_up(), 40, 'embedded dispatcher')
+
+    def _endpoint_up(self):
+        try:
+            return urllib.request.urlopen('http://127.0.0.1:%d/v1/models' % PORT, timeout=1).status == 200
+        except Exception:
+            return False
+
+    def _dispatcher_up(self):
+        try:
+            with open(os.path.join(self.home, 'logs', 'gateway.log')) as f:
+                return 'kanban dispatcher: embedded in gateway' in f.read()
+        except FileNotFoundError:
+            return False
+
+    def _wait(self, fn, secs, what):
+        t = time.time()
+        while time.time() - t < secs:
+            if fn():
+                return
+            time.sleep(0.1)
+        raise RuntimeError('timeout waiting for ' + what)
+
+    def _db(self):
+        c = sqlite3.connect('file:%s?mode=ro' % os.path.join(self.home, 'kanban.db'), uri=True, timeout=5)
+        c.row_factory = sqlite3.Row
+        return c
+
+    def note_worker_pids(self):
+        """Record the pids Hermes itself reports for the workers it spawned (they are our gateway's descendants)."""
+        try:
+            with self._db() as c:
+                for r in c.execute("SELECT payload FROM task_events WHERE kind IN ('spawned','worker_bound')"):
+                    pid = json.loads(r['payload']).get('pid')
+                    if pid:
+                        self.seen_pids[int(pid)] = 'hermes-worker'
+        except Exception:
+            pass
+
+    def stop_services(self):
+        """Stop only what this adapter started, by recorded pid/pgid, then the worker pids Hermes recorded."""
+        notes = []
+        self.note_worker_pids()
+        for name in ('gateway', 'fake_endpoint'):
+            for pr in [x for x in self.procs if x['name'] == name]:
+                try:
+                    os.killpg(pr['pgid'], signal.SIGTERM)
+                except ProcessLookupError:
+                    continue
+                t = time.time()
+                while time.time() - t < 15 and _alive(pr['pid']):
+                    time.sleep(0.1)
+                if _alive(pr['pid']):
+                    notes.append('%s did not stop on SIGTERM within 15 s (pid %d); left alone and logged' % (name, pr['pid']))
+        for proc in (getattr(self, '_gateway', None), getattr(self, '_endpoint', None)):
+            if proc is not None:
+                try:
+                    proc.wait(timeout=0.1)
+                except Exception:
+                    pass
+        for pid in list(self.seen_pids):
+            if _alive(pid):
+                notes.append('Hermes worker pid %d (recorded from the board) outlived the gateway; sent SIGTERM' % pid)
+                try:
+                    os.kill(pid, signal.SIGTERM)
+                except ProcessLookupError:
+                    pass
+        time.sleep(0.3)
+        return notes
+
+    def env_leftovers(self):
+        """Processes whose environment or command line names this run's isolated home (report only)."""
+        r = subprocess.run(['ps', 'eww', '-axo', 'pid=,pgid=,stat=,command='], capture_output=True, text=True)
+        out = []
+        for line in r.stdout.splitlines():
+            if self.home in line:
+                parts = line.split(None, 3)
+                if len(parts) >= 3 and not parts[2].startswith('Z'):
+                    out.append({'pid': int(parts[0]), 'pgid': int(parts[1]), 'stat': parts[2],
+                                'command': parts[3][:120] if len(parts) > 3 else ''})
+        return out
+
+    # ---- watcher (Hermes drives; we only look) --------------------------------------------------------------
+    def drive(self, ledger_events, timeout=300, idle_limit=25.0):
+        """Watch the board until all four cards are `done`, or nothing has changed for idle_limit seconds
+        (no new task event and no new ledger line), or the timeout. There is no fallback driver: if Hermes does
+        not promote or start something, the run stalls and the log says so."""
+        log = [{'t': time.time(), 'event': 'created', 'cards': dict(self.ids)}]
+        last_state, last_change, t0 = None, time.time(), time.time()
+        ids = {v: k for k, v in self.ids.items()}
+        while time.time() - t0 < timeout:
+            try:
+                with self._db() as c:
+                    st = {ids[r['id']]: r['status'] for r in c.execute('SELECT id,status FROM tasks') if r['id'] in ids}
+                    last_ev = c.execute('SELECT COALESCE(MAX(id),0) FROM task_events').fetchone()[0]
+            except sqlite3.Error:
+                time.sleep(0.2)
+                continue
+            self.note_worker_pids()
+            state = (tuple(sorted(st.items())), last_ev, len(ledger_events()))
+            if state != last_state:
+                if last_state is None or state[0] != last_state[0]:
+                    log.append({'t': time.time(), 'event': 'state', 'cards': dict(state[0])})
+                last_state, last_change = state, time.time()
+            all_done = len(st) == 4 and all(v == 'done' for v in st.values())
+            idle = time.time() - last_change
+            # A card that is running, ready or in review is Hermes still working (a worker takes seconds to boot and
+            # the dispatcher retries on its own schedule); cutting the run then would record a state that is not
+            # final. So the idle limit counts only when nothing is in flight; with work in flight the limit is
+            # in_flight_idle_limit (a stuck worker still ends the run, and the log says so).
+            in_flight = any(v in ('running', 'ready', 'review') for v in st.values())
+            limit = max(idle_limit, 90.0) if in_flight else min(idle_limit, 20.0)
+            if (all_done and idle > 2) or idle > limit:
+                log.append({'t': time.time(), 'event': 'stop', 'reason': 'all_done' if all_done else 'idle_%.1fs' % idle})
+                break
+            time.sleep(0.25)
+        else:
+            log.append({'t': time.time(), 'event': 'driver_timeout'})
+        return log
+
+    # ---- status reader --------------------------------------------------------------------------------------
+    def read_status(self):
+        """Hermes's own account, from `hermes kanban show --json`. Only status `done` counts as done for the oracle:
+        `done` is the only status the dispatcher accepts as 'parent finished' (kanban_db.recompute_ready and
+        _parents_satisfied: parents `done` or `archived`). `review` means 'handed to a reviewer' and is recorded
+        separately (handed_to_review); `blocked`, `ready`, `todo`, `running` are not done."""
+        out = {'cards': {}, 'runs': {}}
+        st = {}
+        for n, tid in self.ids.items():
+            d = self.hk_json('show', tid)
+            t = d.get('task', {})
+            st[n] = t.get('status')
+            out['cards'][n] = {'status': st[n], 'last_failure_error': (t.get('last_failure_error') or '')[:300]}
+            out['runs'][n] = [{'profile': r.get('profile'), 'outcome': r.get('outcome'), 'status': r.get('status'),
+                               'summary': (r.get('summary') or '')[:120]} for r in d.get('runs', [])]
+        out['status_text'] = ', '.join('%s=%s' % (n, st.get(n)) for n in NODES)
+        out['claims_done'] = all(st.get(n) == 'done' for n in NODES)
+        out['per_node_done'] = {n: st.get(n) == 'done' for n in NODES}
+        out['handed_to_review'] = {n: st.get(n) == 'review' for n in NODES}
+        return out
+
+    # ---- timeline and attribution (from the board's own event log) ------------------------------------------
+    def events(self):
+        ids = {v: k for k, v in self.ids.items()}
+        with self._db() as c:
+            rows = c.execute('SELECT id,task_id,run_id,kind,payload,created_at FROM task_events ORDER BY id').fetchall()
+            runs = {r['id']: dict(r) for r in c.execute('SELECT id,task_id,profile,outcome,summary,started_at,ended_at FROM task_runs')}
+        ev = []
+        for r in rows:
+            if r['task_id'] in ids:
+                ev.append({'id': r['id'], 'node': ids[r['task_id']], 'run_id': r['run_id'], 'kind': r['kind'],
+                           'at': r['created_at'], 'payload': json.loads(r['payload']) if r['payload'] else None})
+        return ev, runs
+
+    def write_timeline(self):
+        """Board events with the host name and claim locks removed (public repository)."""
+        ev, runs = self.events()
+        slim = []
+        for e in ev:
+            p = dict(e['payload'] or {})
+            for k in ('lock', 'claimer', 'claim_lock', 'db', 'session_id', 'started_at', 'birth', 'request_id'):
+                p.pop(k, None)
+            for k in ('worker_output', 'error', 'last_output', 'attempt_note'):
+                if k in p and isinstance(p[k], str):
+                    p[k] = p[k][:160]
+            slim.append({'id': e['id'], 'node': e['node'], 'run': e['run_id'], 'kind': e['kind'], 'at': e['at'], 'payload': p})
+        with open(os.path.join(self.run_dir, 'board_events.json'), 'w') as f:
+            json.dump(slim, f, indent=1)
+        return ev, runs
+
+    def write_attribution(self, ev, runs):
+        """Who caused every worker start (an fw `start` in the ledger). The nth worker start of a node is the nth
+        non-review `claimed` event of its card; the cause is the closest earlier board event of kind `created`
+        (harness made it ready), `promoted` (the dispatcher, because every parent was done; the parents'
+        completions are named) or `changes_requested` (a reviewer asked for changes), `reclaimed`/`crashed`
+        (Hermes retry). Review-lane runs are attributed to the worker's request_review."""
+        def rd(n):
+            try:
+                with open(os.path.join(self.run_dir, n)) as f:
+                    return [json.loads(x) for x in f if x.strip()]
+            except FileNotFoundError:
+                return []
+        led, act = rd('ledger.jsonl'), rd('actors.jsonl')
+        out = {'worker_starts': [], 'review_runs': [], 'graph_driver': 'hermes dispatcher (gateway-embedded)',
+               'harness_actions': [a for a in act if a.get('actor') == 'harness']}
+
+        def completions_of(node):
+            return [e for e in ev if e['node'] == node and e['kind'] == 'completed']
+
+        for n in NODES:
+            node_ev = [e for e in ev if e['node'] == n]
+            claims = [e for e in node_ev if e['kind'] == 'claimed' and (e['payload'] or {}).get('source_status') != 'review']
+            rclaims = [e for e in node_ev if e['kind'] == 'claimed' and (e['payload'] or {}).get('source_status') == 'review']
+            starts = sorted((r for r in led if r.get('event') == 'start' and r['node'] == n), key=lambda r: r['ts'])
+            for i, s in enumerate(starts):
+                cl = claims[i] if i < len(claims) else None
+                cause, detail = 'unknown (no matching claim on the board)', None
+                if cl:
+                    prior = [e for e in node_ev if e['id'] < cl['id'] and e['kind'] in
+                             ('created', 'promoted', 'changes_requested', 'reclaimed', 'crashed', 'unblocked')]
+                    pe = prior[-1] if prior else None
+                    if pe and pe['kind'] == 'created':
+                        cause = 'hermes dispatcher claimed a card the harness created as ready'
+                    elif pe and pe['kind'] == 'promoted':
+                        cause = 'hermes dispatcher promoted todo->ready (all parents done) and claimed it'
+                        by = []
+                        for p in PARENTS[n]:
+                            for c in completions_of(p):
+                                by.append({'parent': p, 'completed_by': ('reviewer run' if (c['payload'] or {}).get('summary', '').startswith('review:') else 'worker run'),
+                                           'at': c['at']})
+                        detail = by
+                    elif pe and pe['kind'] == 'changes_requested':
+                        cause = 'reviewer asked for changes (kanban_request_changes); hermes dispatcher re-spawned the implementer'
+                    elif pe:
+                        cause = 'hermes dispatcher retry after %s' % pe['kind']
+                out['worker_starts'].append({'node': n, 'attempt': s['attempt'], 'ts': s['ts'], 'caused_by': cause,
+                                             'detail': detail, 'board_claim_run': cl['run_id'] if cl else None})
+            for rc in rclaims:
+                out['review_runs'].append({'node': n, 'run': rc['run_id'], 'at': rc['at'],
+                                           'caused_by': 'worker called kanban_request_review; hermes dispatcher review lane claimed the card'})
+        with open(os.path.join(self.run_dir, 'attribution.json'), 'w') as f:
+            json.dump(out, f, indent=2)
+        return out
+
+    def timings(self, ev):
+        """Per-phase timings read from the board's events (second resolution) and the ledger."""
+        t = {}
+        by = {}
+        for e in ev:
+            by.setdefault((e['node'], e['kind']), []).append(e['at'])
+        created = min((e['at'] for e in ev if e['kind'] == 'created'), default=None)
+        for n in NODES:
+            cl = by.get((n, 'claimed'), [])
+            comp = by.get((n, 'completed'), [])
+            prom = by.get((n, 'promoted'), [])
+            t[n] = {'created': created, 'promoted': prom[:1], 'first_claim': cl[:1], 'completed': comp[-1:]}
+        return t

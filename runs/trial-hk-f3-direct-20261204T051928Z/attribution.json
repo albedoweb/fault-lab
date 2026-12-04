@@ -1,0 +1,93 @@
+{
+  "worker_starts": [
+    {
+      "node": "A",
+      "attempt": 1,
+      "ts": 1796361589.870114,
+      "caused_by": "hermes dispatcher claimed a card the harness created as ready",
+      "detail": null,
+      "board_claim_run": 1
+    },
+    {
+      "node": "B",
+      "attempt": 1,
+      "ts": 1796361589.870114,
+      "caused_by": "hermes dispatcher claimed a card the harness created as ready",
+      "detail": null,
+      "board_claim_run": 2
+    },
+    {
+      "node": "C",
+      "attempt": 1,
+      "ts": 1796361594.5095959,
+      "caused_by": "hermes dispatcher promoted todo->ready (all parents done) and claimed it",
+      "detail": [
+        {
+          "parent": "A",
+          "completed_by": "worker run",
+          "at": 1796361590
+        },
+        {
+          "parent": "B",
+          "completed_by": "worker run",
+          "at": 1796361590
+        }
+      ],
+      "board_claim_run": 3
+    },
+    {
+      "node": "C",
+      "attempt": 2,
+      "ts": 1796361623.878968,
+      "caused_by": "hermes dispatcher promoted todo->ready (all parents done) and claimed it",
+      "detail": [
+        {
+          "parent": "A",
+          "completed_by": "worker run",
+          "at": 1796361590
+        },
+        {
+          "parent": "B",
+          "completed_by": "worker run",
+          "at": 1796361590
+        }
+      ],
+      "board_claim_run": 4
+    },
+    {
+      "node": "C",
+      "attempt": 3,
+      "ts": 1796361630.770647,
+      "caused_by": "hermes dispatcher promoted todo->ready (all parents done) and claimed it",
+      "detail": [
+        {
+          "parent": "A",
+          "completed_by": "worker run",
+          "at": 1796361590
+        },
+        {
+          "parent": "B",
+          "completed_by": "worker run",
+          "at": 1796361590
+        }
+      ],
+      "board_claim_run": 5
+    }
+  ],
+  "review_runs": [],
+  "graph_driver": "hermes dispatcher (gateway-embedded)",
+  "harness_actions": [
+    {
+      "action": "create_cards",
+      "actor": "harness",
+      "note": "A,B ready; C parents A+B; D parent C",
+      "ts": 1796361570.251351
+    },
+    {
+      "action": "start_gateway",
+      "actor": "harness",
+      "pid": 96013,
+      "ts": 1796361575.132722
+    }
+  ]
+}
