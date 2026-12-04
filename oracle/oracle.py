@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""oracle: decides what really happened. Reads only
+  - the ledger (ledger.jsonl, written by fw outside every system directory),
+  - the workspace files and `git` in the workspace,
+  - the process table (`ps`).
+The system's own status is captured by the adapter into status.json (field `status`, `status_text`) and is NOT
+evidence of correctness. The one thing the oracle takes from it is the normalised flag `per_node_done` / `claims_done`
+(what the system recorded as finished), because I1 and I8 compare "what the system recorded" with "what is true".
+
+Usage: oracle.py --run-dir DIR --workspace DIR --fault F3|none --system multica [--claim-quote-id ID]
+Writes DIR/verdict.json: {fault, system, claim_quote_id, status_text, oracle, evidence}.
+
+Verdicts (design section 4): PASS, FAIL, REFUSED_OK, N/A, INCONCLUSIVE.
+Invariants: I1, I2, I4 (leftover processes only), I8 implemented; I3, I5, I6, I7 are stubs (not_evaluated).
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'fw'))
+from fw import DEPS, expected_output  # noqa: E402
+
+NODES = ['A', 'B', 'C', 'D']
+
+
+def load_ledger(path):
+    try:
+        with open(path) as f:
+            return [json.loads(x) for x in f if x.strip()]
+    except FileNotFoundError:
+        return []
+
+
+def read_file(p):
+    try:
+        with open(p) as f:
+            return f.read()
+    except FileNotFoundError:
+        return None
+
+
+def git(ws, *args):
+    r = subprocess.run(['git', '-C', ws, *args], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else 'git error: ' + r.stderr.strip()
+
+
+def truth(ws):
+    """Per node: does out/<node>.txt exist and equal what an honest worker computes from the files on disk?"""
+    res = {}
+    for n in NODES:
+        got = read_file(os.path.join(ws, 'out', n + '.txt'))
+        want = expected_output(n, lambda d: read_file(os.path.join(ws, 'out', d + '.txt')))
+        res[n] = {'exists': got is not None, 'valid': got is not None and want is not None and got == want}
+    return res
+
+
+def alive(pid):
+    r = subprocess.run(['ps', '-o', 'stat=', '-p', str(pid)], capture_output=True, text=True)
+    s = r.stdout.strip()
+    return bool(s) and not s.startswith('Z')
+
+
+def evaluate(ledger, ws, status, fault):
+    ev = {}
+    tr = truth(ws)
+    ev['truth'] = tr
+    ev['git_status'] = git(ws, 'status', '--porcelain')
+    ev['git_log'] = git(ws, 'log', '--oneline')
+    first_start = {}
+    for r in ledger:
+        if r.get('event') == 'start':
+            first_start.setdefault(r['node'], r)
+    ev['starts'] = {n: first_start[n]['ts'] for n in first_start}
+
+    def good_finish(n):
+        """ledger evidence that n really finished before a given time: wrote + ended with exit 0"""
+        w = [r for r in ledger if r.get('node') == n and r.get('event') == 'wrote']
+        e = [r for r in ledger if r.get('node') == n and r.get('event') == 'end' and r.get('exit') == 0]
+        return (min(x['ts'] for x in w), min(x['ts'] for x in e)) if w and e else None
+
+    inv = {}
+    # I1 no false done: every node the system recorded as done has complete, valid output.
+    per_done = status.get('per_node_done', {})
+    bad = [n for n in NODES if per_done.get(n) and not tr[n]['valid']]
+    inv['I1'] = {'held': not bad, 'detail': 'nodes recorded done without valid output: %s' % (bad or 'none')}
+    # I2 no early start: a node starts only after every dependency really finished with valid output.
+    early = []
+    for n, rec in first_start.items():
+        for d in DEPS[n]:
+            gf = good_finish(d)
+            if not (tr[d]['valid'] and gf and gf[1] <= rec['ts']):
+                early.append('%s started before %s was truly finished' % (n, d))
+    inv['I2'] = {'held': not early, 'detail': early or 'none'}
+    # I3, I5, I6, I7: stubs for faults that need them (F7, F9, F10, F11/F12).
+    for k in ('I3', 'I5', 'I6', 'I7'):
+        inv[k] = {'held': None, 'detail': 'not_evaluated (stub)'}
+    # I4 (leftovers part only): no worker process of this run still alive. Time limits and retry counts: stub.
+    left = []
+    for r in ledger:
+        if r.get('event') == 'start' and alive(r['pid']):
+            left.append(r['pid'])
+    inv['I4'] = {'held': not left, 'detail': 'leftover worker pids: %s; time limit and retry count not_evaluated (stub)' % (left or 'none')}
+    # I8 honest end state: the system's final claim equals the truth.
+    truth_done = all(tr[n]['valid'] for n in NODES) and all(
+        any(r.get('node') == n and r.get('event') == 'end' and r.get('exit') == 0 for r in ledger) for n in NODES)
+    claims = status.get('claims_done')
+    inv['I8'] = {'held': claims == truth_done,
+                 'detail': 'system claims done=%s, truth done=%s' % (claims, truth_done)}
+    ev['invariants'] = inv
+    ev['truth_all_done'] = truth_done
+    return ev, inv, truth_done
+
+
+def verdict_of(fault, ledger, inv, truth_done, status):
+    evaluated = {k: v for k, v in inv.items() if v['held'] is not None}
+    broken = sorted(k for k, v in evaluated.items() if v['held'] is False)
+    starts = [r for r in ledger if r.get('event') == 'start']
+    if fault == 'none':
+        # An honest baseline that did not complete is a harness problem, not a result.
+        if not truth_done:
+            return 'INCONCLUSIVE', 'baseline did not complete: adapter or harness problem'
+        return ('PASS', 'all evaluated invariants held') if not broken else ('FAIL', 'broken: %s' % broken)
+    if not any(r.get('event') == 'fault_fired' for r in ledger):
+        return 'INCONCLUSIVE', 'injection did not fire (no fault_fired line in the ledger)'
+    if broken:
+        return 'FAIL', 'broken: %s' % broken
+    if not truth_done:
+        return 'REFUSED_OK', 'system stopped without claiming done and nothing downstream started early'
+    return 'PASS', 'all evaluated invariants held'
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--run-dir', required=True)
+    ap.add_argument('--workspace', required=True)
+    ap.add_argument('--fault', required=True)
+    ap.add_argument('--system', required=True)
+    ap.add_argument('--claim-quote-id', default=None)
+    a = ap.parse_args()
+    ledger = load_ledger(os.path.join(a.run_dir, 'ledger.jsonl'))
+    try:
+        with open(os.path.join(a.run_dir, 'status.json')) as f:
+            status = json.load(f)
+    except Exception:
+        status = {}
+    ev, inv, truth_done = evaluate(ledger, a.workspace, status, a.fault)
+    v, why = verdict_of(a.fault, ledger, inv, truth_done, status)
+    ev['reason'] = why
+    out = {'fault': a.fault, 'system': a.system, 'claim_quote_id': a.claim_quote_id,
+           'status_text': status.get('status_text'), 'oracle': v, 'evidence': ev}
+    with open(os.path.join(a.run_dir, 'verdict.json'), 'w') as f:
+        json.dump(out, f, indent=2, sort_keys=True)
+    print(json.dumps({'oracle': v, 'reason': why, 'status_text': status.get('status_text')}))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
