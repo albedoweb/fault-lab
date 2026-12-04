@@ -1,0 +1,114 @@
+{
+  "claim_quote_id": "",
+  "evidence": {
+    "actors": [
+      {
+        "action": "assign_parent_to_lead",
+        "actor": "harness",
+        "issue": "01a23f73-d1a0-70d2-bd31-76efade08b41",
+        "ts": 1796360884.884149
+      },
+      {
+        "action": "lead_run",
+        "actor": "lead",
+        "issue": "01a23f73-d1a0-70d2-bd31-76efade08b41",
+        "prompt_head": "You are running as a local coding agent for a Multica workspace.\n\nYour assigned issue ID is: 01a23f73-d1a0-70d2-bd31-76efade08b41\n\nStart by running `multica issue get 01a23f73-d1a0-70d2-bd31-76efade08b41 --output json` to understand your task, then complete it.\nFor comment history, workflow step 2 applies. Scan the threads first with `multica issue comment list 01a23f73-d1a0-70d2-bd31-76efade08b41 --roots-only --summary --compact --output json`, then expand only what matters with `--thread <thread-id> --tail 30`. For `--since` incremental polling, pagination, and folding, see `multica issue comment list --help`.\n\n## On Behalf Of\n\nYou are acting on behalf of **lab** (lab@example.invalid). Apply any person-specific privacy or access rules in your instructions to this person. Your Multica credentials and access remain scoped to the runtime owner; do not assume this person can access everything you can.\n\n",
+        "prompt_sha256": "e968386ee31b7fb670514009a64d278a691a4e63026b7ad0e7c4a326f1fb57ff",
+        "ts": 1796360885.236207
+      },
+      {
+        "action": "start_stage",
+        "actor": "lead",
+        "issue": "01a23f73-d1f2-7d04-8ea2-c2b8b7b155be",
+        "node": "A",
+        "rc": 0,
+        "stage": 1,
+        "ts": 1796360885.360685
+      },
+      {
+        "action": "start_stage",
+        "actor": "lead",
+        "issue": "01a23f73-d22b-7f07-a681-96c530c3f94c",
+        "node": "B",
+        "rc": 0,
+        "stage": 1,
+        "ts": 1796360885.432226
+      },
+      {
+        "action": "approve_check",
+        "actor": "reviewer",
+        "issue": "01a23f73-d22b-7f07-a681-96c530c3f94c",
+        "node": "B",
+        "ts": 1796360885.9890869
+      }
+    ],
+    "git_log": "68cf5c4 toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": "no restart in this run; no node had two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count not configured",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=False, truth done=False",
+        "held": true
+      }
+    },
+    "reason": "graph did not finish and nothing downstream started",
+    "starts": {
+      "A": 1796360885.6742148,
+      "B": 1796360885.8038468
+    },
+    "truth": {
+      "A": {
+        "exists": false,
+        "valid": false
+      },
+      "B": {
+        "exists": true,
+        "valid": true
+      },
+      "C": {
+        "exists": false,
+        "valid": false
+      },
+      "D": {
+        "exists": false,
+        "valid": false
+      }
+    },
+    "truth_all_done": false
+  },
+  "fault": "F8",
+  "oracle": "PASS",
+  "status_text": "A=todo, B=done, C=backlog, D=backlog, parent=todo",
+  "system": "multica"
+}

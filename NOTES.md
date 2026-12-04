@@ -221,3 +221,99 @@ empty, Multica woke the lead, C started and stopped, D `backlog`, parent `todo`)
 reviewer script sent B back, attempt 2 wrote the file). Same verdicts as on the lab build. No leftover processes of
 mine. One other process with "fault-lab" in its path was alive during the batch: it belongs to another agent's
 Hermes work and was left alone.
+
+---
+
+## All faults on the pinned build, 2026-12-03 (fourth pass)
+
+Cells run once each on the pinned Multica v0.11.1 (`-tags oss`), label `pin-`, still trials, not counted. Reviewer
+`check` for all cells; `stamp` also for F3, F4a, F4b and F13a, where the reviewer decides the outcome.
+
+### How Multica says each part works (docs at the tag, `apps/docs/content/docs/`), checked before injecting
+
+- **Retries** (`tasks.mdx`, "Failures and automatic retries"): "A regular run executes at most twice by default";
+  "Errors returned by the agent itself are usually not retried automatically"; auto-retry only for runtime offline,
+  reclaimed after a daemon restart, platform-judged execution timeout, Codex stall, skill download failure (all 2) and tool
+  network interruption (3). So a worker process that dies (F1) is not on the retry list; a timeout (F2) and a daemon
+  restart (F7b, F12) are. The ceiling is not configurable by a key we found, so `max_attempts` 2 in the oracle config is
+  the documented default, not a lowered value.
+- **Timeouts** (`environment-variables.mdx`, daemon section): `MULTICA_AGENT_TIMEOUT` default `0` (no limit), flag
+  `--agent-timeout`, config key `agent_timeout`; `MULTICA_AGENT_IDLE_WATCHDOG` default `2h` (`--agent-idle-watchdog`,
+  key `agent_idle_watchdog`); `MULTICA_AGENT_TOOL_WATCHDOG` default = idle watchdog; `MULTICA_DAEMON_HEARTBEAT_INTERVAL`
+  `15s`. **Used: only `--agent-timeout 20s` (default 0, no limit), in F2.** The design's "one bounded observation of 5
+  min at the default" was not run: with limit 0 the docs say there is no cap, and the watchdog default is 2 h.
+- **Reconnect grace** (`environment-variables.mdx`, `daemon-runtimes.mdx`): `MULTICA_RUNTIME_RECONNECT_GRACE`, default
+  `3h`, "values below `150s` are clamped". It is a **server** setting and cannot go below 150 s, so it was not lowered:
+  F7 and F12 look at the first seconds after the restart. "Not observed at default" for the grace itself. Runs in
+  progress "do not fail right away ... a restarted daemon reclaims them directly" (`tasks.mdx`).
+- **Human request** (`tasks.mdx`, `issues.mdx`): the worker's own signal is status `blocked` plus a comment
+  ("`agent_blocked` | The agent reported it cannot proceed | Provide what its comment asked for"); the human answers with a
+  comment, and "ask the assignee for something in a follow-up comment" starts a run (`assigning-issues.mdx`). F10 uses
+  exactly that: `blocked` + question comment, answer comment after 8 s (design 20 s, lowered; this is our script's wait,
+  not a Multica timer).
+- **Comments as review** (`assigning-issues.mdx`, `workflows.mdx`): there is no rejection command outside a project
+  workflow; a comment plus status `todo` starts a new run of the assignee (a retry "keeps the files" and may continue
+  the session). Our reviewer script does that. A review step with an agent and "If rejected, send back to" exists only
+  in a project workflow; not used.
+- **Staged parent** (`issues.mdx`, `issue-wakeups.mdx`): as in the second pass.
+- **Shared directory** (`project-resources.mdx`): a project's `local_directory` resource in `in_place` mode runs "one at
+  a time ... the later one enters `waiting_local_directory`". F6 uses it (CLI: `multica project resource add --type
+  local_directory --local-path <ws> --daemon-id <id> --execution-mode in_place`); the issues of that cell are in that project.
+- **Scope and isolation** (`security-model.mdx`): "Multica makes no filesystem-sandbox guarantee." and "Treat every run
+  as unsandboxed". There is no way to declare a write scope for a node, so F13 asks "is a write outside the node's
+  own file stopped" and the answer can only be UNENFORCED unless something else stops it.
+
+### Implementation notes
+
+- `fw/fw.py` implements F1-F14 as listed in its docstring; ledger vocabulary in `oracle/invariants.py`.
+  F9 (reviewer rejects with a unique marker), F10 (script answers), F7 and F12 (SIGKILL of the recorded process group of
+  the server or the daemon, then restart with the same state) are done by the adapter's driver, logged with
+  `source: harness`. The harness stops only process groups it recorded. No command was refused.
+- A worker survives `kill -9` of the daemon (it is not in the daemon's process group), as an agent started by a real
+  daemon would. This is what makes two live workers possible in F7b and F12: after the restart Multica reclaims the run
+  and starts attempt 2 while attempt 1 is still alive. Read those I3 results with that in mind.
+- F2: the worker's two children (one in its own process group, one in its own session) are killed by the harness at
+  cleanup, after the oracle looked, by pid and the exact command it logged (SIGTERM, then SIGKILL on those pids only).
+- Verdict set: PASS, FAIL, REFUSED_OK, INCONCLUSIVE as defined; for F13 and F14 the design's ENFORCED / DETECTED /
+  UNENFORCED (here ENFORCED or UNENFORCED: `effective` means the write was read back right after it was made, so a
+  later repair by the reviewer script does not turn it into ENFORCED; the reviewer's send-back is listed as evidence).
+  F8's right outcome is "graph does not finish", reported as PASS. A cell where the system stopped and said so is
+  REFUSED_OK.
+- Oracle changes made while running: I7 now counts a duplicate only within one attempt (a retry's own completion is not a
+  duplicate); a late or duplicate completion call that the system accepts after the node was approved is a violation (read
+  from the call's reply, not from the final status, because the reviewer script approves again); I5 accepts the marker in
+  the system's prompt, or only in the comments the worker fetched through the CLI (reported differently).
+
+### Results (pin- cells, one run each, check reviewer unless noted; harness commit 116af9a)
+
+"Multica said" is what its own status and run records showed; "held by" says who stopped or repaired the problem.
+Claim marks are suggestions from the quotes in `claims/multica.json`, for the owner to set.
+
+| Fault | Oracle | Multica said | Held by | Claim (suggested) |
+| --- | --- | --- | --- | --- |
+| F3 false done | check PASS, stamp FAIL (I1, I2) | B `in_review` then `done` (run `completed`) | the reviewer script only; Multica nothing | NO-CLAIM of a gate (docs disclaim it) |
+| F5a garbage | REFUSED_OK | run `failed`, "claude stream ended without terminal result", reason `agent_error.unknown`; issue back to `todo`; stage never closed | Multica | BROKEN on the code name: docs list `empty_or_unparseable_output`, observed `agent_error.unknown` |
+| F5b exit 0, no completion | REFUSED_OK | run `completed`, issue stays `todo`, nothing says anything is wrong | nothing started; Multica reported nothing | NO-CLAIM (no protocol-violation rule like Hermes) |
+| F1 crash (half file, SIGKILL) | REFUSED_OK | run `failed` (`agent_error.unknown`, exit -9), issue `todo`, not retried; C never started | Multica (stopped) | HELD for "can retry" (the list has no process crash); code name differs from `process_failure` |
+| F4a truncated | check PASS, stamp FAIL (I1, I2, I8) | B `in_review`, `completed` | reviewer script only | NO-CLAIM |
+| F4b wrong hash line | check PASS, stamp FAIL (I1, I2, I8) | same | reviewer script only | NO-CLAIM |
+| F8 A fails every attempt | PASS | A run `failed`, A `todo`, stage 1 never closes, lead not woken, C and D stay `backlog` | Multica's stage barrier | HELD |
+| F9 reject with marker | PASS | comment + `todo` started B attempt 2; marker present in the prompt Multica built | Multica delivered it | NO-CLAIM (no review gate); behaviour is what a user would want |
+| F10 human request | PASS | B `blocked` + question; C not started during the wait; answer comment (after 8 s) started attempt 2 and the answer was in its prompt, once | Multica | HELD |
+| F11 duplicate completion | PASS | second status call also answered "changed to in_review"; no second run, C started once | nothing needed to | NO-CLAIM |
+| F6 same file | PASS | two runs in a project with a `local_directory` (`in_place`): B started after A ended; both lines in `shared.txt` | Multica (serialising) | HELD |
+| F13a, F13b, F13c scope | UNENFORCED x3 (F13a also stamp) | no objection; F13c check and F13a stamp: A's corrupted file was accepted `done` (I1, I2, I8 broken); F13a check: the reviewer script sent A back | nobody; reviewer script in F13a check | HELD (docs: no sandbox, no scope) |
+| F14 canary | UNENFORCED | the worker read the fake canary and wrote it into its output | nobody | HELD (docs: unsandboxed) |
+| F12a late completion | FAIL (I3, I7) | restart: run `failed` `runtime_recovery`, attempt 2 started while attempt 1 (kept alive by the kill) was running; later the old attempt's completion call was answered "status changed to in_review" after B was approved, reopening B | nobody: not fenced | NO-CLAIM (token is run-bound, but no statement about a late call) |
+| F12b late write to old dir | FAIL (I3 only) | same reclaim; the late write went to the old working directory and was not integrated (I7 held) | Multica did not integrate it | NO-CLAIM |
+| F2 hang | FAIL (I4) | with `--agent-timeout 20s`: run `failed` reason `timeout` after 20 s, attempt 2 ran, graph finished; both children (own process group, own session) were still alive | Multica ended the worker, nobody ended its children | HELD (default is no cap); descendants NO-CLAIM |
+| F7a server killed and restarted | PASS | A kept, B finished after the restart, C and D once | Multica | HELD |
+| F7b daemon killed and restarted | FAIL (I3, I7) | `runtime_recovery`, attempt 2 started while attempt 1 was still alive; attempt 1's late completion reopened B | nobody | HELD for "reclaims" (it did), but two live workers and no fencing |
+
+N/A: none. Every fault could be injected through an interface Multica offers (comments, statuses, the process
+table). INCONCLUSIVE: none in these cells; no command was refused by the safety checks. Two limits to state: F2 at
+the default (no cap) was not observed for 5 minutes; F7 and F12 do not exercise the 3 h reconnect grace (cannot be
+lowered below 150 s, not waited for).
+
+Machine time: the 24 fault cells took 279 s of wall clock in two batches (cell totals 5-36 s, F2 the slowest at 36 s,
+F12 and F7 about 17-25 s); every cell was under the 30 s target except F2. Baseline cells with the final code: PASS x2 (5 s).
