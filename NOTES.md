@@ -134,3 +134,90 @@ real finish (small fix).
   I2 broken; I8 held (the graph did not claim done). Multica itself did nothing about B.
 - F3, `check`: PASS x3, but the catch was the reviewer script's, not Multica's: it sent B back, B ran as attempt 2
   (the fault is attempt 1 only), wrote its file, was approved, and the graph completed.
+
+---
+
+## Pinning, 2026-12-03 (third pass)
+
+Runs labelled `pin-` below are on the pinned build. Still trials, not counted (pre-registration comes later).
+`trial2-` runs are the same graph on the lab build `main` `4ceffd5`; keep them only as the earlier timing sample.
+
+### 1. Pinned build (gate G4)
+
+- Source: `git clone --depth 1 --branch v0.11.1 https://github.com/multica-ai/multica` into a separate directory
+  under `$FAULT_LAB/multica-pin/src` (the lab build in `$FAULT_LAB/multica` was not touched). HEAD
+  `e1fe10d6694848e35dd1aa00e08cd11d93e545ac`, `git describe` = `v0.11.1`.
+- Build, in `src/server`, Go 1.27.3: server `CGO_ENABLED=0 go build -tags oss -o ../../bin/ ./cmd/server`;
+  CLI and migrate `go build -ldflags "-X main.version=v0.11.1 -X main.commit=e1fe10d6..." ./cmd/multica ./cmd/migrate`.
+  `multica version` prints `v0.11.1 (commit: e1fe10d6...)`.
+- **oss proof.** `server/cmd/server/ee.go` is `//go:build !oss` and imports `server/ee`; its comment says "Build with
+  -tags oss ... for the open-source server". `go list -deps ./cmd/server | grep -c multica/server/ee` gives **3**
+  (`ee`, `ee/projectfolder`, `ee/projectfolder/folderdb`); with `-tags oss` it gives **0**; for `./cmd/multica` and
+  `./cmd/migrate` with `-tags oss` also 0. The built binary: `go version -m bin/server` shows `build -tags=oss`
+  and `vcs.revision=e1fe10d6...`; `strings bin/server | grep -c multica/server/ee` gives 0. Every run.json now
+  records `server_build_tags`, `server_links_commercial_ee`, commit, tag, Go and Postgres versions.
+
+### 2. Fresh pristine database
+
+`adapters/multica/init_pristine.py`: clean `initdb` (PostgreSQL 17.12, the npm embedded binaries shared with the lab),
+`migrate up` from the tag's migrations, throwaway user `lab@example.invalid` with the development verification code,
+workspace "Fault Lab" (prefix FLT), one daemon registration, agent `scripted-a`; then everything stopped and the
+data directory copied to `pg/data.pristine`. No FLT-1..9 leftovers (the first issue of a run is FLT-1). Two
+things broke while building it: `multica login --token` blocks without a terminal even with `--token=<value>`, so the
+script writes the CLI config file the way login would (server url, app url, token, no auto update); and the
+first attempt left a half-made state, which was removed and redone. The CLI gets its own HOME in `multica-pin/home`.
+
+### 3. Docker path
+
+Docker Desktop 29.10.1 works with `~/.docker/bin` on PATH, nothing was running in it. The tag's `Dockerfile` builds the
+server with `go build ... ./cmd/server` and **no `-tags oss`** (lines 19-24), so `make selfhost-build` produces a
+non-oss server. The official image `ghcr.io/multica-ai/multica-backend:v0.11.1` (digest `sha256:49db0b3d...`) was
+pulled, the server binary copied out (`docker create`, `docker cp`) and inspected: `go version -m` shows no
+`-tags` line, and the binary contains 36 `multica/server/ee/...` symbols (for example
+`folderdb.(*Queries).CreateProjectFolder`). **The official image is not an oss build.** I did not run the compose
+stack (`make selfhost`): it would start more containers and ports for no gain after this. The pulled image and the
+temporary container were removed. Decision: counted runs use the source build with `-tags oss`.
+
+### 4. Can an agent be the reviewer, or is `done` set automatically? (tag v0.11.1, `apps/docs/content/docs/`)
+
+- Yes, an agent can set any status. `issues.mdx`: "Members and agents can change statuses directly." and "Agents
+  update the issue's status as work progresses: by default they set `in_progress` when they begin and `in_review`
+  when they deliver."
+- Review step as an agent, `workflows.mdx`: table row "Review | A review agent | Check the result, then pass it to QA
+  or send it back for changes." and "Moving an issue into Review hands it to the review agent." Each step has "**When
+  done, move to**" and "**If rejected, send back to**". It also says "A run finishing does not move the issue by
+  itself: the member or agent handling the step updates its status." The workflow part needs a project with a
+  workflow ("Projects that do not choose a workflow use **Default**: every status is available and nothing is
+  handed off automatically"). I did not run a workflow.
+- Automatic `done`: only through integrations. `github-integration.mdx`: after PRs merge, "move it to a status (`Done`
+  by default) or leave it alone" (`pr_auto_complete.go` in the server). No setting makes a finished run mark the issue
+  `done` by itself, and `squads.mdx` says "`done` is left to a human reviewer or existing integrations".
+- Reading for `stamp`: it is a practical risk. A review agent whose instructions do not check the output approves like
+  `stamp`; nothing in Multica verifies output (`tasks.mdx`: a `completed` run "only means that run ended normally").
+  Whether a person or an agent sits in the review step is the user's configuration, not Multica's guarantee.
+
+### 5. Oracle invariants I3, I5, I6, I7 and the rest of I4
+
+New `oracle/invariants.py` (pure functions over the ledger; the ledger vocabulary is in its docstring) and
+`tests/` (stdlib `unittest`, `python3 -m unittest discover -s tests`, 42 tests, all pass). `held` None means nothing in
+the run applies (not a pass). The faults that write these ledger lines (`child`, `human_request`, `late_write`,
+`rejection`, coordinator stop and restart) are not in `fw` yet; the oracle side is ready and tested on hand-made ledgers.
+- I3: no two live workers of one node (attempt intervals; a worker with no `end` counts live while its pid is alive);
+  nodes accepted before `coordinator_stop` not started again and their outputs still valid; stop without restart is a
+  harness problem (None).
+- I4: leftover worker and recorded child processes; each attempt within `limit_s + grace_s`; starts per node within
+  `max_attempts`. Limits come from an optional `config.json` in the run folder; unset parts are named "not configured".
+- I5: for every `rejection{marker}` the next attempt's prompt file contains the marker; no retry means vacuous (None).
+- I6: no node downstream (transitively) starts between `human_request` and `human_answer`; the answer is delivered exactly once.
+- I7: applies only if a duplicate or late completion is in the ledger; dependants started at most once; the final
+  output equals the accepted attempt's hash; a late write to the shared workspace fails.
+Decision of mine to check: I5 reads the prompt files, not the session stream; I7's "accepted attempt" defaults to the
+highest attempt that wrote unless `config.json` gives `final_sha256`.
+
+### 6. Pinned runs (12, `pin-` label, `harness_dirty: false`, commit `c2d62b0`)
+
+Baseline PASS x6 (3 per reviewer variant); F3 with `stamp` FAIL x3 (I1, I2 broken; same chain as before: B approved
+empty, Multica woke the lead, C started and stopped, D `backlog`, parent `todo`); F3 with `check` PASS x3 (the
+reviewer script sent B back, attempt 2 wrote the file). Same verdicts as on the lab build. No leftover processes of
+mine. One other process with "fault-lab" in its path was alive during the batch: it belongs to another agent's
+Hermes work and was left alone.
