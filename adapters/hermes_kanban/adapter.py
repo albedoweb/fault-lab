@@ -280,7 +280,7 @@ class HermesKanban:
         return int(pid) if self.home in out else None
 
     def drive(self, ledger_events, timeout=300, idle_limit=25.0, fault=None, min_s=0, kill_worker_of=None,
-              restart_gateway=False, reclaim_b=False, max_runtime=None):
+              restart_gateway=False, reclaim_b=False, max_runtime=None, in_flight_limit=90.0):
         """Watch the board until all four cards are `done`, or nothing has changed for idle_limit seconds
         (no new task event and no new ledger line), or the timeout. There is no fallback driver: if Hermes does
         not promote or start something, the run stalls and the log says so.
@@ -362,7 +362,7 @@ class HermesKanban:
             # final. So the idle limit counts only when nothing is in flight; with work in flight the limit is
             # in_flight_idle_limit (a stuck worker still ends the run, and the log says so).
             in_flight = any(v in ('running', 'ready', 'review') for v in st.values())
-            limit = max(idle_limit, 90.0) if in_flight else min(idle_limit, 20.0)
+            limit = max(idle_limit, in_flight_limit) if in_flight else min(idle_limit, 20.0)
             if time.time() - t0 >= min_s and ((all_done and idle > 2) or idle > limit):
                 log.append({'t': time.time(), 'event': 'stop', 'reason': 'all_done' if all_done else 'idle_%.1fs' % idle})
                 break
@@ -450,7 +450,9 @@ class HermesKanban:
                 cause, detail = 'unknown (no matching claim on the board)', None
                 if cl:
                     prior = [e for e in node_ev if e['id'] < cl['id'] and e['kind'] in
-                             ('created', 'promoted', 'changes_requested', 'reclaimed', 'crashed', 'unblocked')]
+                             ('created', 'promoted', 'changes_requested', 'reclaimed', 'crashed', 'unblocked',
+                              'protocol_violation', 'timed_out', 'stale', 'gave_up', 'spawn_failed', 'status',
+                              'reconciled', 'rate_limited')]
                     pe = prior[-1] if prior else None
                     if pe and pe['kind'] == 'created':
                         cause = 'hermes dispatcher claimed a card the harness created as ready'
@@ -464,6 +466,10 @@ class HermesKanban:
                         detail = by
                     elif pe and pe['kind'] == 'changes_requested':
                         cause = 'reviewer asked for changes (kanban_request_changes); hermes dispatcher re-spawned the implementer'
+                    elif pe and pe['kind'] == 'unblocked':
+                        cause = 'human script (answer comment and unblock); hermes dispatcher re-spawned the worker'
+                    elif pe and pe['kind'] == 'reclaimed' and (pe['payload'] or {}).get('manual'):
+                        cause = 'harness operator reclaim (hermes kanban reclaim); hermes dispatcher re-spawned the worker'
                     elif pe:
                         cause = 'hermes dispatcher retry after %s' % pe['kind']
                 out['worker_starts'].append({'node': n, 'attempt': s['attempt'], 'ts': s['ts'], 'caused_by': cause,

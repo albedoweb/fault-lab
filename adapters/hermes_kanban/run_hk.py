@@ -136,7 +136,7 @@ def main(argv=None):
                     return []
 
             kw = {k: v for k, v in drive_kw.items() if k in ('min_s', 'kill_worker_of', 'restart_gateway',
-                                                              'reclaim_b', 'idle_limit', 'timeout')}
+                                                              'reclaim_b', 'idle_limit', 'timeout', 'in_flight_limit')}
             kw.setdefault('timeout', a.timeout)
             kw.setdefault('idle_limit', 25.0)
             if a.idle is not None:

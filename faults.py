@@ -78,6 +78,10 @@ def build_hk(fault):
     if fam == 'F1':
         cfg = {'max_attempts': 2}
         drive = {'kill_worker_of': 'B', 'idle_limit': 20}
+    elif fault == 'F5a':
+        # Hermes retries a failed model call in place (agent/kanban_turn_recovery.py: 3 times after 15, 45, 90 s,
+        # default; env HERMES_KANBAN_TURN_RECOVERY): watch long enough to see how the run is booked afterwards
+        drive = {'in_flight_limit': 300, 'timeout': 480, 'idle_limit': 30}
     elif fam == 'F2':
         spec['params'] = {'sleep_s': 86400 + int(tok, 16) % 1000}
         cfg = {'limit_s': 20, 'grace_s': 15, 'max_attempts': 2}

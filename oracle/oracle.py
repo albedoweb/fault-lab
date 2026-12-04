@@ -127,7 +127,10 @@ def evaluate(ledger, ws, status, fault, actors=(), cfg=None, prompts_dir=None, a
                 continue
             approved_before = [x for x in actors if x.get('node') == n and str(x.get('action', '')).startswith('approve')
                                and x.get('ts', 0) < c['ts']]
-            if approved_before and c.get('rc') == 0 and 'changed to' in (c.get('out') or ''):
+            # Hermes kanban writes `accepted` itself from the tool reply (true = no error): a late or duplicate call
+            # the board accepted after the node was superseded or already handed over
+            hk_accept = c.get('accepted') is True and (superseded or c.get('dup') == 2)
+            if hk_accept or (approved_before and c.get('rc') == 0 and 'changed to' in (c.get('out') or '')):
                 d = inv['I7']['detail']
                 d = (d if isinstance(d, list) else []) + [
                     '%s: a late or duplicate completion call was accepted after the node was approved (%s)'
