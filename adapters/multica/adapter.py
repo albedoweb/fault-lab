@@ -27,8 +27,12 @@ DEPS = {'A': [], 'B': [], 'C': ['A', 'B'], 'D': ['C']}
 
 
 def _need_lab():
+    """Directory of the Multica build under test: $FAULT_LAB_MULTICA_DIR, else $FAULT_LAB/multica."""
+    d = os.environ.get('FAULT_LAB_MULTICA_DIR')
+    if d:
+        return d
     if not LAB:
-        raise SystemExit('set FAULT_LAB to the scratch directory that holds multica/ (Multica build, Postgres)')
+        raise SystemExit('set FAULT_LAB (scratch dir that holds multica/) or FAULT_LAB_MULTICA_DIR')
     return os.path.join(LAB, 'multica')
 
 
@@ -42,7 +46,9 @@ class Multica:
         self.procs = []  # [{name, pid, pgid}] started by us
         self.home = os.path.join(self.m, 'home')
         self.cli = os.path.join(self.m, 'bin', 'multica')
-        self.pg_bin = os.path.join(self.m, 'pg', 'node_modules', '@embedded-postgres', 'darwin-arm64', 'native', 'bin')
+        # PostgreSQL binaries (embedded-postgres from npm); shared by all builds, data dir is per build
+        self.pg_bin = os.environ.get('FAULT_LAB_PG_BIN') or os.path.join(
+            LAB or '', 'multica', 'pg', 'node_modules', '@embedded-postgres', 'darwin-arm64', 'native', 'bin')
         self.pg_data = os.path.join(self.m, 'pg', 'data')
         self.env = {
             'DATABASE_URL': 'postgres://multica@127.0.0.1:%d/postgres?sslmode=disable' % PG_PORT,
@@ -63,6 +69,14 @@ class Multica:
         v['multica_commit'] = r.stdout.strip()
         r = subprocess.run(['git', '-C', src, 'describe', '--tags', '--always'], capture_output=True, text=True)
         v['multica_describe'] = r.stdout.strip()
+        # build proof: the server binary's own build settings (tags) and whether it contains the commercial package
+        r = subprocess.run(['go', 'version', '-m', os.path.join(self.m, 'bin', 'server')], capture_output=True, text=True)
+        tags = [x.split('=', 1)[1] for x in r.stdout.splitlines() if x.strip().startswith('build') and '-tags=' in x]
+        v['server_build_tags'] = tags[0] if tags else None
+        v['server_links_commercial_ee'] = 'multica/server/ee' in r.stdout
+        v['server_go'] = (r.stdout.splitlines() or [''])[0].split(':')[-1].strip()
+        r = subprocess.run([os.path.join(self.pg_bin, 'postgres'), '--version'], capture_output=True, text=True)
+        v['postgres'] = r.stdout.strip()
         return v
 
     # ---- state ----------------------------------------------------------------------------------------------
@@ -82,7 +96,8 @@ class Multica:
         return e
 
     def cli_run(self, *args, timeout=30):
-        r = subprocess.run([self.cli, *args], capture_output=True, text=True, env=self._cli_env(), timeout=timeout)
+        r = subprocess.run([self.cli, *args], capture_output=True, text=True, env=self._cli_env(), timeout=timeout,
+                           stdin=subprocess.DEVNULL)
         return r
 
     def cli_json(self, *args):
@@ -93,7 +108,7 @@ class Multica:
             return {'_raw': r.stdout, '_err': r.stderr, '_rc': r.returncode}
 
     # ---- services -------------------------------------------------------------------------------------------
-    def start_services(self):
+    def start_services(self, daemon=True, only_pg=False):
         for p in (PORT, PG_PORT):
             r = subprocess.run(['lsof', '-nP', '-iTCP:%d' % p, '-sTCP:LISTEN'], capture_output=True, text=True)
             if r.stdout.strip():
@@ -106,6 +121,13 @@ class Multica:
         with open(os.path.join(self.pg_data, 'postmaster.pid')) as f:
             pgpid = int(f.readline())
         self.procs.append({'name': 'postgres', 'pid': pgpid, 'pgid': os.getpgid(pgpid)})
+        if only_pg:
+            return
+        self.start_server()
+        if daemon:
+            self.start_daemon()
+
+    def start_server(self):
         slog = open(os.path.join(self.run_dir, 'server.log'), 'w')
         e = dict(os.environ)
         e.update(self.env)
@@ -114,6 +136,8 @@ class Multica:
         self.procs.append({'name': 'server', 'pid': p.pid, 'pgid': p.pid})
         self._server = p
         self._wait(lambda: self._health(), 20, 'server health')
+
+    def start_daemon(self):
         wsroot = os.path.join(self.run_dir, 'mul-workspaces')
         os.makedirs(wsroot, exist_ok=True)
         dlog = open(os.path.join(self.run_dir, 'daemon.log'), 'w')

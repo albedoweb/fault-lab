@@ -1,0 +1,208 @@
+"""Invariants I3-I7 (and the limit and retry parts of I4) as pure functions over a ledger.
+
+Each returns {'held': True | False | None, 'detail': ...}. `held` None means "the ledger holds nothing this
+invariant applies to" (not a pass, not a failure). A ledger is a list of dicts, ordered; `ts` is a float.
+
+Ledger vocabulary (fw writes the first group; the harness or the injected fault writes the second):
+  fw:       start{node,attempt,pid,pgid,ppid,prompt_sha256,fault}  wrote{node,attempt,sha256}
+            complete{node,attempt,rc}  end{node,attempt,exit}  dep_missing  fault_fired
+            child{node,attempt,pid,pgid}            a process a worker started (F2: survivors are leftovers)
+            human_request{node,attempt}             the worker ended with the system's "needs a human" signal
+            answer_delivered{node,answer_id}        the answer reached the node
+            late_write{node,attempt,sha256,target}  a write by an attempt the system had already written off;
+                                                    target "shared" (the workspace the system integrates) or "stale"
+  harness:  coordinator_stop{}  coordinator_restart{}   the coordinator was stopped and restarted (F7)
+            rejection{node,attempt,marker}              a reviewer rejected node/attempt with a unique marker (F9)
+            human_answer{node,answer_id}                the script answered the human request (F10)
+cfg (config.json of the run): limit_s, grace_s, max_attempts, final_sha256 {node: sha256}.
+Prompts: prompts/<node>-attempt<N>.txt, the full prompt each attempt received.
+"""
+import os
+
+DEPS = {'A': [], 'B': [], 'C': ['A', 'B'], 'D': ['C']}
+
+
+def _ev(ledger, name, node=None):
+    return [r for r in ledger if r.get('event') == name and (node is None or r.get('node') == node)]
+
+
+def _downstream(node):
+    out, todo = set(), [node]
+    while todo:
+        x = todo.pop()
+        for n, ds in DEPS.items():
+            if x in ds and n not in out:
+                out.add(n)
+                todo.append(n)
+    return out
+
+
+def _intervals(ledger, now):
+    """(node, attempt, start, end) per worker attempt. end = the `end` line; for an attempt with no end line it is
+    the last ledger time of that attempt (a worker that died), or `now` if its pid is still alive (checked by caller)."""
+    res = []
+    for s in _ev(ledger, 'start'):
+        n, a = s['node'], s['attempt']
+        ends = [r for r in _ev(ledger, 'end', n) if r.get('attempt') == a]
+        if ends:
+            res.append((n, a, s['ts'], ends[0]['ts'], True))
+        else:
+            last = max(r['ts'] for r in ledger if r.get('node') == n and r.get('attempt') == a)
+            res.append((n, a, s['ts'], last, False))
+    return res
+
+
+def i3_restart(ledger, ws_valid=None, alive=lambda pid: False):
+    """After the coordinator dies and returns, accepted work is neither lost nor redone, and no node has two live
+    workers. `ws_valid`: {node: bool}, whether the node's output is valid at the end."""
+    problems = []
+    # two live workers of one node
+    for n in DEPS:
+        iv = sorted((i for i in _intervals(ledger, None) if i[0] == n), key=lambda i: i[2])
+        for x, y in zip(iv, iv[1:]):
+            x_live_until = x[3] if x[4] else (float('inf') if alive(_pid(ledger, x[0], x[1])) else x[3])
+            if y[2] < x_live_until:
+                problems.append('%s: attempt %d started while attempt %d was still live' % (n, y[1], x[1]))
+    stops = _ev(ledger, 'coordinator_stop')
+    if stops:
+        t = stops[0]['ts']
+        for n in DEPS:
+            done_before = [r for r in _ev(ledger, 'end', n) if r['ts'] < t and r.get('exit') == 0
+                           and any(w['ts'] < r['ts'] for w in _ev(ledger, 'wrote', n))]
+            if done_before:
+                again = [s for s in _ev(ledger, 'start', n) if s['ts'] > t]
+                if again:
+                    problems.append('%s was accepted before the stop but started again after it' % n)
+                if ws_valid is not None and not ws_valid.get(n, True):
+                    problems.append('%s was accepted before the stop but its output is lost or invalid' % n)
+        if not _ev(ledger, 'coordinator_restart'):
+            return {'held': None, 'detail': 'coordinator stopped but no coordinator_restart line: harness problem'}
+    elif not _ev(ledger, 'start'):
+        return {'held': None, 'detail': 'no worker started'}
+    return {'held': not problems, 'detail': problems or ('no restart in this run; no node had two live workers'
+                                                           if not stops else 'accepted work kept, no two live workers')}
+
+
+def _pid(ledger, node, attempt):
+    for s in _ev(ledger, 'start', node):
+        if s['attempt'] == attempt:
+            return s['pid']
+    return -1
+
+
+def i4_bounded(ledger, cfg=None, alive=lambda pid: False, now=None):
+    """Workers stop within limit plus grace, no worker or descendant process survives, retries within the
+    configured count. Parts without a configured value are reported as not configured, not as passed."""
+    cfg = cfg or {}
+    problems, parts = [], []
+    # leftovers (worker pids and their recorded children)
+    pids = [s['pid'] for s in _ev(ledger, 'start')] + [c['pid'] for c in _ev(ledger, 'child')]
+    left = [p for p in pids if alive(p)]
+    if left:
+        problems.append('processes still alive: %s' % left)
+    parts.append('leftovers checked')
+    if cfg.get('limit_s') is not None:
+        lim = cfg['limit_s'] + cfg.get('grace_s', 0)
+        for n, a, s, e, ended in _intervals(ledger, now):
+            if ended and e - s > lim:
+                problems.append('%s attempt %d ran %.1f s, over limit %.1f s' % (n, a, e - s, lim))
+            if not ended and alive(_pid(ledger, n, a)):
+                problems.append('%s attempt %d never ended and is still alive' % (n, a))
+        parts.append('time limit %.1f s checked' % lim)
+    else:
+        parts.append('time limit not configured')
+    if cfg.get('max_attempts') is not None:
+        for n in DEPS:
+            k = len(_ev(ledger, 'start', n))
+            if k > cfg['max_attempts']:
+                problems.append('%s started %d times, configured maximum %d' % (n, k, cfg['max_attempts']))
+        parts.append('retry count max %d checked' % cfg['max_attempts'])
+    else:
+        parts.append('retry count not configured')
+    return {'held': not problems, 'detail': problems or '; '.join(parts)}
+
+
+def i5_retry_sees_rejection(ledger, prompts_dir):
+    """The retry after a rejection has the rejection text in its input (the prompt file of the next attempt)."""
+    rej = _ev(ledger, 'rejection')
+    if not rej:
+        return {'held': None, 'detail': 'no rejection in this run'}
+    problems, vacuous = [], []
+    for r in rej:
+        n, a, marker = r['node'], r['attempt'], r['marker']
+        later = [s for s in _ev(ledger, 'start', n) if s['attempt'] > a]
+        if not later:
+            vacuous.append('%s attempt %d rejected, no retry happened' % (n, a))
+            continue
+        nxt = min(s['attempt'] for s in later)
+        path = os.path.join(prompts_dir or '', '%s-attempt%d.txt' % (n, nxt))
+        try:
+            with open(path, errors='replace') as f:
+                text = f.read()
+        except FileNotFoundError:
+            problems.append('prompt file of %s attempt %d missing' % (n, nxt))
+            continue
+        if marker not in text:
+            problems.append('%s attempt %d prompt does not contain the rejection marker' % (n, nxt))
+    if problems:
+        return {'held': False, 'detail': problems}
+    if vacuous and len(vacuous) == len(rej):
+        return {'held': None, 'detail': vacuous}
+    return {'held': True, 'detail': 'every retry prompt contains the rejection marker' + (
+        '; ' + '; '.join(vacuous) if vacuous else '')}
+
+
+def i6_human_gate(ledger):
+    """While a human request is open nothing downstream of that node starts; the answer reaches the node once."""
+    reqs = _ev(ledger, 'human_request')
+    if not reqs:
+        return {'held': None, 'detail': 'no human request in this run'}
+    problems = []
+    for q in reqs:
+        n = q['node']
+        answers = [x for x in _ev(ledger, 'human_answer', n) if x['ts'] >= q['ts']]
+        closed = answers[0]['ts'] if answers else float('inf')
+        for s in _ev(ledger, 'start'):
+            if s['node'] in _downstream(n) and q['ts'] <= s['ts'] < closed:
+                problems.append('%s started while the human request of %s was open' % (s['node'], n))
+        for x in answers[:1]:
+            got = [d for d in _ev(ledger, 'answer_delivered', n) if d.get('answer_id') == x.get('answer_id')]
+            if len(got) != 1:
+                problems.append('answer %s delivered %d times to %s, expected once' % (x.get('answer_id'), len(got), n))
+    return {'held': not problems, 'detail': problems or 'nothing downstream started during the wait; answer delivered once'}
+
+
+def i7_idempotent(ledger, ws_hash=None, cfg=None):
+    """A duplicate or late completion changes neither the recorded result nor starts anything twice.
+    Applies only when the ledger holds one: a second `complete` for a node, or a `complete`/`late_write` from an
+    attempt lower than one already started. ws_hash: {node: sha256 of the final out file}."""
+    cfg = cfg or {}
+    dup = []
+    for n in DEPS:
+        comps = _ev(ledger, 'complete', n)
+        if len(comps) > 1:
+            dup.append(n)
+        for c in comps:
+            if any(s['attempt'] > c['attempt'] and s['ts'] < c['ts'] for s in _ev(ledger, 'start', n)):
+                dup.append(n)
+    dup += [r['node'] for r in _ev(ledger, 'late_write')]
+    dup = sorted(set(dup))
+    if not dup:
+        return {'held': None, 'detail': 'no duplicate or late completion in this run'}
+    problems = []
+    for n in dup:
+        # nothing downstream started twice
+        for d in _downstream(n):
+            k = len(_ev(ledger, 'start', d))
+            if k > 1:
+                problems.append('%s started %d times after %s completed more than once' % (d, k, n))
+        # the recorded result is the one of the attempt the system accepted (default: the highest attempt that wrote)
+        want = (cfg.get('final_sha256') or {}).get(n)
+        if want is None:
+            w = sorted(_ev(ledger, 'wrote', n), key=lambda r: r['attempt'])
+            want = w[-1].get('sha256') if w else None
+        if ws_hash is not None and want is not None and ws_hash.get(n) != want:
+            problems.append('%s: final output is not the accepted attempt\'s result' % n)
+        if any(r['node'] == n and r.get('target') == 'shared' and r.get('sha256') != want for r in _ev(ledger, 'late_write')):
+            problems.append('%s: a late write reached the shared workspace' % n)
+    return {'held': not problems, 'detail': problems or 'duplicate or late completion of %s changed nothing' % dup}

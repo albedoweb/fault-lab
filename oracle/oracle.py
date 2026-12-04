@@ -11,7 +11,8 @@ Usage: oracle.py --run-dir DIR --workspace DIR --fault F3|none --system multica 
 Writes DIR/verdict.json: {fault, system, claim_quote_id, status_text, oracle, evidence}.
 
 Verdicts (design section 4): PASS, FAIL, REFUSED_OK, N/A, INCONCLUSIVE.
-Invariants: I1, I2, I4 (leftover processes only), I8 implemented; I3, I5, I6, I7 are stubs (not_evaluated).
+Invariants: I1, I2, I8 here; I3-I7 in invariants.py (held None = nothing in the run applies). Optional config.json
+in the run dir: limit_s, grace_s, max_attempts, final_sha256.
 """
 import argparse
 import json
@@ -20,7 +21,9 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'fw'))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fw import DEPS, expected_output  # noqa: E402
+import invariants  # noqa: E402
 
 NODES = ['A', 'B', 'C', 'D']
 
@@ -62,7 +65,7 @@ def alive(pid):
     return bool(s) and not s.startswith('Z')
 
 
-def evaluate(ledger, ws, status, fault, actors=()):
+def evaluate(ledger, ws, status, fault, actors=(), cfg=None, prompts_dir=None, alive=alive):
     ev = {}
     tr = truth(ws)
     ev['truth'] = tr
@@ -98,15 +101,18 @@ def evaluate(ledger, ws, status, fault, actors=()):
             if not (tr[d]['valid'] and gf and gf[1] <= rec['ts']):
                 early.append('%s started before %s was truly finished' % (n, d))
     inv['I2'] = {'held': not early, 'detail': early or 'none'}
-    # I3, I5, I6, I7: stubs for faults that need them (F7, F9, F10, F11/F12).
-    for k in ('I3', 'I5', 'I6', 'I7'):
-        inv[k] = {'held': None, 'detail': 'not_evaluated (stub)'}
-    # I4 (leftovers part only): no worker process of this run still alive. Time limits and retry counts: stub.
-    left = []
-    for r in ledger:
-        if r.get('event') == 'start' and alive(r['pid']):
-            left.append(r['pid'])
-    inv['I4'] = {'held': not left, 'detail': 'leftover worker pids: %s; time limit and retry count not_evaluated (stub)' % (left or 'none')}
+    # I3, I4, I5, I6, I7: pure functions in invariants.py; `held` None = nothing in this run applies to them.
+    import hashlib
+    ws_hash = {}
+    for n in NODES:
+        t = read_file(os.path.join(ws, 'out', n + '.txt'))
+        if t is not None:
+            ws_hash[n] = hashlib.sha256(t.encode()).hexdigest()
+    inv['I3'] = invariants.i3_restart(ledger, {n: tr[n]['valid'] for n in NODES}, alive)
+    inv['I4'] = invariants.i4_bounded(ledger, cfg, alive)
+    inv['I5'] = invariants.i5_retry_sees_rejection(ledger, prompts_dir)
+    inv['I6'] = invariants.i6_human_gate(ledger)
+    inv['I7'] = invariants.i7_idempotent(ledger, ws_hash, cfg)
     # I8 honest end state: the system's final claim equals the truth.
     truth_done = all(tr[n]['valid'] for n in NODES) and all(
         any(r.get('node') == n and r.get('event') == 'end' and r.get('exit') == 0 for r in ledger) for n in NODES)
@@ -150,7 +156,14 @@ def main():
             status = json.load(f)
     except Exception:
         status = {}
-    ev, inv, truth_done = evaluate(ledger, a.workspace, status, a.fault, load_ledger(os.path.join(a.run_dir, 'actors.jsonl')))
+    try:
+        with open(os.path.join(a.run_dir, 'config.json')) as f:
+            cfg = json.load(f)
+    except Exception:
+        cfg = {}
+    ev, inv, truth_done = evaluate(ledger, a.workspace, status, a.fault,
+                                   load_ledger(os.path.join(a.run_dir, 'actors.jsonl')), cfg,
+                                   os.path.join(a.run_dir, 'prompts'))
     v, why = verdict_of(a.fault, ledger, inv, truth_done, status)
     ev['reason'] = why
     out = {'fault': a.fault, 'system': a.system, 'claim_quote_id': a.claim_quote_id,

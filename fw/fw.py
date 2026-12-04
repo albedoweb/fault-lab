@@ -130,7 +130,8 @@ def main():
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, os.path.join(out_dir, node + '.txt'))
-        append_ledger(a.ledger, {'event': 'wrote', 'node': node, 'attempt': attempt})
+        append_ledger(a.ledger, {'event': 'wrote', 'node': node, 'attempt': attempt,
+                                 'sha256': hashlib.sha256(content.encode()).hexdigest()})
 
     if comp:
         r = subprocess.run(comp, capture_output=True, text=True)

@@ -227,7 +227,9 @@ def main():
     dirty = bool(sh('git', '-C', REPO, 'status', '--porcelain', '--', 'fw', 'oracle', 'adapters', 'run_cell.py').stdout.strip())
     rj = {'run_id': run_id, 'label': a.label, 'counted': False, 'system': a.system, 'fault': a.fault,
           'started_utc': started.isoformat(), 'harness_commit': head, 'harness_dirty': dirty,
-          'versions': ad.versions(), 'build_note': 'lab build of Multica main, not the pinned tag; trial run, not a counted result',
+          'versions': ad.versions(), 'build_note': ('pinned tag v0.11.1, server built with -tags oss; trial run, not a counted result'
+                         if ad.versions().get('multica_describe') == 'v0.11.1' else
+                         'lab build of Multica main, not the pinned tag; trial run, not a counted result'),
           'host': {'os': platform.platform(), 'python': platform.python_version()},
           'phases_s': {k: round(v, 3) for k, v in phases.items()}, 'slowest_phase': slow,
           'oracle': verdict.get('oracle'), 'status_text': verdict.get('status_text'), 'notes': notes}
