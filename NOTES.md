@@ -317,3 +317,17 @@ lowered below 150 s, not waited for).
 
 Machine time: the 24 fault cells took 279 s of wall clock in two batches (cell totals 5-36 s, F2 the slowest at 36 s,
 F12 and F7 about 17-25 s); every cell was under the 30 s target except F2. Baseline cells with the final code: PASS x2 (5 s).
+
+### Correction, 2026-12-03: attribution of worker starts
+
+`write_attribution` in `run_cell.py` used the last lead or reviewer action on a node before a start, so a start with no
+action of ours behind it (Multica's own retry or reclaim) was credited to the earlier `start_stage`. Now one action
+explains at most one start; any other start is attributed to Multica with the evidence (the node's failed runs, their
+ids and failure reasons from `status.json`). `attribution.json` was re-derived for every `pin-` and `trial2-` run folder
+from the recorded files (no cell was rerun). Five attributions changed, all "B attempt 2":
+- `pin-multica-f12a-check-20261204T050915Z`, `pin-multica-f12b-check-20261204T050940Z`,
+  `pin-multica-f7b-check-20261204T051059Z`: lead -> multica (earlier run failed with `runtime_recovery`, Multica
+  started a new run itself).
+- `pin-multica-f2-check-20261204T051005Z`: lead -> multica (earlier run failed with `timeout`).
+- `pin-multica-f10-check-20261204T050819Z`: lead -> human_script (the answer comment started it).
+Verdicts are unchanged (attribution is not an oracle input).

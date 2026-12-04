@@ -54,8 +54,10 @@ def sanitize(text, lab):
 
 
 def write_attribution(run_dir):
-    """Who caused every worker start and every lead run: the last action on that node before the start by the
-    lead stand-in or the reviewer script; with none, Multica itself (assignment or wake-up)."""
+    """Who caused every worker start and every lead run. A start is attributed to an action of ours (the lead
+    stand-in moving a child out of backlog, the reviewer script's send-back, the answering script) only if such an
+    action exists on that node, came before the start, and has not already explained an earlier start (one action
+    explains one start). Any other start is Multica's own (a retry or reclaim), with the evidence from its run records."""
     def rd(n):
         try:
             with open(os.path.join(run_dir, n)) as f:
@@ -63,19 +65,33 @@ def write_attribution(run_dir):
         except FileNotFoundError:
             return []
     led, act = rd('ledger.jsonl'), rd('actors.jsonl')
+    try:
+        with open(os.path.join(run_dir, 'status.json')) as f:
+            runs = json.load(f).get('runs', {})
+    except Exception:
+        runs = {}
+    causing = ('start_stage', 'send_back_comment_and_todo', 'answer')
+    used = set()
     out = {'worker_starts': [], 'lead_runs': []}
-    for r in led:
-        if r.get('event') != 'start':
+    for r in sorted((e for e in led if e.get('event') == 'start'), key=lambda e: e['ts']):
+        cand = [i for i, x in enumerate(act) if i not in used and x.get('node') == r['node'] and x['ts'] <= r['ts']
+                and x.get('action') in causing]
+        if cand:
+            used.add(cand[0])
+            x = act[cand[0]]
+            out['worker_starts'].append({'node': r['node'], 'attempt': r['attempt'], 'ts': r['ts'],
+                                         'caused_by': x['actor'], 'action': x['action']})
             continue
-        prior = [x for x in act if x.get('node') == r['node'] and x['ts'] <= r['ts']
-                 and x.get('action') in ('start_stage', 'send_back_comment_and_todo')]
-        cause = prior[-1] if prior else None
-        out['worker_starts'].append({'node': r['node'], 'attempt': r['attempt'], 'ts': r['ts'],
-                                     'caused_by': cause['actor'] if cause else 'multica (no lead or reviewer action before it)',
-                                     'action': cause['action'] if cause else None})
+        failed = [{'run': q.get('id'), 'status': q.get('status'), 'failure_reason': q.get('failure_reason'),
+                   'error': (q.get('error') or '')[:100], 'attempt_field': q.get('attempt')}
+                  for q in runs.get(r['node'], []) if q.get('status') == 'failed']
+        why = ('multica: earlier run of this node failed (%s), Multica started a new run itself'
+               % ', '.join(str(f['failure_reason']) for f in failed)) if failed else \
+            'multica: no action of ours explains this start and no failed run is recorded'
+        out['worker_starts'].append({'node': r['node'], 'attempt': r['attempt'], 'ts': r['ts'], 'caused_by': why,
+                                     'action': None, 'evidence': {'failed_runs_of_node': failed}})
     for x in act:
         if x.get('action') == 'lead_run':
-            prior = [y for y in act if y.get('action') == 'assign_parent_to_lead' and y['ts'] <= x['ts']]
             first = not any(z.get('action') == 'lead_run' and z['ts'] < x['ts'] for z in act)
             out['lead_runs'].append({'ts': x['ts'], 'caused_by': 'harness (parent assigned to the lead)' if first
                                      else 'multica (wake-up: no harness action)', 'prompt_head': x.get('prompt_head', '')[:300]})
