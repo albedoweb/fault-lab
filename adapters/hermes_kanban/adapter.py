@@ -147,7 +147,7 @@ class HermesKanban:
                   FAKE_REVIEWER=self.variant if self.variant in ('stamp', 'check') else 'stamp',
                   FAKE_RUN_DIR=self.run_dir, FAKE_WORKSPACE=self.workspace,
                   FAKE_FW=os.path.join(HERE, '..', '..', 'fw', 'fw.py'),
-                  FAKE_REVIEWER_PY=os.path.join(HERE, 'reviewer.py'))
+                  FAKE_REVIEWER_PY=os.path.join(HERE, 'reviewer.py'), FAKE_HOME=self.home, FAKE_HERMES=self.hermes)
         elog = open(os.path.join(self.run_dir, 'endpoint.out'), 'w')
         p = subprocess.Popen([sys.executable, os.path.join(HERE, 'fake_endpoint.py'), str(PORT)], env=fe,
                              stdout=elog, stderr=elog, start_new_session=True)

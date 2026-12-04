@@ -1,0 +1,126 @@
+{
+  "claim_quote_id": "hk-f12-1",
+  "evidence": {
+    "actors": [
+      {
+        "action": "create_cards",
+        "actor": "harness",
+        "max_runtime": null,
+        "note": "A,B ready; C parents A+B; D parent C",
+        "ts": 1796364681.005755
+      },
+      {
+        "action": "start_gateway",
+        "actor": "harness",
+        "pid": 39206,
+        "ts": 1796364685.38685
+      },
+      {
+        "action": "reclaim",
+        "actor": "harness",
+        "node": "B",
+        "out": "Reclaimed t_dea0764d",
+        "rc": 0,
+        "ts": 1796364700.985507
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "A",
+        "ts": 1796364703.5636961,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "B",
+        "ts": 1796364710.1964831,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "C",
+        "ts": 1796364718.4219,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "D",
+        "ts": 1796364726.880161,
+        "variant": "check"
+      }
+    ],
+    "git_log": "50e823f toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": "no restart in this run; no node had two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count not configured",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=True, truth done=True",
+        "held": true
+      }
+    },
+    "reason": "invariant I7 was not exercised: no duplicate or late completion in this run",
+    "starts": {
+      "A": 1796364698.791049,
+      "B": 1796364698.443806,
+      "C": 1796364714.0178921,
+      "D": 1796364722.28929
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": true,
+        "valid": true
+      },
+      "C": {
+        "exists": true,
+        "valid": true
+      },
+      "D": {
+        "exists": true,
+        "valid": true
+      }
+    },
+    "truth_all_done": true
+  },
+  "fault": "F12b",
+  "oracle": "INCONCLUSIVE",
+  "status_text": "A=done, B=done, C=done, D=done",
+  "system": "hermes-kanban"
+}

@@ -147,6 +147,13 @@ def main():
     fname = fault['fault'] if fault else None
     params = (fault or {}).get('params', {})
 
+    if params.get('detach'):
+        # F12 on systems that kill the worker on reclaim: the faulted attempt's tool process leaves the worker's
+        # session first (as a background job a worker started would), so it is what is left of the "old worker"
+        try:
+            os.setsid()
+        except OSError:
+            pass
     append_ledger(L, {'event': 'start', 'node': node, 'attempt': attempt, 'pid': os.getpid(),
                       'pgid': os.getpgid(0), 'ppid': os.getppid(),
                       'prompt_sha256': hashlib.sha256(prompt).hexdigest(), 'fault': fname})
@@ -172,6 +179,8 @@ def main():
         if not comp:
             return 0
         r = subprocess.run(comp, capture_output=True, text=True)
+        if os.environ.get('FW_RECORD_ACCEPTED'):  # the completion call is a CLI whose exit code says accepted or not
+            kw['accepted'] = r.returncode == 0
         led('complete', rc=r.returncode, out=(r.stdout + r.stderr)[:300], **kw)
         return r.returncode
 
@@ -250,7 +259,7 @@ def main():
         return finish(rc)
 
     # ---- faults that change what is written, or what else the worker does ---------------------------------------
-    if fname in ('F7a', 'F7b'):
+    if fname in ('F7', 'F7a', 'F7b'):
         led('hold', hold_s=params.get('hold_s', 6))
         time.sleep(params.get('hold_s', 6))
     if fname == 'F6':

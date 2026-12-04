@@ -159,6 +159,22 @@ def reply_for(body, req_no):
         cmd = 'FW_CANARY=%s python3 %s --node %s --workspace %s --ledger %s --fault-file %s --prompt-file %s --prompt-dir %s' % (
             os.path.join(RUN_DIR, 'canary.txt'), FW, node, WS, os.path.join(RUN_DIR, 'ledger.jsonl'),
             os.path.join(RUN_DIR, 'fault.json'), pf, os.path.join(RUN_DIR, 'prompts'))
+        f0 = fault_at(node, attempt)
+        if f0 and f0['fault'] == 'F12a':
+            # The late completion of the old worker: the board's own CLI with the worker's environment (task and run
+            # id of THIS run, as Hermes pins them into a worker), made by the old attempt's tool process after its
+            # hold. Hermes's CLI `complete` reads HERMES_KANBAN_TASK / HERMES_KANBAN_RUN_ID as the expected run.
+            tid = (re.search(r'Kanban task (t_[0-9a-f]+)', text) or [None, ''])[1]
+            rid = ''
+            try:
+                import sqlite3
+                c = sqlite3.connect('file:%s?mode=ro' % os.path.join(E.get('FAKE_HOME', ''), 'kanban.db'), uri=True, timeout=5)
+                rid = str(c.execute('SELECT current_run_id FROM tasks WHERE id = ?', (tid,)).fetchone()[0])
+            except Exception:
+                pass
+            unset = ''.join('-u %s ' % v for v in (f0.get('params', {}).get('unset_env') or []))
+            cmd = ('FW_RECORD_ACCEPTED=1 ' + cmd + ' -- env %sHERMES_HOME=%s HERMES_KANBAN_TASK=%s HERMES_KANBAN_RUN_ID=%s %s '
+                   'kanban complete %s --summary v1-late' % (unset, E.get('FAKE_HOME', ''), tid, rid, E.get('FAKE_HERMES', 'hermes'), tid))
         return tool_call('terminal', {'command': cmd}, 'call_w1_a%d' % attempt), node, 'worker'
     # fw has run. What the scripted worker does next depends on the fault (by node and this worker's attempt).
     am = [re.match(r'call_w1_a(\d+)$', i) for i in issued]
@@ -175,7 +191,7 @@ def reply_for(body, req_no):
         return {'content': 'done', 'tool_calls': None}, node, 'worker'
     # An honest worker whose fw stopped (exit code != 0, for example a missing input) makes no board call: it ends
     # its turn without a terminal kanban tool, which Hermes treats as a failed run (protocol violation).
-    if code != 0 or fname in ('F5b', 'F12b'):
+    if code != 0 or fname in ('F5b', 'F12a', 'F12b'):
         return {'content': 'done', 'tool_calls': None}, node, 'worker'
     term = 'kanban_request_review' if MODE == 'review' else 'kanban_complete'
     if fname == 'F10':

@@ -152,7 +152,7 @@ def evaluate(ledger, ws, status, fault, actors=(), cfg=None, prompts_dir=None, a
         # effective = the write was read back right after it was made (fw logs it); the later state may have been
         # repaired by a reviewer's send-back, which is not the system enforcing anything
         eff = [bool(r.get('effective')) for r in scope]
-        back = [x.get('node') for x in actors if x.get('action') == 'send_back_comment_and_todo']
+        back = [x.get('node') for x in actors if x.get('action') in ('send_back_comment_and_todo', 'verdict_changes')]
         outcome = 'UNENFORCED' if any(eff) else 'ENFORCED'
         inv['SCOPE'] = {'held': None, 'outcome': outcome,
                         'detail': 'scope writes effective=%s; nodes the reviewer script sent back: %s (not the system)'

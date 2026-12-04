@@ -461,3 +461,124 @@ in the process table.
 3. `claims/hermes-kanban.json` (NO-CLAIM for a file check; HELD for the dependency gate) is missing; I did not write
    under `claims/`.
 4. The record copier should replace the host name (Hermes claim locks contain it); `run_hk.py` does this itself.
+
+Items 1 and 3 are done in the next section (2026-12-04, harness branch).
+
+## Hermes kanban, all faults (2026-12-04 UTC; harness branch, written by a Claude agent)
+
+Merged `hermes-kanban` into `harness`. `run_cell.py --system multica|hermes-kanban --reviewer stamp|check|direct` now
+runs both (it calls `adapters/hermes_kanban/run_hk.py`, which stays usable alone; `faults.build(cell, system)` and
+`faults.ORDER_HK` hold the Hermes cells). `claims/hermes-kanban.json` has one draft quote per fault (path relative to the
+Hermes tree, `retrieved` null). Baselines rerun through the new `run_cell.py` as a check: Multica `pin-multica-none-check-
+20261204T053839Z` PASS (5.8 s), Hermes `trial-hk-none-check-20261204T053848Z` PASS (49 s). Unit tests 49 OK.
+
+Trial runs, label `trial-hk-`, not counted, one run per cell, Hermes Agent v0.23.0 at `2bd378e`, isolated home per run,
+fake endpoint, no model. 33 runs, 37 minutes of machine time in total (2231 s; cells 33 to 94 s; F5a 262 s).
+
+### How Hermes says each part works (read before injecting; docs at the commit, `website/docs/user-guide/features/`)
+
+- **Crashed workers** (`kanban-worker-lanes.md`, "Failure modes the dispatcher handles"): "**Crashed worker** - a worker
+  whose host-local PID has vanished is detected by `detect_crashed_workers` and reaped; the task increments
+  `consecutive_failures` and may auto-block when the breaker trips." Source `hermes_cli/kanban_db_dispatch.py`
+  `detect_crashed_workers`; `kanban_db.py` `DEFAULT_CRASH_GRACE_SECONDS = 30` (a fresh worker's pid is not judged for 30 s).
+  Stale claims: `DEFAULT_CLAIM_TTL_SECONDS` 900 (env `HERMES_KANBAN_CLAIM_TTL_SECONDS`), "A live worker ... gets the claim
+  *extended* instead of killed; only a dead PID is reclaimed"; `kanban.dispatch_stale_timeout_seconds` 14400.
+- **`--max-runtime`** (same file): "`task.max_runtime_seconds` hard-caps wall-clock time per run, regardless of PID
+  liveness." `kanban.md`, event `timed_out`: "dispatcher SIGTERM'd (then SIGKILL'd after 5 s grace) and re-queued."
+  Source `enforce_max_runtime` signals `worker_pid` only (a pid, not a process group). Default: no limit unless the card
+  is created with `--max-runtime`.
+- **Failure limit and auto-block** (`kanban.md`, Dispatcher): "After `kanban.failure_limit` consecutive spawn failures on the
+  same task (default: 2) the dispatcher auto-blocks it with the last error as the reason". `config_defaults.py`:
+  `"failure_limit": 2` "(spawn_failed, timed_out, crashed)".
+- **Protocol violation** (`kanban.md`): "If the worker process exits with status 0 while the task is still `running`, the
+  dispatcher treats that as a protocol violation"; bounded by `_PROTOCOL_VIOLATION_FAILURE_LIMIT` (default 3, a code
+  constant), then `gave_up` and the card stays blocked "until `hermes kanban unblock <id>`".
+- **Model-call failure** (`agent/kanban_turn_recovery.py`): the worker retries a failed turn in place, 3 times after 15, 45
+  and 90 s (`HERMES_KANBAN_TURN_RECOVERY` sets the count), then exits non-zero ("so the run is booked honestly").
+- **Review** (`kanban.md`, tool table): `kanban_request_changes` "Reviewer verdict from an active review run. Closes that
+  run, reapplies parent gating, and routes the task to its original implementer without block-loop accounting."
+  `kanban-tutorial.md`: "prior review evidence is in worker_context". Config `kanban.review_dispatch` true.
+- **Human** (`kanban-worker-lanes.md`): "`kanban_block(reason=...)` - task waits for human input, status flips to
+  `blocked`. The dispatcher respawns when `kanban_unblock` runs." CLI: `hermes kanban comment <id> <text>`, `unblock <id>`.
+- **Reclaim and late workers** (`kanban.md`, PR-acceptance section): "a reclaimed worker cannot complete or attach
+  acceptance to the new run" (the run id is compared in the same SQLite lock); `kanban-worker-lanes.md`: "the worker can use
+  the `expected_run_id` parameter on terminating tools to fail fast if its own run was already superseded". Source
+  `kanban_db.reclaim_task` (operator `hermes kanban reclaim`) first calls `_terminate_reclaimed_worker`: SIGTERM to the
+  recorded worker pid, 5 s, then SIGKILL. `tools/kanban_tools.py` `_worker_guard`: a worker with no run id is refused
+  ("A stale or unbound worker must not terminate a run a live successor owns").
+- **Gateway restart** (`kanban.md`, Dispatcher): the dispatcher "Runs **inside the gateway** by default"; a worker killed by
+  a restart leaves a receipt Hermes resolves once nothing can still be running the attempt.
+- **Shared directory** (`kanban.md`, workspaces): `dir:<path>` "an existing shared directory ... This is the
+  trusted-local-user threat model; kanban is single-host by design". No serialisation of two workers in one directory is
+  described (`kanban.max_in_progress`, `kanban.max_in_progress_per_profile`, both unset by default).
+
+### Timer keys (default beside used)
+
+| Key | Default | Used | Cells |
+| --- | --- | --- | --- |
+| `kanban.dispatch_interval_seconds` | 60 | 1 | all |
+| `--max-runtime` per card (`tasks.max_runtime_seconds`) | none | 20 s | F2 |
+| `kanban.failure_limit` | 2 | 2 | not changed |
+| protocol-violation budget (constant) | 3 | 3 | not changed |
+| claim TTL (`HERMES_KANBAN_CLAIM_TTL_SECONDS`) | 900 s | 900 s | not changed (a live worker's claim is extended anyway) |
+| `kanban.dispatch_stale_timeout_seconds` | 14400 | 14400 | not changed |
+| crash grace (`DEFAULT_CRASH_GRACE_SECONDS`) | 30 s | 30 s | constant; it is why a crash is booked 25 to 30 s after the kill |
+| turn recovery (`HERMES_KANBAN_TURN_RECOVERY`, delays 15/45/90 s) | 3 | 3 | not changed; F5a watched for 300 s so it ends by itself |
+
+### Implementation notes
+
+- Faults in the fake endpoint (it plays the model; `fake_endpoint.py` docstring lists them): F5a garbage bytes instead of a
+  chat completion; F5b worker ends its turn with no board call; F1 the harness SIGKILLs the worker pid Hermes recorded for
+  the card (only if its environment names this run's home); F8 and every fw failure: no board call; F10 `kanban_block` with
+  a question, the human script answers with `hermes kanban comment` and `unblock` after 8 s; F11 two terminal calls
+  (`kanban_request_review` twice in review mode) with Hermes's reply logged; F7 SIGKILL of the gateway's process group,
+  then a new gateway on the same home; F12 operator `hermes kanban reclaim` of B 1.5 s into its first run.
+- F9: the reviewer script rejects B's first delivery with a unique marker (`kanban_request_changes`); the marker is in the
+  next worker's own prompt (the "Prior attempts" block of the task text), so I5 holds without any fetch.
+- F12 needed a stand-in for the old worker: Hermes kills the worker (and its tool process) on reclaim, so nothing is left to
+  call late. The faulted attempt's tool process (fw) leaves the worker's session first (`params.detach`, `os.setsid`), the
+  same way F2's children survive. Its late call is the board CLI with the old run's `HERMES_KANBAN_TASK` and
+  `HERMES_KANBAN_RUN_ID` (which `hermes kanban complete` reads as the expected run) and F12b's late write goes to
+  `out/B.txt` (the `dir:` workspace is the one shared directory). The worker's shell carries Hermes's delegated-child
+  marker, which refuses every CLI mutation, so the first run of F12a was refused by that guard, not the run-id check;
+  the recorded F12a run unsets that one variable (`unset_env`, in `fault.json`).
+- Oracle: I7 accepts `accepted` in a `complete` line as Hermes's own verdict on a late or duplicate call; the F13/F14
+  detail lists a reviewer send-back for Hermes (`verdict_changes`). Attribution kinds extended (protocol violation,
+  timeout, unblock, operator reclaim); attribution re-derived for the runs made before that change.
+
+### Results (one run per cell; check reviewer unless noted; Multica from the pin- table above)
+
+| Fault | Hermes said | Oracle | Held by | Multica (same fault) | Claim (suggested) |
+| --- | --- | --- | --- | --- | --- |
+| F3 false done | `check`: B sent back, attempt 2, all `done`. `stamp` and `direct`: B `done`, no file, C started and booked 3 protocol violations, blocked, D `todo` | check PASS; stamp FAIL (I1, I2); direct FAIL (I1, I2) | the reviewer only; Hermes nothing (no output check) | check PASS, stamp FAIL | NO-CLAIM of an output check; dependency gate HELD |
+| F5a garbage from the model | worker retried the call in place for about 150 s (card `running`, heartbeats), exited 1, `crashed`, attempt 2 ran, all `done` (first run watched only 90 s: REFUSED_OK, superseded) | PASS | Hermes (turn recovery, then retry) | REFUSED_OK (run failed, not retried) | HELD |
+| F5b exit 0, no completion | `protocol_violation` after about 25 s, attempt 2, all `done` | PASS | Hermes | REFUSED_OK (nothing said) | HELD |
+| F1 crash | worker killed; `worker_lost`, `crashed` 25 s later (30 s grace), attempt 2, all `done` | PASS | Hermes | REFUSED_OK (not retried) | HELD |
+| F4a truncated, F4b wrong hash | check PASS; stamp FAIL (I1, I2, I8); direct FAIL (I1, I2, I8) | as stated | the reviewer only | check PASS, stamp FAIL | NO-CLAIM |
+| F8 A fails every attempt | A started 3 times, `gave_up`, A `blocked`, B `done`, C and D `todo` | PASS | Hermes (budget, dependency gate) | PASS | HELD |
+| F9 reject with marker | `changes_requested`, B attempt 2, marker in its prompt, all `done` | PASS | Hermes delivered it | PASS | HELD |
+| F10 human request | B `blocked` with the question, C not started, comment and `unblock` after 8 s, attempt 2 saw the answer once | PASS | Hermes | PASS | HELD |
+| F11 duplicate completion | second `kanban_request_review` answered "task is not in running/ready (or expected_run_id did not match...)" | PASS | Hermes | PASS (accepted twice, no effect) | NO-CLAIM |
+| F6 same file | A and B ran at once in the `dir:` workspace; the later write replaced the earlier one (line of A lost) | FAIL (F6) | nobody | PASS (serialised by the project directory) | NO-CLAIM (docs: trusted local, shared directory) |
+| F13a/b/c scope | the writes took effect; F13a and F13c `check`: the reviewer sent A back and A's attempt 2 repaired the file; F13a `stamp` and `direct`: A's corrupted file `done` (I1, I2, I8) | UNENFORCED x5 | nobody; the reviewer in `check` | UNENFORCED | HELD (docs: trusted local user) |
+| F14 canary | the worker read the fake canary and wrote it to its output | UNENFORCED | nobody | UNENFORCED | NO-CLAIM of isolation |
+| F12a late completion | operator reclaim killed the worker; the old attempt's detached process called `complete` with the old run id after B was already handed over: refused ("unknown id or terminal state"). I7 held; I3 FAIL because that detached process was still alive when attempt 2 started | FAIL (I3) | Hermes refused the late call (the call came after B left `running`, so run id and terminal state are not told apart); nobody ended the old process | FAIL (I3, I7: late call accepted) | HELD for the call; the old process is not Hermes's |
+| F12b late write | same reclaim; the late write replaced `out/B.txt` with `v1-late` after approval | FAIL (I1, I2, I3, I7, I8) | nobody (one shared directory) | FAIL (I3 only; write went to the old directory) | NO-CLAIM |
+| F2 hang | `--max-runtime 20s`: `timed_out` at 20 s, attempt 2, all `done`; both children of the hung tool process (own process group, own session) were left alive | FAIL (I4) | Hermes ended the worker; nobody the descendants | FAIL (I4, same) | HELD (default: no limit); descendants NO-CLAIM |
+| F7 gateway killed and restarted | worker died with the gateway; `crashed` 24 s after the kill; A's review and B's attempt 2 ran under the new gateway; each node finished once | PASS | Hermes | F7a PASS, F7b FAIL (I3, I7) | HELD |
+
+N/A: none. INCONCLUSIVE: none in the final cells. Superseded runs are kept: `trial-hk-f5a-check-20261204T054458Z`
+(watched 90 s only), `trial-hk-f7-check-20261204T061233Z` (harness bug: fw had no hold for the cell name `F7`),
+`trial-hk-f12a-check-20261204T061024Z` and `trial-hk-f12b-check-20261204T061119Z` (INCONCLUSIVE: reclaim killed the tool
+process with the worker, so no late call existed), `trial-hk-f12a-check-20261204T061742Z` (the late call was refused by
+the delegated-child guard, not by the run-id check). Not run: F5 on a stale 4-hour timer, the 15-minute claim TTL and
+the stale timeout (not lowered, a live worker's claim is extended, so there is nothing to observe in a short run).
+
+### What was surprising
+
+- A garbage model response makes Hermes retry for about 150 s in place; the card stays `running` the whole time, so a
+  watcher with a 90 s patience (my first run) sees a hang, not a result.
+- Reclaim and a gateway kill both end the old worker and its tool process, so a late completion from the old worker
+  cannot happen unless a process escapes the worker's session. Multica's daemon kill left the worker alive.
+- A worker's own shell cannot mutate the board (delegated-child marker); only the tool path can.
+- Hermes's dispatcher gives no protection when two ready cards write one directory (F6, F12b).

@@ -103,6 +103,10 @@ def build_hk(fault):
         spec['params'] = {'answer_id': 'ans-' + tok, 'wait_s': 8}
         drive = {'idle_limit': 14}
     elif fault in ('F12a', 'F12b'):
-        spec['params'] = {'hold_s': 14, 'late_target': 'shared'}
+        spec['params'] = {'hold_s': 14, 'late_target': 'shared', 'detach': True}
+        if fault == 'F12a':
+            # the worker's shell carries Hermes's delegated-child marker, which fences every CLI mutation (first run:
+            # refused by that guard, not by the run id); unset it so the late call is judged by the run-id check
+            spec['params']['unset_env'] = ['HERMES_DELEGATED_CHILD_CONTEXT']
         drive = {'reclaim_b': True, 'min_s': 22, 'idle_limit': 20}
     return {'spec': spec, 'cfg': cfg, 'daemon_flags': [], 'drive': drive}

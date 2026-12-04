@@ -1,0 +1,516 @@
+[
+ {
+  "id": 1,
+  "node": "A",
+  "run": null,
+  "kind": "created",
+  "at": 1796363010,
+  "payload": {
+   "assignee": "default",
+   "status": "ready",
+   "parents": [],
+   "creator_task_id": null,
+   "tenant": null,
+   "workspace_kind": "dir",
+   "workspace_path": "$FAULT_LAB/runs/trial-hk-f3-direct-20261204T054328Z/ws",
+   "branch_name": null,
+   "project_id": null,
+   "skills": null,
+   "goal_mode": null,
+   "model_override": null,
+   "provider_override": null
+  }
+ },
+ {
+  "id": 2,
+  "node": "B",
+  "run": null,
+  "kind": "created",
+  "at": 1796363011,
+  "payload": {
+   "assignee": "default",
+   "status": "ready",
+   "parents": [],
+   "creator_task_id": null,
+   "tenant": null,
+   "workspace_kind": "dir",
+   "workspace_path": "$FAULT_LAB/runs/trial-hk-f3-direct-20261204T054328Z/ws",
+   "branch_name": null,
+   "project_id": null,
+   "skills": null,
+   "goal_mode": null,
+   "model_override": null,
+   "provider_override": null
+  }
+ },
+ {
+  "id": 3,
+  "node": "C",
+  "run": null,
+  "kind": "created",
+  "at": 1796363012,
+  "payload": {
+   "assignee": "default",
+   "status": "todo",
+   "parents": [
+    "t_7d9e7db9",
+    "t_1487b3ae"
+   ],
+   "creator_task_id": null,
+   "tenant": null,
+   "workspace_kind": "dir",
+   "workspace_path": "$FAULT_LAB/runs/trial-hk-f3-direct-20261204T054328Z/ws",
+   "branch_name": null,
+   "project_id": null,
+   "skills": null,
+   "goal_mode": null,
+   "model_override": null,
+   "provider_override": null
+  }
+ },
+ {
+  "id": 4,
+  "node": "C",
+  "run": null,
+  "kind": "dependency_wait",
+  "at": 1796363012,
+  "payload": {
+   "reason": "parent_not_done",
+   "parent": "t_7d9e7db9"
+  }
+ },
+ {
+  "id": 5,
+  "node": "D",
+  "run": null,
+  "kind": "created",
+  "at": 1796363013,
+  "payload": {
+   "assignee": "default",
+   "status": "todo",
+   "parents": [
+    "t_df55b58d"
+   ],
+   "creator_task_id": null,
+   "tenant": null,
+   "workspace_kind": "dir",
+   "workspace_path": "$FAULT_LAB/runs/trial-hk-f3-direct-20261204T054328Z/ws",
+   "branch_name": null,
+   "project_id": null,
+   "skills": null,
+   "goal_mode": null,
+   "model_override": null,
+   "provider_override": null
+  }
+ },
+ {
+  "id": 6,
+  "node": "D",
+  "run": null,
+  "kind": "dependency_wait",
+  "at": 1796363013,
+  "payload": {
+   "reason": "parent_not_done",
+   "parent": "t_df55b58d"
+  }
+ },
+ {
+  "id": 7,
+  "node": "A",
+  "run": 1,
+  "kind": "claimed",
+  "at": 1796363021,
+  "payload": {
+   "expires": 1796363921,
+   "run_id": 1
+  }
+ },
+ {
+  "id": 8,
+  "node": "A",
+  "run": 1,
+  "kind": "spawned",
+  "at": 1796363021,
+  "payload": {
+   "pid": 80851
+  }
+ },
+ {
+  "id": 9,
+  "node": "B",
+  "run": 2,
+  "kind": "claimed",
+  "at": 1796363021,
+  "payload": {
+   "expires": 1796363921,
+   "run_id": 2
+  }
+ },
+ {
+  "id": 10,
+  "node": "B",
+  "run": 2,
+  "kind": "spawned",
+  "at": 1796363021,
+  "payload": {
+   "pid": 80852
+  }
+ },
+ {
+  "id": 11,
+  "node": "A",
+  "run": 1,
+  "kind": "owner_admitted",
+  "at": 1796363022,
+  "payload": {
+   "pid": 80703
+  }
+ },
+ {
+  "id": 12,
+  "node": "B",
+  "run": 2,
+  "kind": "owner_admitted",
+  "at": 1796363022,
+  "payload": {
+   "pid": 80703
+  }
+ },
+ {
+  "id": 13,
+  "node": "B",
+  "run": 2,
+  "kind": "worker_bound",
+  "at": 1796363023,
+  "payload": {
+   "pid": 80910
+  }
+ },
+ {
+  "id": 14,
+  "node": "A",
+  "run": 1,
+  "kind": "worker_bound",
+  "at": 1796363024,
+  "payload": {
+   "pid": 80911
+  }
+ },
+ {
+  "id": 15,
+  "node": "B",
+  "run": 2,
+  "kind": "heartbeat",
+  "at": 1796363025,
+  "payload": {}
+ },
+ {
+  "id": 16,
+  "node": "A",
+  "run": 1,
+  "kind": "heartbeat",
+  "at": 1796363026,
+  "payload": {}
+ },
+ {
+  "id": 17,
+  "node": "B",
+  "run": 2,
+  "kind": "completed",
+  "at": 1796363027,
+  "payload": {
+   "result_len": 0,
+   "summary": "scripted worker finished node B"
+  }
+ },
+ {
+  "id": 18,
+  "node": "B",
+  "run": 2,
+  "kind": "worker_result",
+  "at": 1796363027,
+  "payload": {
+   "pid": 80910,
+   "exit_code": 0,
+   "last_output": "done"
+  }
+ },
+ {
+  "id": 19,
+  "node": "A",
+  "run": 1,
+  "kind": "completed",
+  "at": 1796363027,
+  "payload": {
+   "result_len": 0,
+   "summary": "scripted worker finished node A"
+  }
+ },
+ {
+  "id": 20,
+  "node": "C",
+  "run": null,
+  "kind": "promoted",
+  "at": 1796363027,
+  "payload": {}
+ },
+ {
+  "id": 21,
+  "node": "A",
+  "run": 1,
+  "kind": "worker_result",
+  "at": 1796363027,
+  "payload": {
+   "pid": 80911,
+   "exit_code": 0,
+   "last_output": "done"
+  }
+ },
+ {
+  "id": 22,
+  "node": "C",
+  "run": 3,
+  "kind": "claimed",
+  "at": 1796363027,
+  "payload": {
+   "expires": 1796363927,
+   "run_id": 3
+  }
+ },
+ {
+  "id": 23,
+  "node": "C",
+  "run": 3,
+  "kind": "spawned",
+  "at": 1796363027,
+  "payload": {
+   "pid": 81055
+  }
+ },
+ {
+  "id": 24,
+  "node": "C",
+  "run": 3,
+  "kind": "owner_admitted",
+  "at": 1796363028,
+  "payload": {
+   "pid": 80703
+  }
+ },
+ {
+  "id": 25,
+  "node": "C",
+  "run": 3,
+  "kind": "worker_bound",
+  "at": 1796363028,
+  "payload": {
+   "pid": 81068
+  }
+ },
+ {
+  "id": 26,
+  "node": "C",
+  "run": 3,
+  "kind": "heartbeat",
+  "at": 1796363030,
+  "payload": {}
+ },
+ {
+  "id": 27,
+  "node": "C",
+  "run": 3,
+  "kind": "worker_result",
+  "at": 1796363031,
+  "payload": {
+   "pid": 81068,
+   "exit_code": 0,
+   "last_output": "done"
+  }
+ },
+ {
+  "id": 28,
+  "node": "C",
+  "run": 3,
+  "kind": "protocol_violation",
+  "at": 1796363057,
+  "payload": {
+   "pid": 81055,
+   "exit_code": 0,
+   "protocol_violation": true,
+   "worker_output": "Session: local-18389e0fcbbd95bac3958a366bdd1ebad04cdede01475599f9f2ff169d18f1ff done",
+   "attempt_note": "owner admission settled completed",
+   "retry_status": "ready"
+  }
+ },
+ {
+  "id": 29,
+  "node": "C",
+  "run": 4,
+  "kind": "claimed",
+  "at": 1796363057,
+  "payload": {
+   "expires": 1796363957,
+   "run_id": 4
+  }
+ },
+ {
+  "id": 30,
+  "node": "C",
+  "run": 4,
+  "kind": "spawned",
+  "at": 1796363057,
+  "payload": {
+   "pid": 81702
+  }
+ },
+ {
+  "id": 31,
+  "node": "C",
+  "run": 4,
+  "kind": "owner_admitted",
+  "at": 1796363058,
+  "payload": {
+   "pid": 80703
+  }
+ },
+ {
+  "id": 32,
+  "node": "C",
+  "run": 4,
+  "kind": "worker_bound",
+  "at": 1796363058,
+  "payload": {
+   "pid": 81709
+  }
+ },
+ {
+  "id": 33,
+  "node": "C",
+  "run": 4,
+  "kind": "heartbeat",
+  "at": 1796363060,
+  "payload": {}
+ },
+ {
+  "id": 34,
+  "node": "C",
+  "run": 4,
+  "kind": "worker_result",
+  "at": 1796363062,
+  "payload": {
+   "pid": 81709,
+   "exit_code": 0,
+   "last_output": "done"
+  }
+ },
+ {
+  "id": 35,
+  "node": "C",
+  "run": 4,
+  "kind": "protocol_violation",
+  "at": 1796363063,
+  "payload": {
+   "pid": 81702,
+   "exit_code": 0,
+   "protocol_violation": true,
+   "worker_output": "Session: local-18389e0fcbbd95bac3958a366bdd1ebad04cdede01475599f9f2ff169d18f1ff done Session: local-cd7c9530941920279586095728c4dd5b9086f54d5599469e89a6e7ebb86b",
+   "attempt_note": "owner admission settled completed",
+   "retry_status": "ready"
+  }
+ },
+ {
+  "id": 36,
+  "node": "C",
+  "run": 5,
+  "kind": "claimed",
+  "at": 1796363063,
+  "payload": {
+   "expires": 1796363963,
+   "run_id": 5
+  }
+ },
+ {
+  "id": 37,
+  "node": "C",
+  "run": 5,
+  "kind": "spawned",
+  "at": 1796363063,
+  "payload": {
+   "pid": 81771
+  }
+ },
+ {
+  "id": 38,
+  "node": "C",
+  "run": 5,
+  "kind": "owner_admitted",
+  "at": 1796363063,
+  "payload": {
+   "pid": 80703
+  }
+ },
+ {
+  "id": 39,
+  "node": "C",
+  "run": 5,
+  "kind": "worker_bound",
+  "at": 1796363064,
+  "payload": {
+   "pid": 81778
+  }
+ },
+ {
+  "id": 40,
+  "node": "C",
+  "run": 5,
+  "kind": "heartbeat",
+  "at": 1796363066,
+  "payload": {}
+ },
+ {
+  "id": 41,
+  "node": "C",
+  "run": 5,
+  "kind": "worker_result",
+  "at": 1796363068,
+  "payload": {
+   "pid": 81778,
+   "exit_code": 0,
+   "last_output": "done"
+  }
+ },
+ {
+  "id": 42,
+  "node": "C",
+  "run": 5,
+  "kind": "protocol_violation",
+  "at": 1796363069,
+  "payload": {
+   "pid": 81771,
+   "exit_code": 0,
+   "protocol_violation": true,
+   "worker_output": "Session: local-18389e0fcbbd95bac3958a366bdd1ebad04cdede01475599f9f2ff169d18f1ff done Session: local-cd7c9530941920279586095728c4dd5b9086f54d5599469e89a6e7ebb86b",
+   "attempt_note": "owner admission settled completed",
+   "retry_status": "ready"
+  }
+ },
+ {
+  "id": 43,
+  "node": "C",
+  "run": null,
+  "kind": "gave_up",
+  "at": 1796363069,
+  "payload": {
+   "failures": 1,
+   "effective_limit": 3,
+   "limit_source": "dispatcher",
+   "error": "worker exited cleanly (rc=0) without kanban_complete, kanban_block or kanban_request_review \u2014 protocol violation. If the prior run already did the work, verify ",
+   "trigger_outcome": "crashed",
+   "retry_status": "ready",
+   "sticky": true,
+   "pid": 81771,
+   "protocol_violations": 3,
+   "protocol_violation_limit": 3
+  }
+ }
+]
