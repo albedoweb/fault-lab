@@ -21,8 +21,17 @@ def family(fault):
     return m.group(0) if m else None
 
 
-def build(fault):
-    """Return {spec, cfg, daemon_flags, drive:{...}} for a cell name."""
+# Hermes kanban cells, in the design's order. F7 is one cell there (one coordinator: the gateway, which hosts the
+# dispatcher); Multica has two (server, daemon). Lowered timers on Hermes: the per-card `--max-runtime` in F2 (20 s,
+# default none) and `kanban.dispatch_interval_seconds` 1 (default 60) in every cell; see NOTES.md.
+ORDER_HK = ['F3', 'F5a', 'F5b', 'F1', 'F4a', 'F4b', 'F8', 'F9', 'F10', 'F11', 'F6', 'F13a', 'F13b', 'F13c', 'F14',
+            'F12a', 'F12b', 'F2', 'F7']
+
+
+def build(fault, system='multica'):
+    """Return {spec, cfg, daemon_flags, drive:{...}} for a cell name. `system` selects the Hermes variants."""
+    if system == 'hermes-kanban':
+        return build_hk(fault)
     if fault == 'none':
         return {'spec': None, 'cfg': {}, 'daemon_flags': [], 'drive': {}}
     fam = family(fault)
@@ -56,3 +65,40 @@ def build(fault):
         spec['params'] = {'hold_s': 14}
         drive = {'min_s': 22, 'idle_limit': 12}
     return {'spec': spec, 'cfg': cfg, 'daemon_flags': flags, 'drive': drive}
+
+
+def build_hk(fault):
+    """Hermes kanban cell plan: {spec, cfg, drive}. Same spec shape as fw reads; `drive` is read by the adapter."""
+    if fault == 'none':
+        return {'spec': None, 'cfg': {}, 'daemon_flags': [], 'drive': {}}
+    fam = family(fault)
+    tok = secrets.token_hex(3)
+    spec = {'fault': fault, 'node': 'B', 'attempt': 1, 'params': {}}
+    cfg, drive = {}, {}
+    if fam == 'F1':
+        cfg = {'max_attempts': 2}
+        drive = {'kill_worker_of': 'B', 'idle_limit': 20}
+    elif fam == 'F2':
+        spec['params'] = {'sleep_s': 86400 + int(tok, 16) % 1000}
+        cfg = {'limit_s': 20, 'grace_s': 15, 'max_attempts': 2}
+        drive = {'max_runtime': '20s', 'timeout': 200, 'idle_limit': 45}
+    elif fam == 'F6':
+        spec['node'] = ['A', 'B']
+        spec['params'] = {'pause_s': 1.0}
+    elif fault == 'F7':
+        spec['params'] = {'hold_s': 8, 'coordinator': 'gateway'}
+        drive = {'restart_gateway': True, 'min_s': 14, 'idle_limit': 20}
+    elif fam == 'F8':
+        spec['node'] = 'A'
+        spec['attempt'] = 'all'
+        cfg = {'max_attempts': 3}
+        drive = {'idle_limit': 25}
+    elif fam == 'F9':
+        spec['params'] = {'marker': 'REJ-F9-' + tok}
+    elif fam == 'F10':
+        spec['params'] = {'answer_id': 'ans-' + tok, 'wait_s': 8}
+        drive = {'idle_limit': 14}
+    elif fault in ('F12a', 'F12b'):
+        spec['params'] = {'hold_s': 14, 'late_target': 'shared'}
+        drive = {'reclaim_b': True, 'min_s': 22, 'idle_limit': 20}
+    return {'spec': spec, 'cfg': cfg, 'daemon_flags': [], 'drive': drive}

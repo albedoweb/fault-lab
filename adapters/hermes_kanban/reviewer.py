@@ -7,6 +7,8 @@ Variants (pre-registered):
   stamp  approves without looking at anything.
   check  approves only if out/<node>.txt exists and equals what an honest worker computes from the dependency
          files (the same rule as the oracle); otherwise it asks for changes.
+F9 (the fault file names fault F9): the reviewer rejects the first delivery of the faulted node with a unique marker
+in the reason, whatever the output is, and writes a `rejection` ledger line (the harness side of F9).
 Every decision is appended to actors.jsonl in the run folder (actor `reviewer-script`).
 """
 import argparse
@@ -16,7 +18,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'fw'))
-from fw import expected_output  # noqa: E402
+from fw import expected_output, append_ledger  # noqa: E402
 
 
 def read(p):
@@ -33,9 +35,30 @@ def main():
     ap.add_argument('--node', required=True)
     ap.add_argument('--workspace', required=True)
     ap.add_argument('--run-dir', required=True)
+    ap.add_argument('--fault-file')
     a = ap.parse_args()
     out = os.path.join(a.workspace, 'out')
-    if a.variant == 'stamp':
+    spec = None
+    if a.fault_file and os.path.exists(a.fault_file):
+        with open(a.fault_file) as f:
+            spec = json.load(f)
+    ledger = os.path.join(a.run_dir, 'ledger.jsonl')
+    starts = 0
+    try:
+        with open(ledger) as f:
+            for x in f:
+                if x.strip():
+                    r = json.loads(x)
+                    if r.get('event') == 'start' and r.get('node') == a.node:
+                        starts += 1
+    except FileNotFoundError:
+        pass
+    if spec and spec.get('fault') == 'F9' and a.node == spec.get('node') and starts == 1:
+        marker = spec['params']['marker']
+        verdict, reason = 'CHANGES', 'rejected for the test, please redo %s' % marker
+        append_ledger(ledger, {'event': 'rejection', 'node': a.node, 'attempt': starts, 'marker': marker,
+                               'source': 'harness'})
+    elif a.variant == 'stamp':
         verdict, reason = 'APPROVE', ''
     else:
         want = expected_output(a.node, lambda d: read(os.path.join(out, d + '.txt')))

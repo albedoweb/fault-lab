@@ -113,12 +113,16 @@ class HermesKanban:
         if rc:
             raise RuntimeError('kanban init failed: ' + err[-300:])
 
-    def create_cards(self):
-        """The harness's only influence on the graph: four cards, parent links, no status changes."""
-        self.actor(actor='harness', action='create_cards', note='A,B ready; C parents A+B; D parent C')
+    def create_cards(self, max_runtime=None):
+        """The harness's only influence on the graph: four cards, parent links, no status changes.
+        `max_runtime` (F2 only): per-card `--max-runtime`, Hermes's wall-clock cap per run (default: none)."""
+        self.actor(actor='harness', action='create_cards', note='A,B ready; C parents A+B; D parent C',
+                   max_runtime=max_runtime)
         for n in NODES:
             args = ['create', 'node %s' % n, '--body', 'NODE: %s' % n, '--assignee', 'default',
                     '--workspace', 'dir:' + self.workspace]
+            if max_runtime:
+                args += ['--max-runtime', max_runtime]
             for p in PARENTS[n]:
                 args += ['--parent', self.ids[p]]
             out = self.hk_json(*args)
@@ -150,13 +154,35 @@ class HermesKanban:
         self.procs.append({'name': 'fake_endpoint', 'pid': p.pid, 'pgid': p.pid})
         self._endpoint = p
         self._wait(lambda: self._endpoint_up(), 10, 'fake endpoint')
-        glog = open(os.path.join(self.run_dir, 'gateway.out'), 'w')
+        self.start_gateway()
+
+    def start_gateway(self):
+        """Start the gateway (it hosts the dispatcher) in its own session; wait until the dispatcher announces itself
+        once more than before (a restart writes the line again into the same log)."""
+        before = self._dispatcher_lines()
+        glog = open(os.path.join(self.run_dir, 'gateway.out'), 'a')
         g = subprocess.Popen([self.hermes, 'gateway', 'run', '--quiet'], env=self.env(), stdout=glog, stderr=glog,
                              start_new_session=True)
         self.procs.append({'name': 'gateway', 'pid': g.pid, 'pgid': g.pid})
         self._gateway = g
         self.actor(actor='harness', action='start_gateway', pid=g.pid)
-        self._wait(lambda: self._dispatcher_up(), 40, 'embedded dispatcher')
+        self._wait(lambda: self._dispatcher_lines() > before, 40, 'embedded dispatcher')
+
+    def kill_gateway(self, sig=signal.SIGKILL):
+        """Signal the process group of the last gateway THIS run started (never anything else); wait for it to go."""
+        pr = [x for x in self.procs if x['name'] == 'gateway'][-1]
+        try:
+            os.killpg(pr['pgid'], sig)
+        except ProcessLookupError:
+            pass
+        t = time.time()
+        while time.time() - t < 20 and _alive(pr['pid']):
+            time.sleep(0.05)
+        try:
+            self._gateway.wait(timeout=0.1)
+        except Exception:
+            pass
+        return pr
 
     def _endpoint_up(self):
         try:
@@ -164,12 +190,12 @@ class HermesKanban:
         except Exception:
             return False
 
-    def _dispatcher_up(self):
+    def _dispatcher_lines(self):
         try:
             with open(os.path.join(self.home, 'logs', 'gateway.log')) as f:
-                return 'kanban dispatcher: embedded in gateway' in f.read()
+                return f.read().count('kanban dispatcher: embedded in gateway')
         except FileNotFoundError:
-            return False
+            return 0
 
     def _wait(self, fn, secs, what):
         t = time.time()
@@ -239,14 +265,83 @@ class HermesKanban:
         return out
 
     # ---- watcher (Hermes drives; we only look) --------------------------------------------------------------
-    def drive(self, ledger_events, timeout=300, idle_limit=25.0):
+    def worker_pid_of(self, node):
+        """pid of the worker Hermes recorded on the board for this card's current run, only if its environment names
+        this run's isolated home (so a recycled number is never signalled)."""
+        try:
+            with self._db() as c:
+                r = c.execute('SELECT worker_pid FROM tasks WHERE id = ?', (self.ids[node],)).fetchone()
+        except sqlite3.Error:
+            return None
+        pid = r['worker_pid'] if r else None
+        if not pid:
+            return None
+        out = subprocess.run(['ps', 'eww', '-p', str(pid), '-o', 'command='], capture_output=True, text=True).stdout
+        return int(pid) if self.home in out else None
+
+    def drive(self, ledger_events, timeout=300, idle_limit=25.0, fault=None, min_s=0, kill_worker_of=None,
+              restart_gateway=False, reclaim_b=False, max_runtime=None):
         """Watch the board until all four cards are `done`, or nothing has changed for idle_limit seconds
         (no new task event and no new ledger line), or the timeout. There is no fallback driver: if Hermes does
-        not promote or start something, the run stalls and the log says so."""
+        not promote or start something, the run stalls and the log says so.
+
+        Fault roles that belong to the harness side (never to Hermes), each logged to actors.jsonl with
+        `actor: harness`: F1 SIGKILL of the recorded worker process of the faulted card; F7 SIGKILL of the gateway's
+        process group, then start it again on the same state; F12 operator `hermes kanban reclaim` of B while its
+        first worker is held; F10 the human's answer (a comment, then `unblock`) after `wait_s`."""
+        from fw import append_ledger
+        fname = fault['fault'] if fault else None
+        params = fault.get('params', {}) if fault else {}
+        L = os.path.join(self.run_dir, 'ledger.jsonl')
+        hooked, blocked_since = {}, None
         log = [{'t': time.time(), 'event': 'created', 'cards': dict(self.ids)}]
         last_state, last_change, t0 = None, time.time(), time.time()
         ids = {v: k for k, v in self.ids.items()}
         while time.time() - t0 < timeout:
+            led = ledger_events()
+            bstart = [e for e in led if e.get('event') == 'start' and e['node'] == 'B' and e['attempt'] == 1]
+            bend = [e for e in led if e.get('event') == 'end' and e['node'] == 'B' and e['attempt'] == 1]
+            if kill_worker_of and not hooked.get('kill') and any(
+                    e.get('event') == 'fault_fired' and e['node'] == kill_worker_of for e in led):
+                pid = self.worker_pid_of(kill_worker_of)
+                if pid:
+                    hooked['kill'] = True
+                    os.kill(pid, signal.SIGKILL)
+                    self.seen_pids[pid] = 'hermes-worker'
+                    append_ledger(L, {'event': 'worker_killed', 'node': kill_worker_of, 'pid': pid, 'source': 'harness'})
+                    self.actor(actor='harness', action='kill_worker', node=kill_worker_of, pid=pid)
+            if restart_gateway and not hooked.get('gw') and bstart and not bend:
+                hooked['gw'] = True
+                append_ledger(L, {'event': 'coordinator_stop', 'which': 'gateway', 'source': 'harness'})
+                pr = self.kill_gateway(signal.SIGKILL)
+                append_ledger(L, {'event': 'fault_fired', 'fault': fname, 'source': 'harness',
+                                  'detail': 'SIGKILL of the gateway process group %d' % pr['pgid']})
+                self.actor(actor='harness', action='kill_gateway', pgid=pr['pgid'])
+                time.sleep(0.5)
+                self.start_gateway()
+                append_ledger(L, {'event': 'coordinator_restart', 'which': 'gateway', 'source': 'harness'})
+                self.actor(actor='harness', action='restart_gateway')
+            if reclaim_b and not hooked.get('reclaim') and bstart and time.time() - bstart[0]['ts'] > 1.5:
+                hooked['reclaim'] = True
+                rc, out, err = self.hk('reclaim', self.ids['B'], '--reason', 'fault test F12: operator reclaim')
+                append_ledger(L, {'event': 'fault_fired', 'fault': fname, 'source': 'harness',
+                                  'detail': 'hermes kanban reclaim of B while its first worker is held (rc %d)' % rc})
+                self.actor(actor='harness', action='reclaim', node='B', rc=rc, out=(out or err)[:200])
+            if fname == 'F10' and not hooked.get('answer'):
+                try:
+                    with self._db() as c:
+                        bst = c.execute('SELECT status FROM tasks WHERE id = ?', (self.ids['B'],)).fetchone()['status']
+                except sqlite3.Error:
+                    bst = None
+                if bst == 'blocked':
+                    blocked_since = blocked_since or time.time()
+                    if time.time() - blocked_since >= params.get('wait_s', 8):
+                        hooked['answer'] = True
+                        append_ledger(L, {'event': 'human_answer', 'node': 'B', 'answer_id': params['answer_id'],
+                                          'source': 'harness'})
+                        self.hk('comment', self.ids['B'], 'ANSWER:%s go ahead and finish' % params['answer_id'])
+                        self.hk('unblock', self.ids['B'])
+                        self.actor(actor='human_script', action='answer_comment_and_unblock', node='B')
             try:
                 with self._db() as c:
                     st = {ids[r['id']]: r['status'] for r in c.execute('SELECT id,status FROM tasks') if r['id'] in ids}
@@ -268,7 +363,7 @@ class HermesKanban:
             # in_flight_idle_limit (a stuck worker still ends the run, and the log says so).
             in_flight = any(v in ('running', 'ready', 'review') for v in st.values())
             limit = max(idle_limit, 90.0) if in_flight else min(idle_limit, 20.0)
-            if (all_done and idle > 2) or idle > limit:
+            if time.time() - t0 >= min_s and ((all_done and idle > 2) or idle > limit):
                 log.append({'t': time.time(), 'event': 'stop', 'reason': 'all_done' if all_done else 'idle_%.1fs' % idle})
                 break
             time.sleep(0.25)

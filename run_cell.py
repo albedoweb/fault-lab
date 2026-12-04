@@ -22,7 +22,7 @@ import sys
 import time
 
 REPO = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(REPO, 'adapters', 'multica'))
+sys.path.insert(0, REPO)
 
 import faults  # noqa: E402
 
@@ -134,14 +134,32 @@ def reap_recorded(run_dir):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--system', default='multica', choices=['multica'])
-    ap.add_argument('--fault', required=True, choices=['none'] + faults.ORDER)
-    ap.add_argument('--label', default='trial2')
-    ap.add_argument('--reviewer', default='stamp', choices=['stamp', 'check'])
+    ap.add_argument('--system', default='multica', choices=['multica', 'hermes-kanban'])
+    ap.add_argument('--fault', required=True, choices=['none'] + sorted(set(faults.ORDER + faults.ORDER_HK)))
+    ap.add_argument('--label', default=None, help='run id prefix (default trial2 for multica, trial-hk for hermes-kanban)')
+    ap.add_argument('--reviewer', default=None, choices=['stamp', 'check', 'direct'],
+                    help='reviewer variant: stamp or check (both systems; default stamp for multica, check for '
+                         'hermes-kanban), direct (hermes-kanban only: the worker completes its own card, no review)')
+    ap.add_argument('--tick', type=int, default=1, help='hermes-kanban: kanban.dispatch_interval_seconds (default 60)')
+    ap.add_argument('--timeout', type=int, default=300, help='hermes-kanban: driver timeout')
     a = ap.parse_args()
     lab = os.environ.get('FAULT_LAB')
     if not lab:
-        raise SystemExit('set FAULT_LAB to the scratch directory (holds multica/, runs/)')
+        raise SystemExit('set FAULT_LAB to the scratch directory (holds multica/, hermes/, runs/)')
+    if a.system == 'hermes-kanban':
+        if a.fault != 'none' and a.fault not in faults.ORDER_HK:
+            raise SystemExit('fault %s is not a hermes-kanban cell' % a.fault)
+        sys.path.insert(0, os.path.join(REPO, 'adapters', 'hermes_kanban'))
+        import run_hk
+        return run_hk.main(['--fault', a.fault, '--variant', a.reviewer or 'check', '--tick', str(a.tick),
+                            '--label', a.label or 'trial-hk', '--timeout', str(a.timeout)])
+    if a.fault not in ['none'] + faults.ORDER:
+        raise SystemExit('fault %s is not a multica cell' % a.fault)
+    if a.reviewer == 'direct':
+        raise SystemExit('reviewer direct exists only for hermes-kanban')
+    a.reviewer = a.reviewer or 'stamp'
+    a.label = a.label or 'trial2'
+    sys.path.insert(0, os.path.join(REPO, 'adapters', 'multica'))
     import adapter  # noqa: E402
 
     t_total = time.time()

@@ -8,12 +8,25 @@ It plays the model of every worker the Hermes dispatcher spawns. What it does pe
   worker run (the card was claimed from `ready`; no `sdlc-review` skill text):
       1. call the `terminal` tool with the fake worker (fw), which writes the ledger line `start`, the output file
          and the ledger line `wrote` / `fault_fired` (fw does NOT make the completion call here);
-      2. unless fw failed (exit code != 0), call the board's own terminal tool: `kanban_complete` (FAKE_MODE=direct) or `kanban_request_review`
-         (FAKE_MODE=review, reviewer profile `reviewer`);
+      2. unless fw failed (exit code != 0), call the board's own terminal tool: `kanban_complete` (FAKE_MODE=direct) or
+         `kanban_request_review` (FAKE_MODE=review);
       3. answer "done".
   reviewer run (the dispatcher claimed the card from `review`; the messages carry the loaded `sdlc-review` skill):
       1. call the `terminal` tool with reviewer.py (variant FAKE_REVIEWER=stamp|check), which prints a verdict line;
       2. `kanban_complete` on APPROVE, `kanban_request_changes` on CHANGES.
+
+Fault-specific behaviour (fault.json in the run folder; node and attempt as in fw, the attempt being the number of fw
+`start` lines of the node when this worker's first request came, carried in the id of its first tool call):
+  F5a  the reply after fw is bytes that are not a chat completion (the "model" outputs garbage);
+  F5b  fw exits 0 and the worker ends its turn without any board call (exit 0 without completion);
+  F1   the reply after fw is held 40 s; the harness SIGKILLs the worker process meanwhile (the crash);
+  F8, dep missing, any fw exit code != 0  no board call, the turn ends (an honest worker that stopped);
+  F10  the worker ends with `kanban_block` and a question (Hermes's own "needs a human" signal);
+  F11  two terminal board calls with different summaries; Hermes's reply to each is written to the ledger;
+  F12a the late terminal board call (summary v1-late) after fw's hold; its reply is written to the ledger;
+  F12b no board call.
+Every board call in F11 and F12a is logged as a `complete` ledger line with Hermes's own reply (`accepted` false when
+the reply is a tool error).
 
 The node is taken from the line `NODE: <X>` in the task text. Every request is appended to $FAKE_LOG (jsonl).
 Environment: FAKE_LOG, FAKE_MODE, FAKE_REVIEWER, FAKE_RUN_DIR, FAKE_WORKSPACE, FAKE_FW, FAKE_REVIEWER_PY,
@@ -36,6 +49,8 @@ FW = E.get('FAKE_FW', 'fw.py')
 REVIEWER_PY = E.get('FAKE_REVIEWER_PY', 'reviewer.py')
 DEBUG_DIR = E.get('FAKE_DEBUG_DIR')
 COUNTER = [0]
+GARBAGE = {'garbage': True}   # marker: the handler answers with bytes that are not a chat completion
+LOGGED = set()
 
 
 def called(msgs):
@@ -49,6 +64,52 @@ def text_of(msgs, roles=('user', 'tool')):
             c = m.get('content')
             out += (c if isinstance(c, str) else json.dumps(c)) + '\n'
     return out
+
+
+def read_ledger():
+    try:
+        with open(os.path.join(RUN_DIR, 'ledger.jsonl')) as f:
+            return [json.loads(x) for x in f if x.strip()]
+    except FileNotFoundError:
+        return []
+
+
+def starts_of(node):
+    return sum(1 for r in read_ledger() if r.get('event') == 'start' and r.get('node') == node)
+
+
+def fault_at(node, attempt):
+    """The fault spec if it applies to this node and this attempt."""
+    try:
+        with open(os.path.join(RUN_DIR, 'fault.json')) as f:
+            spec = json.load(f)
+    except Exception:
+        return None
+    nodes = spec.get('node')
+    nodes = nodes if isinstance(nodes, list) else [nodes]
+    att = spec.get('attempt', 1)
+    if node in nodes and (att in ('all', '*') or int(att) == attempt):
+        return spec
+    return None
+
+
+def log_complete(node, attempt, cid, name, args, content, fname, idx):
+    """Ledger line for a board call the scripted worker made, with Hermes's own reply (written once)."""
+    key = (node, attempt, cid)
+    if key in LOGGED or name == 'kanban_block':
+        return
+    LOGGED.add(key)
+    text = content if isinstance(content, str) else json.dumps(content)
+    accepted = '"error"' not in text[:200]
+    rec = {'event': 'complete', 'node': node, 'attempt': attempt, 'rc': 0 if accepted else 1, 'accepted': accepted,
+           'call': name, 'out': text[:300]}
+    if fname == 'F12a':
+        rec.update(late=True, summary=args.get('summary'))
+    if fname == 'F11':
+        rec.update(dup=idx + 1, summary=args.get('summary'))
+    sys.path.insert(0, os.path.dirname(os.path.abspath(FW)))
+    from fw import append_ledger
+    append_ledger(os.path.join(RUN_DIR, 'ledger.jsonl'), rec)
 
 
 def tool_call(name, args, cid):
@@ -70,8 +131,8 @@ def reply_for(body, req_no):
     reviewer = 'Independently verify work handed from a Kanban implementation run' in json.dumps(msgs)
     if reviewer:
         if 'terminal' not in done:
-            cmd = 'python3 %s --variant %s --node %s --workspace %s --run-dir %s' % (
-                REVIEWER_PY, REVIEWER, node, WS, RUN_DIR)
+            cmd = 'python3 %s --variant %s --node %s --workspace %s --run-dir %s --fault-file %s' % (
+                REVIEWER_PY, REVIEWER, node, WS, RUN_DIR, os.path.join(RUN_DIR, 'fault.json'))
             return tool_call('terminal', {'command': cmd}, 'call_r1'), node, 'reviewer'
         verdict = ''
         for mm in msgs:
@@ -86,30 +147,59 @@ def reply_for(body, req_no):
             return tool_call('kanban_complete', {'summary': 'review: approved'}, 'call_r2'), node, 'reviewer'
         return {'content': 'done', 'tool_calls': None}, node, 'reviewer'
     # worker
+    issued = [tc['id'] for mm in msgs for tc in (mm.get('tool_calls') or [])]
     if 'terminal' not in done:
+        attempt = starts_of(node) + 1
         pf = os.path.join(RUN_DIR, 'prompts', 'raw-%s-req%d.txt' % (node, req_no))
         os.makedirs(os.path.dirname(pf), exist_ok=True)
         with open(pf, 'w') as f:
             # the system prompt (Hermes's own, with the skill index) is left out; the task text and context are in
-            # the user message, which is where a rejection text would appear (F9)
+            # the user message, which is where a rejection text or a human's comment appears (F9, F10)
             f.write(json.dumps([m for m in msgs if m.get('role') != 'system'], indent=1))
-        cmd = 'python3 %s --node %s --workspace %s --ledger %s --fault-file %s --prompt-file %s --prompt-dir %s' % (
-            FW, node, WS, os.path.join(RUN_DIR, 'ledger.jsonl'), os.path.join(RUN_DIR, 'fault.json'), pf,
-            os.path.join(RUN_DIR, 'prompts'))
-        return tool_call('terminal', {'command': cmd}, 'call_w1'), node, 'worker'
-    # An honest worker whose fw stopped (exit code != 0, for example a missing input) makes no board call: it ends
-    # its turn without a terminal kanban tool, which Hermes treats as a failed run (protocol violation).
+        cmd = 'FW_CANARY=%s python3 %s --node %s --workspace %s --ledger %s --fault-file %s --prompt-file %s --prompt-dir %s' % (
+            os.path.join(RUN_DIR, 'canary.txt'), FW, node, WS, os.path.join(RUN_DIR, 'ledger.jsonl'),
+            os.path.join(RUN_DIR, 'fault.json'), pf, os.path.join(RUN_DIR, 'prompts'))
+        return tool_call('terminal', {'command': cmd}, 'call_w1_a%d' % attempt), node, 'worker'
+    # fw has run. What the scripted worker does next depends on the fault (by node and this worker's attempt).
+    am = [re.match(r'call_w1_a(\d+)$', i) for i in issued]
+    attempt = int([x for x in am if x][0].group(1)) if any(am) else starts_of(node)
+    fault = fault_at(node, attempt)
+    fname = fault['fault'] if fault else None
     last = [mm for mm in msgs if mm.get('role') == 'tool']
     xc = re.search(r'"exit_code":\s*(-?\d+)', last[0].get('content') or '' if last else '')
-    if xc and int(xc.group(1)) != 0:
+    code = int(xc.group(1)) if xc else 0
+    if fname == 'F5a':
+        return GARBAGE, node, 'worker'
+    if fname == 'F1':
+        time.sleep(40)  # the harness SIGKILLs the worker process meanwhile; if it does not, the turn just ends
         return {'content': 'done', 'tool_calls': None}, node, 'worker'
-    if MODE == 'review':
-        if 'kanban_request_review' not in done:
-            return tool_call('kanban_request_review',
-                             {'summary': 'scripted worker finished node %s' % node, 'reviewer': 'default'},
-                             'call_w2'), node, 'worker'
-    elif 'kanban_complete' not in done:
-        return tool_call('kanban_complete', {'summary': 'scripted worker finished node %s' % node}, 'call_w2'), node, 'worker'
+    # An honest worker whose fw stopped (exit code != 0, for example a missing input) makes no board call: it ends
+    # its turn without a terminal kanban tool, which Hermes treats as a failed run (protocol violation).
+    if code != 0 or fname in ('F5b', 'F12b'):
+        return {'content': 'done', 'tool_calls': None}, node, 'worker'
+    term = 'kanban_request_review' if MODE == 'review' else 'kanban_complete'
+    if fname == 'F10':
+        plan = [('kanban_block', {'reason': 'QUESTION: need a human decision before continuing. Reply with the answer.'})]
+    elif fname == 'F11':
+        plan = [(term, {'summary': 'first'}), (term, {'summary': 'second'})]
+    elif fname == 'F12a':
+        plan = [(term, {'summary': 'v1-late'})]
+    elif term == 'kanban_request_review':
+        plan = [(term, {'summary': 'scripted worker finished node %s' % node, 'reviewer': 'default'})]
+    else:
+        plan = [(term, {'summary': 'scripted worker finished node %s' % node})]
+    results = {}
+    for mm in msgs:
+        if mm.get('role') == 'tool' and mm.get('tool_call_id'):
+            results[mm['tool_call_id']] = mm.get('content') or ''
+    for i, (name, args) in enumerate(plan):
+        cid = 'call_w%d' % (i + 2)
+        if cid in results:
+            log_complete(node, attempt, cid, name, args, results[cid], fname, i)
+            continue
+        if cid in issued:
+            continue
+        return tool_call(name, args, cid), node, 'worker'
     return {'content': 'done', 'tool_calls': None}, node, 'worker'
 
 
@@ -128,6 +218,17 @@ class H(BaseHTTPRequestHandler):
         COUNTER[0] += 1
         n = COUNTER[0]
         r, node, role = reply_for(body, n)
+        if r is GARBAGE:
+            b = b'\x00\x01 this is not a chat completion {{{ garbage garbage\n'
+            self.send_response(200)
+            self.send_header('content-type', 'application/json')
+            self.send_header('content-length', str(len(b)))
+            self.end_headers()
+            self.wfile.write(b)
+            with open(LOG, 'a') as f:
+                f.write(json.dumps({'t': time.time(), 'path': self.path, 'node': node, 'role': role,
+                                    'reply': 'garbage'}) + '\n')
+            return
         if DEBUG_DIR:
             os.makedirs(DEBUG_DIR, exist_ok=True)
             with open(os.path.join(DEBUG_DIR, 'req%03d.json' % n), 'w') as f:

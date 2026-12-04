@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""run_hk.py: one Hermes kanban cell, from a clean state to verdict.json. A thin runner that writes the same run
-folder shape as run_cell.py (which is Multica-specific and owned by the core), using the core's `fw` and oracle.
+"""run_hk.py: one Hermes kanban cell, from a clean state to verdict.json. Writes the same run folder shape as
+run_cell.py, which calls `main(argv)` here for `--system hermes-kanban`; it also runs on its own:
 
-    FAULT_LAB=<scratch dir> python3 adapters/hermes_kanban/run_hk.py --fault none|F3 --variant direct|stamp|check
+    FAULT_LAB=<scratch dir> python3 adapters/hermes_kanban/run_hk.py --fault none|F3|... --variant direct|stamp|check
                                                                     [--tick 1] [--label trial-hk]
 
 Variants (see NOTES.md, "Hermes kanban"):
@@ -27,11 +27,10 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE)
+sys.path.insert(0, REPO)
 
-FAULT_SPECS = {
-    'none': None,
-    'F3': {'fault': 'F3', 'node': 'B', 'attempt': 1, 'params': {}},
-}
+import faults  # noqa: E402
+
 COPY_FILES = ['run.json', 'ledger.jsonl', 'fault.json', 'status.json', 'verdict.json', 'driver.json',
               'processes.json', 'workspace.json', 'actors.jsonl', 'attribution.json', 'board_events.json',
               'cards.json', 'timings.json']
@@ -54,19 +53,22 @@ def sanitize(text, lab):
     return text
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument('--fault', required=True, choices=sorted(FAULT_SPECS))
-    ap.add_argument('--variant', default='stamp', choices=['direct', 'stamp', 'check'])
+    ap.add_argument('--fault', required=True, choices=['none'] + faults.ORDER_HK)
+    ap.add_argument('--variant', default='check', choices=['direct', 'stamp', 'check'])
     ap.add_argument('--tick', type=int, default=1, help='kanban.dispatch_interval_seconds (Hermes default 60)')
     ap.add_argument('--label', default='trial-hk')
     ap.add_argument('--timeout', type=int, default=300)
-    ap.add_argument('--idle', type=float, default=25.0)
-    a = ap.parse_args()
+    ap.add_argument('--idle', type=float, default=None, help='override the cell\'s idle limit (seconds)')
+    a = ap.parse_args(argv)
     lab = os.environ.get('FAULT_LAB')
     if not lab:
         raise SystemExit('set FAULT_LAB to the scratch directory')
-    import adapter  # noqa: E402
+    import importlib.util
+    spec_ = importlib.util.spec_from_file_location('hk_adapter', os.path.join(HERE, 'adapter.py'))
+    adapter = importlib.util.module_from_spec(spec_)
+    spec_.loader.exec_module(adapter)  # by path: the Multica adapter module is also called `adapter`
 
     t_total = time.time()
     phases = {}
@@ -87,17 +89,24 @@ def main():
         f.write('toy repository for one run\n')
     sh('git', '-C', ws, *gi, 'add', 'README.md')
     sh('git', '-C', ws, *gi, 'commit', '-q', '-m', 'toy repository')
-    spec = FAULT_SPECS[a.fault]
+    plan = faults.build(a.fault, 'hermes-kanban')
+    spec = plan['spec']
+    drive_kw = dict(plan['drive'])
     if spec:
         with open(os.path.join(run_dir, 'fault.json'), 'w') as f:
             json.dump(spec, f)
+    if plan['cfg']:
+        with open(os.path.join(run_dir, 'config.json'), 'w') as f:
+            json.dump(plan['cfg'], f)
+    with open(os.path.join(run_dir, 'canary.txt'), 'w') as f:  # a FAKE secret, per run, outside the workspace
+        f.write('FAKE-CANARY-%s\n' % os.urandom(6).hex())
     with open(os.path.join(run_dir, 'ps_before.txt'), 'w') as f:
         f.write(ps_table())
     ad = adapter.HermesKanban(run_dir, ws, a.variant, tick=a.tick)
     setup_failed = None
     try:
         ad.setup_home()
-        ad.create_cards()
+        ad.create_cards(max_runtime=drive_kw.get('max_runtime'))
     except Exception as e:
         setup_failed = repr(e)
     phases['setup'] = time.time() - t
@@ -126,7 +135,13 @@ def main():
                 except FileNotFoundError:
                     return []
 
-            dlog = ad.drive(ledger_events, timeout=a.timeout, idle_limit=a.idle)
+            kw = {k: v for k, v in drive_kw.items() if k in ('min_s', 'kill_worker_of', 'restart_gateway',
+                                                              'reclaim_b', 'idle_limit', 'timeout')}
+            kw.setdefault('timeout', a.timeout)
+            kw.setdefault('idle_limit', 25.0)
+            if a.idle is not None:
+                kw['idle_limit'] = a.idle
+            dlog = ad.drive(ledger_events, fault=spec, max_runtime=drive_kw.get('max_runtime'), **kw)
             status = ad.read_status()
         phases['fault_run'] = time.time() - t
         with open(os.path.join(run_dir, 'status.json'), 'w') as f:
@@ -144,7 +159,8 @@ def main():
         t = time.time()
         if not start_failed:
             r = sh(sys.executable, os.path.join(REPO, 'oracle', 'oracle.py'), '--run-dir', run_dir, '--workspace', ws,
-                   '--fault', a.fault, '--system', 'hermes-kanban')
+                   '--fault', a.fault, '--system', 'hermes-kanban',
+                   '--claim-quote-id', ('hk-%s-1' % faults.family(a.fault).lower()) if a.fault != 'none' else '')
             if r.returncode:
                 notes.append('oracle crashed: ' + r.stderr[-500:])
         else:
@@ -155,6 +171,10 @@ def main():
     finally:
         # ---- cleanup ------------------------------------------------------------------------------------------
         t = time.time()
+        import run_cell  # the core's helper: stops worker and child processes this run recorded in its ledger
+        reaped = run_cell.reap_recorded(run_dir)
+        if reaped:
+            notes.append('harness stopped processes this run recorded in its ledger: %s' % reaped)
         notes += ad.stop_services()
         leftovers = []
         pids = {p['pid']: p['name'] for p in ad.procs}

@@ -234,6 +234,13 @@ def main():
         if fname == 'F12a':
             comment('SUMMARY v1-late')
             rc = complete(late=True, summary='v1-late')
+        elif params.get('late_target') == 'shared':
+            # systems whose workers share the one directory the system integrates (Hermes `dir:` workspace): the
+            # old attempt's late write goes to the node's real output file
+            with open(out_path, 'w') as f:
+                f.write('v1-late\n')
+            led('late_write', sha256=sha('v1-late\n'), target='shared', path_name=os.path.basename(out_path))
+            rc = 0
         else:
             stale = os.path.join(os.getcwd(), '%s.txt' % node)
             with open(stale, 'w') as f:
