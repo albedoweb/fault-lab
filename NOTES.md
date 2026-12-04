@@ -72,3 +72,65 @@ Other systems; Multica rebuilt from tag v0.11.1 with `-tags oss` and the Docker 
 and the time-limit and retry-count parts of I4; the other faults; `claims.md` with retrieval dates; the lowered
 timers; Multica's older issues FLT-1 to FLT-9 from the earlier probes are still in the pristine database (harmless;
 a freshly initialised pristine database would be cleaner).
+
+---
+
+## Rework, 2026-12-03 (second pass, after the owner questioned the first F3 result)
+
+**The first six runs (`runs/trial-multica-*`) are SUPERSEDED.** They are kept, not deleted. Their F3 FAIL was an
+artefact of the setup: the scripted parent assigned C as soon as B reached `in_review`, which skips Multica's own
+review step, and the adapter counted `in_review` as done. Do not cite them. The valid trial results are the twelve
+`runs/trial2-*` folders (still lab build `4ceffd5`, not counted).
+
+### How Multica says a parent with staged sub-issues runs (source of the lab build, `$FAULT_LAB/multica/src`)
+
+- `apps/docs/content/docs/issues.mdx` ("Sub-issues"): "Sub-issues can be given a **stage** to advance in batches -
+  1, 2, 3. When every sub-issue in the earliest unfinished stage reaches `done` or `cancelled`, the parent issue
+  receives a "sub-issues completed" notification; when the parent's assignee is an agent, it wakes up and decides
+  whether to start the next stage."
+- `apps/docs/content/docs/issue-wakeups.mdx` ("Wake the parent when sub-issues finish"): "When every sub-issue in a
+  stage is closed and a later stage is still waiting, it wakes the parent's assignee, and it wakes them once more
+  when every sub-issue is closed." and "The default instruction tells the agent which stage closed and which comes
+  next: check its dependencies, then move the next stage's sub-issues out of `backlog`." Also: "While the parent is
+  in `backlog`, nothing is woken."
+- `issues.mdx` (statuses): "`backlog` | Not starting yet. An issue assigned to an agent only creates a run after it
+  leaves `backlog`."; "`in_review` | Has a result waiting for review."; "`done` | Finished."; "by default they set
+  `in_progress` when they begin and `in_review` when they deliver."
+- `server/internal/service/issue_wakeup_system.go` (line ~52) carries the same default instruction text.
+- `squads.mdx`: "`done` is left to a human reviewer or existing integrations".
+- So: the stage-N children are assigned up front and parked in `backlog`; the **parent's assignee (the lead)** moves
+  them out of `backlog` when **Multica wakes it**; **`done` or `cancelled`** closes a stage (`in_review` does not);
+  `done` is set by a human or an integration, not by the worker.
+- Send-back: no dedicated command was found. Docs: "Execution only follows after you move the issue out of
+  `backlog`, or ask the assignee for something in a follow-up comment" (`assigning-issues.mdx`). The reviewer's
+  send-back is a comment (`CHANGES REQUESTED ...`) plus status `todo`; that produced exactly one new run.
+
+### What the adapter does now
+
+Parent issue (status `todo`, no assignee) with four sub-issues in `backlog`, assigned to the worker agent:
+A and B stage 1, C stage 2, D stage 3. The harness then assigns the parent to a second stand-in agent
+(`scripted-lead`, same stand-in binary, role from `ROLE: lead` in the issue). The lead, each time Multica runs it,
+reads `multica issue children`, moves the backlog children of the earliest unfinished stage to `todo`, and when all
+stages are closed sets the parent `in_review`. The harness only watches. A **reviewer script** (a loop in the driver,
+acting like a member) moves worker issues `in_review` -> `done`: variant `stamp` approves without looking; variant
+`check` approves only if `out/<node>.txt` is valid, otherwise it sends the issue back once (comment + `todo`) and
+leaves it in review if it comes back invalid again. There is no fallback driver: if Multica did not wake the lead,
+the run would stall and the log would say so (the idle stop is recorded in `driver.json`).
+
+Status mapping: only `done` is "done" for I1 and I8; `in_review` is recorded as `handed_to_review`. Attribution
+(`attribution.json`, from `actors.jsonl` and the ledger): every worker start is attributed to the lead stand-in
+(moved the child out of `backlog`), the reviewer script (send-back), or Multica; every lead run to the harness
+(first assignment) or to Multica's wake-up. The oracle also now requires `wrote` before the `end` that counts as a
+real finish (small fix).
+
+### What happened (12 runs, all as designed; 0 leftover processes)
+
+- Multica woke the lead after every closed stage, with a `[WAKEUP]` prompt: 4 lead runs in a full graph (1 from the
+  harness assignment, 3 wake-ups), 2 when the graph stopped after stage 2. No worker start had a cause other than
+  the lead or the reviewer.
+- Baseline, both variants, 3 each: PASS; all four `done`, parent `in_review`.
+- F3, `stamp`: FAIL x3. B false done was approved by the reviewer, stage 1 closed, Multica woke the lead, the lead
+  started C, C's worker stopped (input missing), run `failed`, C back to `todo`, D `backlog`, parent `todo`. I1 and
+  I2 broken; I8 held (the graph did not claim done). Multica itself did nothing about B.
+- F3, `check`: PASS x3, but the catch was the reviewer script's, not Multica's: it sent B back, B ran as attempt 2
+  (the fault is attempt 1 only), wrote its file, was approved, and the graph completed.
