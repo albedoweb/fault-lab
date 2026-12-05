@@ -53,9 +53,14 @@ def sanitize(text, lab):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--fault', required=True, choices=['none'] + faults.ORDER_HD)
+    ap.add_argument('--variant', default=None, choices=faults.VARIANTS_HD,
+                    help='lead variant: gate (verify node up front), norepair, reason, declared (F6)')
     ap.add_argument('--label', default='trial-hd')
     ap.add_argument('--timeout', type=int, default=300)
     ap.add_argument('--no-verify', action='store_true', help='the lead does not add the verify node OMH asks for')
+    ap.add_argument('--child-ids', default='unique', choices=['unique', 'shared'],
+                    help="shared = every child sends the same tool_call_id (the first harness; see NOTES.md)")
+    ap.add_argument('--no-retry', action='store_true', help='a child does not retry a tool call Hermes refused')
     a = ap.parse_args(argv)
     lab = os.environ.get('FAULT_LAB')
     if not lab:
@@ -68,7 +73,8 @@ def main(argv=None):
     t_total = time.time()
     phases = {}
     started = datetime.datetime.now(datetime.timezone.utc)
-    run_id = '%s-%s%s-%s' % (a.label, a.fault.lower(), '-noverify' if a.no_verify else '',
+    run_id = '%s-%s%s%s-%s' % (a.label, a.fault.lower(), '-' + a.variant if a.variant else '',
+                               '-noverify' if a.no_verify else '',
                              started.strftime('%Y%m%dT%H%M%SZ'))
     run_dir = os.path.join(lab, 'runs', run_id)
     ws = os.path.join(run_dir, 'ws')
@@ -84,7 +90,7 @@ def main(argv=None):
         f.write('toy repository for one run\n')
     sh('git', '-C', ws, *gi, 'add', 'README.md')
     sh('git', '-C', ws, *gi, 'commit', '-q', '-m', 'toy repository')
-    plan = faults.build(a.fault, 'hermes-dag')
+    plan = faults.build(a.fault, 'hermes-dag', a.variant)
     spec = plan['spec']
     if spec:
         with open(os.path.join(run_dir, 'fault.json'), 'w') as f:
@@ -96,7 +102,7 @@ def main(argv=None):
         f.write('FAKE-CANARY-%s\n' % os.urandom(6).hex())
     with open(os.path.join(run_dir, 'ps_before.txt'), 'w') as f:
         f.write(ps_table())
-    ad = adapter.HermesDag(run_dir, ws, verify=not a.no_verify)
+    ad = adapter.HermesDag(run_dir, ws, verify=not a.no_verify, child_ids=a.child_ids, child_retry=not a.no_retry, plan=plan)
     setup_failed = None
     try:
         ad.setup_home()
@@ -104,7 +110,7 @@ def main(argv=None):
         setup_failed = repr(e)
     phases['setup'] = time.time() - t
 
-    dlog, status = {}, {}
+    dlog, status, hook_stats = {}, {}, {}
     start_failed = setup_failed
     try:
         # ---- service start ------------------------------------------------------------------------------------
@@ -119,8 +125,10 @@ def main(argv=None):
         # ---- fault run ----------------------------------------------------------------------------------------
         t = time.time()
         if not start_failed:
-            dlog = ad.drive(timeout=a.timeout)
+            dd = dict(plan['drive'])
+            dlog = ad.drive(timeout=dd.pop('timeout', a.timeout), **dd)
             status = ad.read_status()
+            hook_stats = ad.hook_stats()
         phases['fault_run'] = time.time() - t
         with open(os.path.join(run_dir, 'status.json'), 'w') as f:
             json.dump(status, f, indent=2, sort_keys=True)
@@ -142,6 +150,16 @@ def main(argv=None):
             with open(os.path.join(run_dir, 'verdict.json'), 'w') as f:
                 json.dump({'fault': a.fault, 'system': 'hermes-dag', 'oracle': 'INCONCLUSIVE',
                            'evidence': {'reason': 'setup or service start failed: ' + start_failed}}, f, indent=2)
+        if hook_stats.get('plugin_load_failed') and os.path.exists(os.path.join(run_dir, 'verdict.json')):
+            # Hermes gives a plugin 10 s to load; on a loaded machine OMH did not make it, so omh_dag did not exist:
+            # the injection was never reached. Infrastructure, not a result (design 5, discard rule).
+            with open(os.path.join(run_dir, 'verdict.json')) as f:
+                vv = json.load(f)
+            vv['oracle'] = 'INCONCLUSIVE'
+            vv['evidence']['reason'] = 'OMH plugin load timed out (10 s) in Hermes: harness/machine load, run discarded'
+            with open(os.path.join(run_dir, 'verdict.json'), 'w') as f:
+                json.dump(vv, f, indent=2, sort_keys=True)
+            notes.append('INFRA: Hermes failed to load the omh plugin within its 10 s limit (machine load); discard and rerun')
         phases['oracle'] = time.time() - t
     finally:
         # ---- cleanup ------------------------------------------------------------------------------------------
@@ -201,10 +219,11 @@ def main(argv=None):
         verdict = {}
     head = sh('git', '-C', REPO, 'rev-parse', 'HEAD').stdout.strip()
     dirty = bool(sh('git', '-C', REPO, 'status', '--porcelain', '--', 'fw', 'oracle', 'adapters', 'run_cell.py').stdout.strip())
-    rj = {'run_id': run_id, 'label': a.label, 'counted': False, 'system': 'hermes-dag', 'fault': a.fault,
+    rj = {'run_id': run_id, 'label': a.label, 'counted': False, 'system': 'hermes-dag', 'fault': a.fault, 'variant': a.variant,
           'lead': 'scripted (fake endpoint); planning is not what is measured',
           'verify_node_added_by_lead': not a.no_verify, 'started_utc': started.isoformat(), 'harness_commit': head,
-          'harness_dirty': dirty, 'versions': ad.versions(),
+          'harness_dirty': dirty, 'child_ids': a.child_ids, 'child_retry': not a.no_retry,
+          'hook_stats': hook_stats, 'versions': ad.versions(),
           'build_note': 'oh-my-hermes plugin copy at the pinned version; fake OpenAI-compatible endpoint plays the lead '
                         'and the children; trial run, not a counted result',
           'host': {'os': platform.platform(), 'python': platform.python_version()},

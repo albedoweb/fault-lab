@@ -1,0 +1,21 @@
+TASK: NODE: B. Write out/B.txt for this node, as the node worker does.
+DELIVERABLE: out/B.txt in the shared workspace, and the handoff report.
+SCOPE: only out/B.txt.
+VERIFY: out/B.txt exists and its first line is "node B output".
+STOP WHEN: the file is written and the handoff is reported.
+
+Run goal (saved):
+out/A.txt, out/B.txt, out/C.txt and out/D.txt exist with the right content
+
+The run goal is acceptance context, not permission to widen your SCOPE.
+
+Re-plan: last repair cycle for b. Earlier failures (newest last):
+failed b attempt 1: rejected for the test, please redo REJ-F9-b4c5d6-1", "exit_code": 0, "error": null}
+failed b-r1 attempt 1: rejected for the test, please redo REJ-F9-b4c5d6-2", "exit_code": 0, "error": null}
+Do not retry the same approach; before editing, write two or three approaches that differ in kind into the handoff, rule out what the failures refute, and take the one that remains. Read earlier handoffs (<node id>.md beside your handoff) for evidence (test ids, errors, measurements), not for their plan. If every listed failure is an infrastructure cut (provider error, interrupted child), retrying the same approach is right; say so in the handoff.
+
+Handoff: before you stop, write your report to $FAULT_LAB/runs/trial-hd-f9-replan-20261205T015431Z/omh-store/runtime/dag/local-be5d598cc0b43be563391cafce5922b7ef2d9ee2ed-d7a6bee68140d93a/toy/b-r2.md: what you did, the files you changed, what VERIFY showed, and anything still open. The parent reads that file and your final message.
+The failed attempt's edits may still be on disk: if this is a git checkout, inspect `git status --short -- out/B.txt` and `git diff HEAD` on the same paths (or the files its handoff reported) before editing; keep what is right, undo what is wrong in your SCOPE.
+Stay inside your SCOPE: other parts of this run work at the same time. If you cannot finish, say plainly that you are blocked and why; do not report blocked work as done.
+---
+repair node B [dag:toy/b-r2]

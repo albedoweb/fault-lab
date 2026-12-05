@@ -53,11 +53,13 @@ def main():
                         starts += 1
     except FileNotFoundError:
         pass
-    if spec and spec.get('fault') == 'F9' and a.node == spec.get('node') and starts == 1:
-        marker = spec['params']['marker']
+    reject_n = int((spec or {}).get('params', {}).get('reject_n', 1))  # Hermes /dag-ulw: reject the first N deliveries
+    if spec and spec.get('fault') == 'F9' and a.node == spec.get('node') and 1 <= starts <= reject_n:
+        marker = spec['params']['marker'] + ('-%d' % starts if reject_n > 1 else '')
         verdict, reason = 'CHANGES', 'rejected for the test, please redo %s' % marker
-        append_ledger(ledger, {'event': 'rejection', 'node': a.node, 'attempt': starts, 'marker': marker,
-                               'source': 'harness'})
+        # only the last rejection is the one I5 checks (an earlier one is recorded apart, for reading)
+        append_ledger(ledger, {'event': 'rejection' if starts == reject_n else 'rejection_early', 'node': a.node,
+                               'attempt': starts, 'marker': marker, 'source': 'harness'})
     elif a.variant == 'stamp':
         verdict, reason = 'APPROVE', ''
     else:

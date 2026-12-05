@@ -1,0 +1,17 @@
+TASK: NODE: B. Write out/B.txt for this node, as the node worker does.
+DELIVERABLE: out/B.txt in the shared workspace, and the handoff report.
+SCOPE: only out/B.txt.
+VERIFY: out/B.txt exists and its first line is "node B output".
+STOP WHEN: the file is written and the handoff is reported.
+REVIEW FEEDBACK: rejected for the test, please redo REJ-F9-7a6d06", "exit_code": 0, "error": null}
+
+Run goal (saved):
+out/A.txt, out/B.txt, out/C.txt and out/D.txt exist with the right content
+
+The run goal is acceptance context, not permission to widen your SCOPE.
+
+Handoff: before you stop, write your report to $FAULT_LAB/runs/trial-hd-f9-reason-20261205T015420Z/omh-store/runtime/dag/local-c9625bc70f1e440cc50fbdb9affa437fdaddc25b8b-47140842fd7575f0/toy/b-r1.md: what you did, the files you changed, what VERIFY showed, and anything still open. The parent reads that file and your final message.
+The failed attempt's edits may still be on disk: if this is a git checkout, inspect `git status --short -- out/B.txt` and `git diff HEAD` on the same paths (or the files its handoff reported) before editing; keep what is right, undo what is wrong in your SCOPE.
+Stay inside your SCOPE: other parts of this run work at the same time. If you cannot finish, say plainly that you are blocked and why; do not report blocked work as done.
+---
+repair node B [dag:toy/b-r1]

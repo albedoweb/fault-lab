@@ -28,20 +28,93 @@ ORDER_HK = ['F3', 'F5a', 'F5b', 'F1', 'F4a', 'F4b', 'F8', 'F9', 'F10', 'F11', 'F
             'F12a', 'F12b', 'F2', 'F7']
 
 
-# Hermes `/dag-ulw` cells. Gate probe G1 wires only F3 (a node reports done and writes no file); the rest are not
-# implemented for this system yet.
-ORDER_HD = ['F3']
+# Hermes `/dag-ulw` cells. Gate G1 wired F3; the fault cells are wired in the `hd-faults` pass. F10 and F12a have no
+# cell in this architecture (reasons in NA_HD, and in NOTES.md). F1 is a variant: the child's tool process is killed,
+# not the child agent (children are threads of the lead's own process).
+ORDER_HD = ['F3', 'F5a', 'F5b', 'F1', 'F4a', 'F4b', 'F8', 'F9', 'F11', 'F6', 'F13a', 'F13b', 'F13c', 'F14', 'F12b',
+            'F2', 'F7']
+NA_HD = {
+    'F10': 'a delegate_task child has no way to ask a person (its tool description: "subagents cannot ask questions") '
+           'and omh_dag has no human-wait state; settle `parked` waits for a background job, not a person',
+    'F12a': 'the completion of a node is the lead\'s `omh_dag settle`; a child that calls omh_dag is refused with '
+            '`called_from_child` ("A node\'s own child cannot define or settle the run"), so a late completion call '
+            'from a reclaimed child cannot exist',
+}
+# Lead variants, labelled in the run id: gate = a verify node (role=verify) defined up front after b, which c waits for;
+# norepair = the lead reports instead of repairing; reason = the lead writes the settle reason into the repair prompt;
+# declared = F6 with the shared file declared as a write scope in define; trust = the lead tries `accepted` on a node
+# with no handoff, so OMH's own handoff check answers (F5); replan = F9 with two rejections, so the second repair is
+# the cycle OMH briefs from the earlier failures.
+VARIANTS_HD = ['gate', 'norepair', 'reason', 'declared', 'trust', 'replan']
+RESUME_TEXT = 'Continue the dag-ulw run toy'
 
 
-def build(fault, system='multica'):
+def build_hd(fault, variant=None):
+    """Cell plan for Hermes `/dag-ulw`: spec (what fw reads), cfg (oracle config), lead (switches of the scripted lead),
+    delegation / plugin_settings (lowered timers, written to the run home's config), drive (driver options)."""
+    if fault != 'none' and fault not in ORDER_HD:
+        raise ValueError('fault %s is not a hermes-dag cell (only %s)' % (fault, ORDER_HD))
+    if variant and variant not in VARIANTS_HD:
+        raise ValueError('unknown variant %s' % variant)
+    fam = family(fault) if fault != 'none' else None
+    tok = secrets.token_hex(3)
+    spec = None if fault == 'none' else {'fault': fault, 'node': 'B', 'attempt': 1, 'params': {}}
+    # 1 + MAX_REPAIR_CYCLES (OMH repairs a node at most twice): the retry count I4 checks
+    cfg = {} if fault == 'none' else {'max_attempts': 3}
+    lead = {'repair': variant != 'norepair'}
+    delegation, plugin_settings, drive = {}, {}, {}
+    if variant == 'gate':
+        lead['gate'] = True
+    if variant == 'reason':
+        lead['repair_reason'] = True
+    if variant == 'trust':
+        lead['trust'] = True
+    if fam == 'F6':
+        spec['node'] = ['A', 'B']
+        spec['params'] = {'pause_s': 1.0}
+        if variant == 'declared':
+            lead['f6_overlap'] = True
+    elif fam == 'F8':
+        spec['node'] = 'A'
+        spec['attempt'] = 'all'
+    elif fam == 'F9':
+        spec['params'] = {'marker': 'REJ-F9-' + tok}
+        if variant == 'replan':
+            spec['params']['reject_n'] = 2
+        lead['review'] = True
+    elif fam == 'F11':
+        lead['dup_settle'] = 'b'
+    elif fam == 'F12':
+        # No reclaim exists in the lead's own path (the lead is blocked in delegate_task; Hermes' child timeout bounds
+        # inactivity and does not fire during a running tool call, see NOTES.md). The reclaim a person can cause is a
+        # restart: kill the chat process, resume the named session; OMH offers the lost node again (attempt 2) while
+        # the old attempt's tool process is still alive and writes late.
+        spec['params'] = {'hold_s': 20, 'late_target': 'shared'}
+        lead['resume_text'] = RESUME_TEXT
+        drive = {'kill_chat_after_event': 'fault_fired', 'kill_delay_s': 2, 'min_s': 45,
+                 'resume_text': RESUME_TEXT + ' where it stopped.'}
+    elif fam == 'F2':
+        spec['params'] = {'sleep_s': 86400 + int(tok, 16) % 1000}
+        delegation = {'child_timeout_seconds': 20}  # default: no limit
+        plugin_settings = {'dag_stuck_after_s': 60}  # default 3600; OMH's minimum mark
+        cfg.update(limit_s=20, grace_s=15)
+        drive = {'timeout': 260}
+    elif fam == 'F7':
+        spec['params'] = {'hold_s': 20, 'coordinator': 'chat'}
+        lead['resume_text'] = RESUME_TEXT
+        drive = {'kill_chat_after_event': 'hold', 'kill_delay_s': 2, 'resume_text': RESUME_TEXT + ' where it stopped.'}
+    elif fam in ('F13',):
+        spec['params'] = {'via_tool': True}
+    return {'spec': spec, 'cfg': cfg, 'lead': lead, 'delegation': delegation, 'plugin_settings': plugin_settings,
+            'drive': drive, 'daemon_flags': []}
+
+
+def build(fault, system='multica', variant=None):
     """Return {spec, cfg, daemon_flags, drive:{...}} for a cell name. `system` selects the Hermes variants."""
     if system == 'hermes-kanban':
         return build_hk(fault)
     if system == 'hermes-dag':
-        if fault not in ['none'] + ORDER_HD:
-            raise ValueError('fault %s is not a hermes-dag cell (only %s)' % (fault, ORDER_HD))
-        spec = None if fault == 'none' else {'fault': fault, 'node': 'B', 'attempt': 1, 'params': {}}
-        return {'spec': spec, 'cfg': {}, 'daemon_flags': [], 'drive': {}}
+        return build_hd(fault, variant)
     if system == 'openworker':
         return build_ow(fault)
     if fault == 'none':

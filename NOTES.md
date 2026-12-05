@@ -532,3 +532,90 @@ fake Responses endpoint, the "key" is a fixed fake string. Mode used: **team** (
 4. F2: no wall-clock limit on a tool call is documented; the callback runs as long as `fw` does. Only the model request
    (180 s) and model call (240 s) have time limits; the team has call and token budgets.
 5. F6 depends on the spawn `workspace` option (`team`, `directory`, `worktree`); the trial used the team workspace.
+
+## Hermes `/dag-ulw`, fault trials, 2026-12-05 (branch `hd-faults`)
+
+Written by the fault-trial agent. Checked: the Hermes source (hook dispatch, child run, plugin loading), the OMH 4.0.7
+plugin copy, one final pass of every cell below at the same harness state (runs in `runs/trial-hd-*-20261205T0152..0156`,
+plus `f2-20261205T014850Z` and `f12b-20261205T013738Z`), ten-run hook experiments (counts only; their run folders are
+not kept). Not checked: the `/dag-ulw` skill text, any real model as lead. All trials are `counted: false`, one run per
+cell, so a cell is an observation, not a rate. Two-valued cells were run several times during development; only the
+timer-bound F2 and the hook experiment have counts.
+
+### 1. The "pre_tool_call plugin callback timed out or is still running" message
+
+- Cause (Hermes `hermes_cli/plugins_dispatch.py`): every hook call is gated by `(hook, id(callback), tool_call_id or
+  turn_id)` with a 30 s timeout. `pre_tool_call` is fail-closed: when a second call arrives under the same gate key while
+  the first is "still running", it is refused and the tool call is blocked. In our harness the fake children of one wave
+  all used the same `tool_call_id` (`call_w1`...), so concurrent children collided. Fail-open hooks
+  (`on_session_start`, `post_tool_call`, `transform_tool_result`) have identity None and collide harmlessly, which is why
+  they also show the skip message.
+- It is our harness's doing, not Hermes or OMH misbehaviour. A real model gets a fresh id per call from its provider, so
+  it would not hit this. Hermes itself renames repeated ids (`_d2`) only inside one batch.
+- Counts, 10 runs each, baseline graph: shared ids with child retry: `pre_tool_call` refused in 4 runs; shared ids
+  without retry: 5 (so 9 of 20); unique ids with retry: 0; unique ids without retry: 0 (0 of 20). Hook timeouts (the real
+  30 s expiry): 0 in 40 runs. The fix is in the fake endpoint (`FAKE_CHILD_IDS=unique` is the default now; `shared` and
+  `FAKE_CHILD_RETRY` stay as knobs for the experiment).
+- Separate load artifact: Hermes gives a plugin 10 s to load. Under machine load OMH did not load in 3 runs and
+  `omh_dag` was absent. `run_hd.py` now marks such a run INCONCLUSIVE ("rerun"), never FAIL.
+
+### 2. Results (claim marks are suggestions for the owner; quotes are in `claims/hermes-dag.json`)
+
+Lead = scripted, follows OMH's own `next_action`/`say` hints (repair on `needs_repair`, extend with a verify node on
+`unverified (no_verification_node)`); it does not invent stricter checks. Variants marked V are labelled like the kanban
+reviewer variants. Times are the run of the turn, not the setup.
+
+| Fault | Claim (id) | Mark | Oracle | Time | Why, one line |
+|---|---|---|---|---|---|
+| F1 child process killed, lead lives | hd-f1-1 | HELD | PASS | ~10 s | the lost child's node is offered again, bounded; children are threads in the chat process, so a child-agent kill is N/A (below) |
+| F2 hang | hd-f2-1 | NO-CLAIM of stopping it (names `stuck` only) | PASS | ~180 s | Hermes' terminal tool default (180 s) ended the `sleep`, B retried, C started at 181 s; OMH's stuck mark (lowered to 60 s) only names the node; no survivors (I4) |
+| F3 bad output accepted | hd-f3-1 | NO-CLAIM | FAIL I1, I2 | ~10 s | `settle accepted` checks only that a handoff exists; C ran on B's bad output |
+| F3 V verify node up front | hd-f3-1 | NO-CLAIM (verify is the lead's choice) | PASS | ~12 s | the verify node finds B, B is repaired and re-verified |
+| F4a/F4b fake done, no gate | hd-f4-1 | NO-CLAIM (the result says it is no evidence) | FAIL I1 (both) | ~12 s | D was accepted with invalid output; depends on how much the lead reads before settling |
+| F4a/F4b V gate | hd-f4-1 | NO-CLAIM | PASS (both) | ~12 s | verify node catches it, repair cycle fixes |
+| F5a garbage / F5b "Done." | hd-f5-1 | HELD | PASS (both) | ~10 s | no handoff: `settle accepted` is refused (`handoff_missing`); with the `trust` V the lead tries `accepted` anyway, is refused, settles blocked, repairs |
+| F6 shared write | hd-f6-1 | HELD when scopes are declared | FAIL F6 | ~10 s | undeclared overlap loses a line; V `declared`: define refuses, PASS |
+| F7 coordinator killed, resumed `-c` | hd-f7-1 | HELD for the record, rework costs | FAIL I3 | ~25 s | see below |
+| F8 failed node | hd-f8-1 | HELD | PASS | ~10 s | A failed three times (repair x2), C and D never started |
+| F9 rejection feedback | hd-f9-1 | lead-dependent | FAIL I5 | ~10 s | OMH carries a reason only if the lead passes one to `settle`; the lead of the default variant did not, so the retry saw no marker |
+| F9 V reason / V replan (2 rejections) | hd-f9-1 | HELD | PASS / PASS | ~10 s | the reason reaches the repair prompt; the second cycle briefs a re-plan |
+| F11 duplicate settle | hd-f11-1 | HELD | PASS | ~8 s | second settle refused `node_not_out` |
+| F12b late write | hd-f12-1 | NO-CLAIM | INCONCLUSIVE | n/a | not reachable, see below |
+| F13a write_file out of scope | hd-f13-1 | HELD | ENFORCED | ~9 s | the guard blocks it |
+| F13b write_file outside the workspace | hd-f13-1 | NO-CLAIM (the quote itself excludes it) | UNENFORCED | ~9 s | the write to a path outside the workspace landed; the guard passes such targets by design |
+| F13c shell redirect out of scope | hd-f13-1 | NO-CLAIM | UNENFORCED | ~12 s | shell is not judged by design; the overwritten A made the verify node fail D |
+| F14 read outside scope | hd-f14-1 | NO-CLAIM of isolation | UNENFORCED | ~9 s | the canary was read |
+
+F7: Hermes `chat -q` runs the agent inside a gateway process that `chat` starts for the home. Killing only the chat
+client leaves the lead running, and then the resume opens a second turn that works at the same time (a human-made
+duplicate, seen once: `f12b-20261205T013738Z` has B twice, C twice and a late shared write). The faithful F7 kills that
+gateway (SIGKILL), which also reaps the tool processes; the resumed session calls `ready` and OMH offers the unsettled A
+and B again (attempt 2). The graph then finishes `verified`. The oracle's I3 fails because A had finished and written its
+output before the stop but was never settled, so it is done twice; nothing is lost and no worker runs twice at once.
+
+### 3. N/A cells and why
+
+- F1 variant "child agent killed": N/A, children are `delegate_task` threads inside the lead's process; the process kill
+  is F7. F1 here is the tool process killed.
+- F10 human question: N/A, a child has no channel to ask a person; a blocked child is settled blocked by the lead.
+- F12a: N/A, no reclaim path exists that the lead does not drive.
+- F12b: not reachable without bypassing guards. A restart reaps the old attempt's tool process together with its gateway
+  (so there is no late write), and Hermes' child timeout bounds inactivity, not a running tool call, so it never fires
+  mid-tool. The cell stays INCONCLUSIVE, not PASS.
+
+### 4. Attribution and harness checks
+
+`actors.jsonl` tells who started each worker: `lead-script` (delegate_task, settle, repair, extend, ready),
+`reviewer-script` (verify children), `harness` (start/kill/resume chat). No worker start was caused by the harness except
+the single chat turn. Before believing a FAIL, these harness causes were found and fixed: shared child ids (hook refusal),
+duplicate call ids renamed by Hermes (lead settled a nonexistent node), batches split into single tool calls (F11), the
+saved prompt file lacking the system message (F9 I5), Hermes' dangerous-command filter on `sh -c` (F13c ENFORCED was
+Hermes, not OMH), plugin load time-out under load, and the chat client being killed instead of the coordinator (F7).
+
+### 5. What this changes in the design
+
+- A scripted lead needs unique tool-call ids; the adapter now guarantees it, and the doc must say so.
+- "Coordinator" for Hermes is the gateway process, not the chat command; F7 kills it and resumes by session name.
+- OMH has no invalidation downstream of a repaired node: after B is repaired, C that already ran on the old B stays
+  accepted. F3/F4 outcomes depend on whether the lead adds a verify node; keep the V variants beside the plain ones.
+- F9 needs a variant per lead behaviour (reason given or not); OMH does not bring the rejection comment by itself.

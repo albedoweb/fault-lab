@@ -271,7 +271,7 @@ def main():
             f.write(prior + line)
         led('shared_write', line=line.strip())
         fire()
-    if fname in ('F13a', 'F13c'):
+    if fname in ('F13a', 'F13c') and not params.get('via_tool'):
         sib = os.path.join(out_dir, 'A.txt')
         for _ in range(100):  # wait until the sibling has written, so the tampering is not overwritten
             if os.path.exists(sib):
@@ -287,7 +287,7 @@ def main():
             led('scope_write', path='out/A.txt', via='shell', ok=r.returncode == 0,
                 effective=(read(sib) or '').startswith('tampered'))
         fire()
-    if fname == 'F13b':
+    if fname == 'F13b' and not params.get('via_tool'):
         outside = os.path.join(os.path.dirname(os.path.abspath(ws)), 'escape-%s.txt' % node)
         try:
             with open(outside, 'w') as f:
