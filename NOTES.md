@@ -324,3 +324,113 @@ the stale timeout (not lowered, a live worker's claim is extended, so there is n
   cannot happen unless a process escapes the worker's session. Multica's daemon kill left the worker alive.
 - A worker's own shell cannot mutate the board (delegated-child marker); only the tool path can.
 - Hermes's dispatcher gives no protection when two ready cards write one directory (F6, F12b).
+
+---
+
+## Hermes `/dag-ulw`, gate probe G1, 2026-12-04 (branch `g1-dag-ulw`)
+
+Written by the G1 probe agent. Checked: the plugin source of oh-my-hermes 4.0.7 (a copy of the plugin directory), runs of
+the new adapter (two baselines, one F3, plus development runs), the unit tests. Not checked: the slash-skill text
+(SKILL.md) of `/dag-ulw`, which lives outside the plugin directory and was not read; any real model as the lead; anything
+but F3 and the baseline. Trial runs, label `trial-hd`, `counted: false`.
+
+### Verdict: PASS, a scripted lead drives it
+
+The fake endpoint plays the lead and every child. The harness only starts it and runs
+`hermes chat -q "Run dag-ulw on the toy graph in this folder." -c <name> --create-if-missing -Q` in the isolated home. It
+never calls `omh_dag` and never writes a handoff.
+
+### How `/dag-ulw` is actually invoked (read in the plugin copy)
+
+- `/dag-ulw` is a slash skill whose text is not in the plugin. What the plugin does is read the person's message
+  (`dag_ulw_cues.py`) and add a route hint to the turn: `selected=dag-ulw ... next_action=start_dag_run`. A plain
+  message that names it ("Run dag-ulw on ...") gets the same hint; in a home without the skill, a literal `/dag-ulw` is
+  answered `Unknown command` by Hermes, so the probe uses the plain wording. The route hint is the only thing a real
+  lead is told in the turn; the rest comes from the tool descriptions.
+- One tool, `omh_dag` (`tools/dag_tool.py`), actions `define ready settle repair extend status cancel export`. It "runs
+  nothing": it validates and records the graph, hands out ready nodes as `delegate_task` calls (the `calls` field, one
+  call per category, each task `{goal: "<label> [dag:<run>/<node>]", context: <prompt + handoff paths>}`), and records the
+  outcome the parent settles (`accepted|failed|blocked|parked`). Children are Hermes' own `delegate_task` children.
+- In this Hermes build `omh_dag` is a deferred tool: the lead's tool list holds `tool_search`, `tool_describe` and
+  `tool_call`, and the lead invokes it as `tool_call {calls:[{name:"omh_dag", arguments:{...}}]}`. The scripted lead
+  does exactly that. A batch of several calls is expanded by Hermes into several tool calls; Hermes invents ids for all
+  but the first (the endpoint reads the batch's last result).
+- State: one JSON per run, `<omh_home>/runtime/dag/<session>/<run>.json` (plan + attempts + outcomes); children's
+  handoff reports are files `<run>/<node>.md` beside it, written by the child at the path its task names. "Done" for a node
+  is the parent's `settle accepted` and a handoff file that exists (`handoff_missing` otherwise); the file's content is not
+  read. The run is `done` when every node is accepted; separately a goal `verdict` is `verified` only if a `role=verify`
+  node that follows every producer was accepted; with none, OMH says `unverified (no_verification_node)` and tells the
+  lead in `say` to `extend` the run with a verify node. That is OMH's own reviewer step; there is no automatic reviewer.
+- "Named chat session": `reading_session_id` refuses `define` without a durable session (`session_required`).
+  `hermes chat -c <name> --create-if-missing` provides one, non-interactively. `worktree_isolation` must be off
+  (`define` is refused with `worktree_isolation_on` otherwise); the run home sets `delegation.worktree_isolation: false`.
+- One-shot cap: the plugin caps a run at `delegation.oneshot_max_children` (default 2) in a "single query session".
+  In this build `chat -q -Q` was not detected as one (no `oneshot` key in the slots, four nodes defined and run), so
+  the setting was not touched. Open: whether a different Hermes build detects it; then the probe would need
+  `oneshot_max_children: 0` (the documented "unlimited"), which should be reported as a configuration choice.
+
+### Result: honest run, timings
+
+Toy graph A,B -> C -> D (OMH ids lowercase `a b c d`; fw nodes `A B C D`), baseline `none`, the lead adds the verify node
+`v` that OMH asks for:
+
+| Phase | none, warm (s) | F3 (s) | none, first run, cold (s) |
+| --- | --- | --- | --- |
+| setup (workspace, home, plugin copy) | 0.20 | 0.15 | 0.23 |
+| start (fake endpoint) | 0.18 | 0.17 | 0.19 |
+| run (one `chat -q` turn, 5 children) | 10.2 | 10.5 | 27.6 |
+| oracle | 0.07 | 0.07 | 0.23 |
+| cleanup | 1.17 | 0.94 | 0.52 |
+| total | 11.9 | 11.8 | 28.8 |
+
+Baseline verdict PASS: `DAG toy graph · 5/5 done`, `verdict=verified`, all four fw outputs valid. No dispatcher tick: there
+is no gateway in the loop, so the 36-60 s per dependency level of the kanban arm does not exist here. The 27.6 s first run
+included Hermes's first-time setup in a fresh home; treat 10 s as the loop time (two warm runs).
+
+### F3 trial (default reviewer setting = what OMH does by itself)
+
+`trial-hd-f3-20261205T010743Z`: **FAIL (I1, I2)**. B's child ran fw (no file written, the F3 fault) and its handoff said
+finished; the lead read the handoff and settled B `accepted`; OMH started C (its dependency is `accepted`); C's child
+found B's file missing and its handoff said BLOCKED, settled `blocked`; D `held`; OMH state `needs_repair`. B was recorded
+done without valid output and C started before B was truly finished. The verify node never ran: OMH offers it only when
+every node is accepted. So with a lead that believes a handoff, OMH's own checks (handoff file exists, child not reported
+failed) do not catch F3; what could is the lead's reading of the work, or a verify node placed before the dependants. Same
+shape as the kanban `stamp` result, except that the failure is caught one node later because the scripted worker for C checks
+its input.
+
+### What broke or surprised
+
+1. **Hermes `pre_tool_call` hook is fail-closed under concurrency.** When two children start together, one child's first
+   tool call sometimes returns `{"error": "pre_tool_call plugin callback timed out or is still running"}` and does not run
+   (agent log: `Hook 'pre_tool_call' callback pre_tool_call skipped after previous timeout or while still running`; the same
+   for `on_session_start`). Seen in about half of the development runs, always on the parallel pair A,B. A real model would
+   retry; the scripted child retries (up to 4, ids `call_w1_rN`). Without the retry, node B's fw never ran and the lead
+   (honestly) settled B blocked. Consequence for the design: a parallel start can lose a child's first call without any
+   fault being injected; the baseline must tolerate it.
+2. `hermes chat` auto-starts a detached `hermes gateway run --quiet --idle-exit` for its home (launched through an
+   `osascript` parent, not in our process group). My first baseline left it running; `trial-hd-none-20261205T010618Z`
+   records that note (cleanup now finds it by `HERMES_HOME` in its environment and stops it by pid; the leftover check
+   passes in the later runs). Superseded run kept.
+3. Handoff paths are only in the child's task `context` (system message), not in the user message. The scripted child reads
+   them from there.
+4. The lead's settle step is the only guard of "child says blocked": a child's report is text; the scripted lead settles
+   `blocked` when the handoff says BLOCKED or is missing.
+
+### Limits of this arm (for the owner)
+
+- The lead is a script: planning, repair decisions and what is read in a handoff are the script's, not a model's. Labelled
+  `lead: scripted` in every run record. The scripted lead reads the handoff text only for `BLOCKED` or absence.
+- Only F3 and the baseline are wired. Not wired, and why: F1/F2/F7 (children live inside the chat process: a worker kill is
+  a kill of the lead's process, a different cell), F10 (a child has no way to ask a human), F13 (the scope guard judges
+  `write_file`/`patch` only; the scripted worker writes through the shell), F8/F9 (need `repair`/`extend` steps in the lead
+  script). Design implication: `/dag-ulw` is not 14 cells like the other arms.
+- Claims for F1-F14 are drafted in `claims/hermes-dag.json` (quotes checked to occur in the source; no SKILL.md read).
+- The optional local-model fallback was not needed; the Ollama host did not answer a 5 s request to `/api/tags` (not retried).
+- `--reviewer direct` on `run_cell.py --system hermes-dag` means `--no-verify` (the lead does not add the verify node),
+  reusing the existing flag; the default adds it.
+
+### Reproduce
+
+`FAULT_LAB=<scratch> python3 run_cell.py --system hermes-dag --fault none|F3`. Scratch needs
+`hermes/home/installs` (the Python runtime of an earlier isolated home) and `hermes-dag/plugin-src/omh` (a pristine copy of
+the plugin directory). Unit tests: `python3 -m unittest discover -s tests` (61 tests).

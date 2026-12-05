@@ -28,10 +28,20 @@ ORDER_HK = ['F3', 'F5a', 'F5b', 'F1', 'F4a', 'F4b', 'F8', 'F9', 'F10', 'F11', 'F
             'F12a', 'F12b', 'F2', 'F7']
 
 
+# Hermes `/dag-ulw` cells. Gate probe G1 wires only F3 (a node reports done and writes no file); the rest are not
+# implemented for this system yet.
+ORDER_HD = ['F3']
+
+
 def build(fault, system='multica'):
     """Return {spec, cfg, daemon_flags, drive:{...}} for a cell name. `system` selects the Hermes variants."""
     if system == 'hermes-kanban':
         return build_hk(fault)
+    if system == 'hermes-dag':
+        if fault not in ['none'] + ORDER_HD:
+            raise ValueError('fault %s is not a hermes-dag cell (only %s)' % (fault, ORDER_HD))
+        spec = None if fault == 'none' else {'fault': fault, 'node': 'B', 'attempt': 1, 'params': {}}
+        return {'spec': spec, 'cfg': {}, 'daemon_flags': [], 'drive': {}}
     if fault == 'none':
         return {'spec': None, 'cfg': {}, 'daemon_flags': [], 'drive': {}}
     fam = family(fault)
