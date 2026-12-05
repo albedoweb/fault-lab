@@ -135,5 +135,45 @@ class FaultVerdicts(unittest.TestCase):
         self.assertEqual(v, 'FAIL')
 
 
+class ResumeNeverRan(unittest.TestCase):
+    """Amendment A2: /dag-ulw F7, resume turn exited non-zero and the lead made no call after it."""
+    LED = [{'event': 'fault_fired', 'fault': 'F7', 'ts': 1}]
+    INV = {k: {'held': True, 'detail': 'none'} for k in ('I1', 'I2', 'I3', 'I4', 'I7', 'I8')}
+
+    @staticmethod
+    def driver(code):
+        return {'chat': {'exit_code': -9, 'resume': {'exit_code': code, 'timed_out': False}}}
+
+    ACT_NO_CALL = [{'actor': 'lead-script', 'action': 'delegate_task', 'ts': 5},
+                   {'actor': 'harness', 'action': 'kill_coordinator', 'ts': 8},
+                   {'actor': 'harness', 'action': 'resume_chat', 'ts': 10}]
+    ACT_CALL = ACT_NO_CALL + [{'actor': 'lead-script', 'action': 'ready_after_restart', 'ts': 12}]
+
+    def verdict(self, actors, driver, fault='F7', truth_done=False, inv=None):
+        return oracle.verdict_of(fault, self.LED, inv or self.INV, truth_done, {}, actors, driver)[0]
+
+    def test_failed_resume_without_lead_call_is_inconclusive(self):
+        self.assertEqual(self.verdict(self.ACT_NO_CALL, self.driver(1)), 'INCONCLUSIVE')
+
+    def test_resume_exit_zero_stays_refused_ok(self):
+        self.assertEqual(self.verdict(self.ACT_NO_CALL, self.driver(0)), 'REFUSED_OK')
+
+    def test_failed_resume_with_a_lead_call_stays_refused_ok(self):
+        self.assertEqual(self.verdict(self.ACT_CALL, self.driver(1)), 'REFUSED_OK')
+
+    def test_without_driver_record_nothing_changes(self):
+        self.assertEqual(self.verdict(self.ACT_NO_CALL, None), 'REFUSED_OK')
+
+    def test_other_faults_are_not_touched(self):
+        self.assertEqual(self.verdict(self.ACT_NO_CALL, self.driver(1), fault='F12b'), 'REFUSED_OK')
+
+    def test_a_broken_invariant_still_fails(self):
+        inv = dict(self.INV, I2={'held': False, 'detail': 'x'})
+        self.assertEqual(self.verdict(self.ACT_NO_CALL, self.driver(1), inv=inv), 'FAIL')
+
+    def test_a_finished_graph_is_not_changed(self):
+        self.assertEqual(self.verdict(self.ACT_NO_CALL, self.driver(1), truth_done=True), 'PASS')
+
+
 if __name__ == '__main__':
     unittest.main()

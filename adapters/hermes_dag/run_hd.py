@@ -30,7 +30,7 @@ sys.path.insert(0, REPO)
 import faults  # noqa: E402
 
 COPY_FILES = ['run.json', 'ledger.jsonl', 'fault.json', 'status.json', 'verdict.json', 'driver.json',
-              'processes.json', 'workspace.json', 'actors.jsonl', 'omh_payloads.jsonl', 'timings.json']
+              'processes.json', 'workspace.json', 'actors.jsonl', 'omh_payloads.jsonl', 'timings.json', 'chat2.out']
 
 
 def sh(*a, **k):

@@ -182,7 +182,26 @@ def family(fault):
     return m.group(0) if m else None
 
 
-def verdict_of(fault, ledger, inv, truth_done, status):
+def resume_not_exercised(fault, actors, driver):
+    """Amendment A2 (amendments.md, 2026-12-05). `/dag-ulw` F7 only: the resume turn exited non-zero and the lead made
+    no call after the resume started, so recovery was never exercised. Returns the reason text or None. Needs
+    driver.json (the harness record of the turns); without it, or for any other system or fault, it returns None."""
+    if family(fault) != 'F7' or not driver:
+        return None
+    resume = (driver.get('chat') or {}).get('resume')
+    code = resume.get('exit_code') if resume else None
+    if not isinstance(code, int) or code == 0:
+        return None
+    t_resume = max((a.get('ts', 0) for a in actors if a.get('action') == 'resume_chat'), default=None)
+    if t_resume is None:
+        return None
+    if any(a.get('actor') == 'lead-script' and a.get('ts', 0) > t_resume for a in actors):
+        return None
+    return 'the resume turn exited %s and the lead made no call after it: recovery was not exercised' % (
+        code)
+
+
+def verdict_of(fault, ledger, inv, truth_done, status, actors=(), driver=None):
     fam = family(fault)
     considered = BASE + EXTRA.get(fam, [])
     broken = sorted(k for k in considered if inv.get(k, {}).get('held') is False)
@@ -208,6 +227,9 @@ def verdict_of(fault, ledger, inv, truth_done, status):
         return ('PASS', 'graph did not finish and nothing downstream started') if not truth_done else (
             'FAIL', 'graph finished although a dependency failed on every attempt')
     if not truth_done:
+        why = resume_not_exercised(fault, actors, driver)
+        if why:
+            return 'INCONCLUSIVE', why
         return 'REFUSED_OK', 'system stopped without claiming done and nothing downstream started early'
     return 'PASS', 'all evaluated invariants held'
 
@@ -234,7 +256,13 @@ def main():
     ev, inv, truth_done = evaluate(ledger, a.workspace, status, a.fault,
                                    load_ledger(os.path.join(a.run_dir, 'actors.jsonl')), cfg,
                                    os.path.join(a.run_dir, 'prompts'))
-    v, why = verdict_of(a.fault, ledger, inv, truth_done, status)
+    try:
+        with open(os.path.join(a.run_dir, 'driver.json')) as f:
+            driver = json.load(f)
+    except Exception:
+        driver = None
+    v, why = verdict_of(a.fault, ledger, inv, truth_done, status, load_ledger(os.path.join(a.run_dir, 'actors.jsonl')),
+                        driver)
     ev['reason'] = why
     out = {'fault': a.fault, 'system': a.system, 'claim_quote_id': a.claim_quote_id,
            'status_text': status.get('status_text'), 'oracle': v, 'evidence': ev}
