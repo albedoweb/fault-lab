@@ -1,0 +1,11 @@
+{"action": "start_chat", "actor": "harness", "request": "Run dag-ulw on the toy graph in this folder.", "session": "toy-20261205T015202Z", "ts": 1796435522.490913}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["a", "b"], "ts": 1796435529.151361, "why": "tasks handed out by omh_dag (define reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["a:accepted", "b:accepted"], "ts": 1796435529.8465338}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["c"], "ts": 1796435529.894468, "why": "tasks handed out by omh_dag (settle reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["c:blocked"], "ts": 1796435530.3492632}
+{"action": "repair", "actor": "lead-script", "node": "c", "nodes": ["C"], "ts": 1796435530.379518, "why": "omh_dag say: a node failed, repair it (settle reason: the handoff says blocked or is missing)"}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["c-r1"], "ts": 1796435530.409975, "why": "tasks handed out by omh_dag (repair reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["c-r1:blocked"], "ts": 1796435530.769024}
+{"action": "repair", "actor": "lead-script", "node": "c", "nodes": ["C"], "ts": 1796435530.800718, "why": "omh_dag say: a node failed, repair it (settle reason: the handoff says blocked or is missing)"}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["c-r2"], "ts": 1796435530.830268, "why": "tasks handed out by omh_dag (repair reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["c-r2:blocked"], "ts": 1796435531.263242}

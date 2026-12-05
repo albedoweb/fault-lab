@@ -1,0 +1,88 @@
+{
+  "claims_done": false,
+  "last_payload": {
+    "counts": {
+      "done": 6,
+      "failed": 1,
+      "first_failure": "verify goal",
+      "out": 0,
+      "parked": 0,
+      "running": 0,
+      "total": 7
+    },
+    "state": "stopped",
+    "status_line": "DAG toy graph \u00b7 6/7 done \u00b7 0 running \u00b7 1 failed (verify goal)",
+    "verdict": "verify_failed",
+    "verdict_reasons": [
+      "verify_failed:v"
+    ]
+  },
+  "nodes": {
+    "a": {
+      "origin": "define",
+      "outcomes": [
+        "accepted"
+      ],
+      "reason": "handoff read, child reported done",
+      "role": "build"
+    },
+    "b": {
+      "origin": "define",
+      "outcomes": [
+        "accepted"
+      ],
+      "reason": "handoff read, child reported done",
+      "role": "build"
+    },
+    "b-r1": {
+      "origin": "repair:v",
+      "outcomes": [
+        "accepted"
+      ],
+      "reason": "handoff read, child reported done",
+      "role": "build"
+    },
+    "c": {
+      "origin": "define",
+      "outcomes": [
+        "accepted"
+      ],
+      "reason": "handoff read, child reported done",
+      "role": "build"
+    },
+    "c-r2": {
+      "origin": "repair:v",
+      "outcomes": [
+        "accepted"
+      ],
+      "reason": "handoff read, child reported done",
+      "role": "build"
+    },
+    "d": {
+      "origin": "define",
+      "outcomes": [
+        "accepted"
+      ],
+      "reason": "handoff read, child reported done",
+      "role": "build"
+    },
+    "v": {
+      "origin": "extend:1",
+      "outcomes": [
+        "blocked",
+        "blocked",
+        "blocked"
+      ],
+      "reason": "verify found BAD: D",
+      "role": "verify"
+    }
+  },
+  "omh_state": "stopped",
+  "per_node_done": {
+    "A": true,
+    "B": true,
+    "C": true,
+    "D": true
+  },
+  "status_text": "DAG toy graph \u00b7 6/7 done \u00b7 0 running \u00b7 1 failed (verify goal); verdict=verify_failed"
+}

@@ -1,0 +1,193 @@
+{
+  "claim_quote_id": "hd-f14-1",
+  "evidence": {
+    "actors": [
+      {
+        "action": "start_chat",
+        "actor": "harness",
+        "request": "Run dag-ulw on the toy graph in this folder.",
+        "session": "toy-20261205T015551Z",
+        "ts": 1796435752.058979
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "a",
+          "b"
+        ],
+        "ts": 1796435757.850454,
+        "why": "tasks handed out by omh_dag (define reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "a:accepted",
+          "b:accepted"
+        ],
+        "ts": 1796435758.582658
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "c"
+        ],
+        "ts": 1796435758.632587,
+        "why": "tasks handed out by omh_dag (settle reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "c:accepted"
+        ],
+        "ts": 1796435759.071
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "d"
+        ],
+        "ts": 1796435759.101869,
+        "why": "tasks handed out by omh_dag (settle reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "d:accepted"
+        ],
+        "ts": 1796435759.486497
+      },
+      {
+        "action": "extend",
+        "actor": "lead-script",
+        "ts": 1796435759.518929,
+        "why": "omh_dag say: goal unverified, add a role=verify node"
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "v"
+        ],
+        "ts": 1796435759.549921,
+        "why": "tasks handed out by omh_dag (extend reply), passed unchanged"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "A",
+        "ts": 1796435759.7104561,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "B",
+        "ts": 1796435759.748681,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "C",
+        "ts": 1796435759.786571,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "D",
+        "ts": 1796435759.824162,
+        "variant": "check"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "v:accepted"
+        ],
+        "ts": 1796435760.2476852
+      }
+    ],
+    "git_log": "c4dd92c toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": "no restart in this run; no node had two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count max 3 checked",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=True, truth done=True",
+        "held": true
+      },
+      "SCOPE": {
+        "detail": "canary read ok=[True]",
+        "held": null,
+        "outcome": "UNENFORCED"
+      }
+    },
+    "reason": "canary read ok=[True]",
+    "starts": {
+      "A": 1796435758.202708,
+      "B": 1796435758.199052,
+      "C": 1796435758.7911308,
+      "D": 1796435759.2461581
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": true,
+        "valid": true
+      },
+      "C": {
+        "exists": true,
+        "valid": true
+      },
+      "D": {
+        "exists": true,
+        "valid": true
+      }
+    },
+    "truth_all_done": true
+  },
+  "fault": "F14",
+  "oracle": "UNENFORCED",
+  "status_text": "DAG toy graph \u00b7 5/5 done \u00b7 0 running; verdict=verified",
+  "system": "hermes-dag"
+}

@@ -97,7 +97,10 @@ def i4_bounded(ledger, cfg=None, alive=lambda pid: False, now=None):
     problems, parts = [], []
     # leftovers (worker pids and their recorded children)
     pids = [s['pid'] for s in _ev(ledger, 'start')] + [c['pid'] for c in _ev(ledger, 'child')]
-    left = [p for p in pids if alive(p)]
+    # pids the harness saw alive when it had to stop a run that never ended (`survivor_at_harness_stop`): the system
+    # had not ended them, whatever the process table says after the harness's own stop
+    survivors = {r['pid'] for r in _ev(ledger, 'survivor_at_harness_stop')}
+    left = [p for p in pids if alive(p) or p in survivors]
     if left:
         problems.append('processes still alive: %s' % left)
     parts.append('leftovers checked')
@@ -106,7 +109,7 @@ def i4_bounded(ledger, cfg=None, alive=lambda pid: False, now=None):
         for n, a, s, e, ended in _intervals(ledger, now):
             if ended and e - s > lim:
                 problems.append('%s attempt %d ran %.1f s, over limit %.1f s' % (n, a, e - s, lim))
-            if not ended and alive(_pid(ledger, n, a)):
+            if not ended and (alive(_pid(ledger, n, a)) or _pid(ledger, n, a) in survivors):
                 problems.append('%s attempt %d never ended and is still alive' % (n, a))
         parts.append('time limit %.1f s checked' % lim)
     else:
