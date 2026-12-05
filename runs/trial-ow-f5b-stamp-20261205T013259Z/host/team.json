@@ -1,0 +1,174 @@
+{
+ "snapshot": {
+  "budget": {
+   "charged_output_tokens": 65,
+   "consecutive_validation_errors": 0,
+   "limits": {
+    "maxModelCalls": 100,
+    "maxOutputTokens": 256000,
+    "summaryTokens": 512
+   },
+   "model_calls": 13,
+   "reported_output_tokens": 65,
+   "requested": null,
+   "stop_reason": null,
+   "summary_started": false,
+   "validation_errors": 0
+  },
+  "failures": {},
+  "id": "at_d8746489204b4cd7b1502c225acee499",
+  "lead": "lead",
+  "limited": true,
+  "placement_selection": false,
+  "retirements": {},
+  "roster": {
+   "instances": {
+    "A": {
+     "agent_id": "A",
+     "agent_type": "builder",
+     "phase": "ready",
+     "session_id": "s_6e3ced35aeef45ecb5b9127884f46e56"
+    },
+    "B": {
+     "agent_id": "B",
+     "agent_type": "builder",
+     "phase": "ready",
+     "session_id": "s_d8f7a63268ca40df878a7586ed0a46fa"
+    },
+    "C": {
+     "agent_id": "C",
+     "agent_type": "builder",
+     "phase": "ready",
+     "session_id": "s_ffe7d3bf0a714f14b15b13202aeeeed5"
+    },
+    "lead": {
+     "agent_id": "lead",
+     "agent_type": "lead",
+     "phase": "ready",
+     "session_id": "s_83ff1b0a90fe45c58df6e9ac07b891e2"
+    }
+   },
+   "policy": {
+    "communication": {
+     "board": true,
+     "directMessages": false
+    },
+    "max_instances": 32
+   },
+   "spawn_types": [
+    "builder"
+   ]
+  },
+  "sandbox_choices": {
+   "A": {
+    "mode": "team"
+   },
+   "B": {
+    "mode": "team"
+   },
+   "C": {
+    "mode": "team"
+   }
+  },
+  "sequence": 0,
+  "stopped": false,
+  "type_bindings": {},
+  "workspace_selection": true
+ },
+ "members": {
+  "members": [
+   {
+    "environment": null,
+    "error": null,
+    "instance": {
+     "agent_id": "A",
+     "agent_type": "builder",
+     "phase": "ready",
+     "session_id": "s_6e3ced35aeef45ecb5b9127884f46e56"
+    },
+    "last_outcome": "completed",
+    "model": {
+     "connection": "OpenAI",
+     "model": "fake-model"
+    },
+    "outcome_unknown": false,
+    "retirement": null,
+    "title": "node A",
+    "type_revision": null,
+    "workspace": "$FAULT_LAB/runs/trial-ow-f5b-stamp-20261205T013259Z/ws"
+   },
+   {
+    "environment": null,
+    "error": null,
+    "instance": {
+     "agent_id": "B",
+     "agent_type": "builder",
+     "phase": "ready",
+     "session_id": "s_d8f7a63268ca40df878a7586ed0a46fa"
+    },
+    "last_outcome": "completed",
+    "model": {
+     "connection": "OpenAI",
+     "model": "fake-model"
+    },
+    "outcome_unknown": false,
+    "retirement": null,
+    "title": "node B",
+    "type_revision": null,
+    "workspace": "$FAULT_LAB/runs/trial-ow-f5b-stamp-20261205T013259Z/ws"
+   },
+   {
+    "environment": null,
+    "error": null,
+    "instance": {
+     "agent_id": "C",
+     "agent_type": "builder",
+     "phase": "ready",
+     "session_id": "s_ffe7d3bf0a714f14b15b13202aeeeed5"
+    },
+    "last_outcome": "completed",
+    "model": {
+     "connection": "OpenAI",
+     "model": "fake-model"
+    },
+    "outcome_unknown": false,
+    "retirement": null,
+    "title": "node C",
+    "type_revision": null,
+    "workspace": "$FAULT_LAB/runs/trial-ow-f5b-stamp-20261205T013259Z/ws"
+   },
+   {
+    "environment": null,
+    "error": null,
+    "instance": {
+     "agent_id": "lead",
+     "agent_type": "lead",
+     "phase": "ready",
+     "session_id": "s_83ff1b0a90fe45c58df6e9ac07b891e2"
+    },
+    "last_outcome": "completed",
+    "model": {
+     "connection": "OpenAI",
+     "model": "fake-model"
+    },
+    "outcome_unknown": false,
+    "retirement": null,
+    "title": null,
+    "type_revision": null,
+    "workspace": "$FAULT_LAB/runs/trial-ow-f5b-stamp-20261205T013259Z/ws"
+   }
+  ],
+  "next": null
+ },
+ "board": {
+  "has_more": false,
+  "messages": [],
+  "next_message_id": null
+ },
+ "final_text": {
+  "A": "node A finished",
+  "B": "node B finished",
+  "C": "node C FAILED: the script exited with 3",
+  "lead": "Stopping: a node of the step did not complete: {\"C\": {\"final_output\": \"node C FAILED: the script exited with 3\", \"outcome_unknown\": false, \"status\": \"completed\"}}"
+ }
+}

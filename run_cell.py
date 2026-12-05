@@ -138,8 +138,15 @@ def main():
     ap.add_argument('--fault', required=True, choices=['none'] + sorted(set(faults.ORDER + faults.ORDER_HK)))
     ap.add_argument('--label', default=None, help='run id prefix (default trial2 for multica, trial-hk for hermes-kanban)')
     ap.add_argument('--reviewer', default=None, choices=['stamp', 'check', 'direct'],
-                    help='reviewer variant: stamp or check (both systems; default stamp for multica, check for '
+                    help='reviewer variant: stamp or check (all systems; for openworker it is the scripted lead: stamp = '
+                         'trusts the reports (default), check = reads the child\'s file; default stamp for multica, check for '
                          'hermes-kanban), direct (hermes-kanban only: the worker completes its own card, no review)')
+    ap.add_argument('--ow-workspace', default='omitted', choices=['omitted', 'team', 'worktree'],
+                    help='openworker F6: the `workspace` option of team_spawn for A and B')
+    ap.add_argument('--ow-approvals', default='always', choices=['always', 'only'],
+                    help='openworker F10: approval mode of the builder type')
+    ap.add_argument('--ow-scope-tool', default='callback', choices=['callback', 'first_party'],
+                    help='openworker F13a/F13b/F14: violating call made by fw as a callback, or by the child through the first-party file tools')
     ap.add_argument('--tick', type=int, default=1, help='hermes-kanban: kanban.dispatch_interval_seconds (default 60)')
     ap.add_argument('--timeout', type=int, default=300, help='hermes-kanban: driver timeout')
     a = ap.parse_args()
@@ -158,7 +165,8 @@ def main():
             raise SystemExit('fault %s is not an implemented openworker cell (only %s)' % (a.fault, faults.ORDER_OW))
         sys.path.insert(0, os.path.join(REPO, 'adapters', 'openworker'))
         import run_ow
-        return run_ow.main(['--fault', a.fault, '--label', a.label or 'trial-ow', '--timeout', str(min(a.timeout, 120))])
+        return run_ow.main(['--fault', a.fault, '--label', a.label or 'trial-ow', '--timeout', str(min(a.timeout, 120)),
+                            '--lead', a.reviewer or 'stamp', '--workspace-option', a.ow_workspace, '--approvals', a.ow_approvals, '--scope-tool', a.ow_scope_tool])
     if a.system == 'hermes-kanban':
         if a.fault != 'none' and a.fault not in faults.ORDER_HK:
             raise SystemExit('fault %s is not a hermes-kanban cell' % a.fault)

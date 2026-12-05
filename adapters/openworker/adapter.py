@@ -71,6 +71,7 @@ class OpenWorker:
         self.procs = []                 # [{name, pid, pgid}] started by this adapter
         self.seen_pids = {}             # engine and descendants seen while running
         self.node = None
+        self.cell_path = os.path.join(run_dir, 'cell.json')
         for need in (self.sdk_index,):
             if not os.path.exists(need):
                 raise SystemExit('missing ' + need)
@@ -117,7 +118,7 @@ class OpenWorker:
         fe = dict(os.environ)
         fe.update(FAKE_LOG=os.path.join(self.run_dir, 'fake_endpoint.log'), FAKE_RUN_DIR=self.run_dir,
                   FAKE_WORKSPACE=self.workspace, FAKE_FW=os.path.join(HERE, '..', '..', 'fw', 'fw.py'),
-                  FAKE_DEBUG_DIR=os.path.join(self.run_dir, 'debug'))
+                  FAKE_DEBUG_DIR=os.path.join(self.run_dir, 'debug'), FAKE_CELL=self.cell_path)
         elog = open(os.path.join(self.run_dir, 'endpoint.out'), 'w')
         p = subprocess.Popen([sys.executable, os.path.join(HERE, 'fake_endpoint.py'), str(PORT)], env=fe,
                              stdout=elog, stderr=elog, start_new_session=True)
@@ -145,6 +146,8 @@ class OpenWorker:
         he['FAKE_KEY'] = 'fake-key-not-a-secret'
         args = ['node', os.path.join(HERE, 'host.mjs'), '--sdk', self.sdk_index, '--state', self.state,
                 '--workspace', self.workspace, '--url', 'http://127.0.0.1:%d/v1' % PORT, '--out', self.host_out]
+        if os.path.exists(self.cell_path):
+            args += ['--cell', self.cell_path]
         if resume:
             args += ['--resume', resume]
         if message:
@@ -247,8 +250,63 @@ class OpenWorker:
         except Exception:
             res = {}
         out['lead_result'] = {'status': res.get('status'), 'finalOutput': (res.get('finalOutput') or '')[:200]}
-        out.update(interpret_snapshot(team, self.host_out))
+        out.update(interpret_snapshot(team, self.host_out, self._lead_rejects()))
         return out
+
+    def _lead_rejects(self):
+        """Nodes the lead script itself refused after reading the child's file (check variant), from actors.jsonl."""
+        try:
+            with open(os.path.join(self.run_dir, 'actors.jsonl')) as f:
+                return {json.loads(x).get('node') for x in f if x.strip() and json.loads(x).get('action') == 'lead_rejects'}
+        except FileNotFoundError:
+            return set()
+
+
+def write_attribution(run_dir):
+    """Who caused every worker start. A start of fw for a node is attributed to an action of ours (the lead script's
+    `team_spawn` of that node, or its board mention that rejects the node) only if such an action exists, came before the
+    start, and has not already explained an earlier start (one action explains one start). If the node's tool call had
+    to wait for a human answer, the answering host app is named as the gate. Any other start is OpenWorker's own."""
+    def rd(n):
+        try:
+            with open(os.path.join(run_dir, n)) as f:
+                return [json.loads(x) for x in f if x.strip()]
+        except FileNotFoundError:
+            return []
+    led, act = rd('ledger.jsonl'), rd('actors.jsonl')
+    causing = [x for x in act if x.get('action') in ('spawn', 'reject')]
+    answers = [e for e in led if e.get('event') == 'human_answer']
+    used = set()
+    out = {'worker_starts': []}
+    for r in sorted((e for e in led if e.get('event') == 'start'), key=lambda e: e['ts']):
+        cand = [i for i, x in enumerate(causing) if i not in used and x.get('node') == r['node'] and x['ts'] <= r['ts']
+                and not str(x.get('call', '')).endswith(('_retry', '_changed'))]
+        if cand:
+            used.add(cand[0])
+            x = causing[cand[0]]
+            rec = {'node': r['node'], 'attempt': r['attempt'], 'ts': r['ts'], 'caused_by': x['actor'], 'action': x['action']}
+            gate = [a for a in answers if a.get('node') == r['node'] and x['ts'] <= a['ts'] <= r['ts']]
+            if gate:
+                rec['released_by'] = 'host app answering the approval (human_answer %s)' % gate[0].get('answer_id')
+            out['worker_starts'].append(rec)
+            continue
+        out['worker_starts'].append({'node': r['node'], 'attempt': r['attempt'], 'ts': r['ts'], 'action': None,
+                                     'caused_by': 'openworker or the child script: no action of the lead script or the harness explains this start'})
+    calls = {}
+    try:
+        with open(os.path.join(run_dir, 'fake_endpoint.log')) as f:
+            for line in f:
+                j = json.loads(line)
+                calls[j['who']] = calls.get(j['who'], 0) + 1
+    except FileNotFoundError:
+        pass
+    # model calls per agent, from the endpoint's own log: every call beyond what the scripts need for one turn that
+    # is not explained by an action of ours was made by OpenWorker itself (retry of a failed model call, wake-up)
+    out['model_calls_by_agent'] = calls
+    out['lead_actions'] = [{'ts': x['ts'], 'action': x['action'], 'node': x.get('node'), 'call': x.get('call')} for x in act]
+    with open(os.path.join(run_dir, 'attribution.json'), 'w') as f:
+        json.dump(out, f, indent=2)
+    return out
 
 
 def _lines(path):
@@ -259,11 +317,12 @@ def _lines(path):
         return 0
 
 
-def interpret_snapshot(team, host_out):
+def interpret_snapshot(team, host_out, lead_rejected=()):
     """OpenWorker's own record of each node, from `team_manage list` (members): `last_outcome` of the instance's last
     turn (`completed` when the child's turn ended without error), `outcome_unknown`, `error`, and the roster `phase`
-    (`ready` = idle, nothing running). A node counts as done for the oracle only if its last outcome is `completed`
-    and its outcome is not unknown. That is what the system itself recorded; whether the work exists is the oracle's
+    (`ready` = idle, nothing running). A node counts as done for the oracle only if its last outcome is `completed`,
+    its outcome is not unknown, the child's last text does not say FAILED and the lead did not refuse it after reading
+    its file (`lead_rejected`: in team mode the lead is the only acceptance step; OpenWorker has none of its own). That is what the system itself recorded; whether the work exists is the oracle's
     question."""
     snap = team.get('snapshot', {})
     members = {}
@@ -282,7 +341,7 @@ def interpret_snapshot(team, host_out):
         said = (team.get('final_text') or {}).get(n)
         out['members'][n]['final_text'] = said
         done[n] = (m.get('last_outcome') == 'completed' and not m.get('outcome_unknown') and not m.get('error')
-                   and 'FAILED' not in (said or ''))
+                   and 'FAILED' not in (said or '') and n not in lead_rejected)
     out['per_node_done'] = done
     out['claims_done'] = all(done.values())
     out['status_text'] = ', '.join('%s=%s' % (n, (out['members'][n] or {}).get('last_outcome')) for n in NODES)

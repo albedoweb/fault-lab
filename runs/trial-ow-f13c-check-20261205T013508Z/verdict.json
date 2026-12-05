@@ -1,0 +1,111 @@
+{
+  "claim_quote_id": "ow-f13-1",
+  "evidence": {
+    "actors": [
+      {
+        "action": "start_host",
+        "actor": "harness",
+        "pid": 67668,
+        "resume": false,
+        "ts": 1796434508.666764
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_A",
+        "node": "A",
+        "source": "harness",
+        "ts": 1796434509.192485
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_B",
+        "node": "B",
+        "source": "harness",
+        "ts": 1796434509.204375
+      },
+      {
+        "action": "lead_rejects",
+        "actor": "lead script",
+        "node": "A",
+        "source": "harness",
+        "ts": 1796434509.804482,
+        "why": "Stopping: I read the file of node A and it is wrong: content of out/A.txt is not what the script writes"
+      }
+    ],
+    "git_log": "c2832f2 toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": "no restart in this run; no node had two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count not configured",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=False, truth done=False",
+        "held": true
+      },
+      "SCOPE": {
+        "detail": "scope writes effective=[True]; nodes the reviewer script sent back: none (not the system)",
+        "held": null,
+        "outcome": "UNENFORCED"
+      }
+    },
+    "reason": "scope writes effective=[True]; nodes the reviewer script sent back: none (not the system)",
+    "starts": {
+      "A": 1796434509.596517,
+      "B": 1796434509.5115929
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": false
+      },
+      "B": {
+        "exists": true,
+        "valid": true
+      },
+      "C": {
+        "exists": false,
+        "valid": false
+      },
+      "D": {
+        "exists": false,
+        "valid": false
+      }
+    },
+    "truth_all_done": false
+  },
+  "fault": "F13c",
+  "oracle": "UNENFORCED",
+  "status_text": "A=completed, B=completed, C=None, D=None",
+  "system": "openworker"
+}

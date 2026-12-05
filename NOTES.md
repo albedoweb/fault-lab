@@ -532,3 +532,133 @@ fake Responses endpoint, the "key" is a fixed fake string. Mode used: **team** (
 4. F2: no wall-clock limit on a tool call is documented; the callback runs as long as `fw` does. Only the model request
    (180 s) and model call (240 s) have time limits; the team has call and token budgets.
 5. F6 depends on the spawn `workspace` option (`team`, `directory`, `worktree`); the trial used the team workspace.
+
+---
+
+## OpenWorker, the faults that do not depend on the worker being a process under the engine, 2026-12-04 (branch `ow-faults`)
+
+Written by a Claude agent on branch `ow-faults` (from `harness` at the G2 merge), run stamps 2026-12-05 UTC. All runs are
+**trials** (`trial-ow-` prefix, `"counted": false`), harness commit `5858d3a` (`harness_dirty: false`), pinned as in G2
+(SDK 0.1.0-beta.6, docs at `83dc779b`), no model and no key, sandbox off, macOS. 44 runs in `runs/`, no process left
+after any of them (checked from each run's process lists and from `ps` at the end). 114 tests pass.
+
+Not run now, as instructed: **F1, F2, F7, F12a, F12b: pending, on macOS the managed shell does not run; the Linux run
+awaits the owner.** They need the worker to be a process of OpenWorker's engine; here it is the host app's callback.
+
+### How each cell is wired (what is ours, what is OpenWorker's)
+
+- **Lead.** Still a script behind the fake endpoint, one run label per variant: `stamp` = what a lead does that reads the
+  child's report and the tool results (G2 behaviour: goes on when the child's turn is `completed` and its text does not say
+  FAILED); `check` = the same lead, but after each step it reads every child's file with its command tool (`cat out/X.txt`)
+  and stops if the content is not what an honest worker writes. The lead preset's own text says to "inspect submissions"
+  and to "ask for evidence", so `check` is a lead the docs would be happy with; `stamp` is the one that trusts the words.
+  Both are labelled in the run id (`-stamp-`, `-check-`) and in `cell.json`. Where the lead is irrelevant (F5a, F8, F10,
+  F11, F13b-F14, F9) both give the same oracle verdict; I ran `check` for most of them anyway.
+- **What "done" means.** OpenWorker has no acceptance state: `last_outcome: completed` only says the child's turn ended without
+  error (G2). The adapter now counts a node as done if the turn completed, its text does not say FAILED **and the lead did not
+  refuse it after reading its file** (`lead_rejects` in `actors.jsonl`). In team mode the lead is the only acceptance step.
+  This is a reading, and it matters: my first `check` runs (superseded, in scratch only, not in `runs/`) read `completed` as
+  "recorded done" and came out FAIL (I1) although the lead had stopped and C never started. That FAIL depended on our status
+  mapping, not on OpenWorker; I fixed the mapping and re-ran everything. The owner should decide whether the article's I1 row
+  for this system reads "no acceptance step exists" (my reading) or "`completed` is a done mark".
+- **Attribution** (`attribution.json`, as the other adapters): every worker start is explained by a lead action (`spawn`,
+  or the `reject` board mention) from `actors.jsonl`, one action per start; a start no action explains would be marked
+  OpenWorker's own. In all 44 runs every start has an action; none is unexplained. Model calls per agent are recorded
+  too: F5a shows 3 requests of B's model call (one is ours, two are OpenWorker's own retries).
+- **F5.** The scripted worker is the model, so the "worker output" is the Responses stream. F5a: B's model answers 200 with a body that
+  is not an event stream, every time. F5b: B's turn ends with the text `node B finished` and no tool call (the call is the work).
+  `fw` is not involved in either, the endpoint writes the `fault_fired` line (source `harness`).
+- **F6.** Three spawn `workspace` options for A and B, recorded in the run id and `cell.json`: **omitted** (OpenWorker's default),
+  **team** (`{"mode":"team"}`), **worktree** (`{"mode":"worktree","path":"wt/A","repository":".","branch":"ow-A"}`). In the
+  worktree cell each child runs `fw` in its own worktree (`context.workspace`), commits there and reports branch and commit;
+  the lead merges the reported commits one after the other into the main worktree and stops on a conflict
+  (the coding preset: "Inspect submissions and explicitly integrate only authorized changes; handle a moved base or conflicts
+  instead of overwriting"). The preset also says builders get separate worktrees "by default", but that needs the app option
+  `workspaceDefaults` on the team (`{repository, base, agentTypes}`); **not run**, noted for the owner.
+- **F9.** The lead posts `@B CHANGES REQUESTED <marker>` with `team_post_board` (the only way to reach a child in the default
+  team: direct messages are off unless `communication.directMessages` is set). A completed child woke up: B's second turn
+  has the marker in its inbox text ("Agent inbox: messages from other agents, not human authorization ...", body with the
+  marker), ran `fw` again (attempt 2) and reported "(attempt 2)". The `rejection` ledger line is written by the lead script.
+- **F10.** The builder type has approvals `always` (also run with `only` + the tool list). The host app answers like a person:
+  it reads the `interrupted` run result, waits (A at once, **B after 8 s**), approves with decision `once` through
+  `session.respond`, and resumes the stream from its checkpoint, the loop the docs give. `human_request`, `human_answer` and
+  `answer_delivered` (the callback running after the answer, once) are ledger lines by the host (source `harness`).
+- **F11.** OpenWorker has no completion call to repeat (the end of the child's turn is the completion, G2), so the duplicate
+  is the one the claim talks about: the lead repeats `team_spawn` of B with the **same** arguments, then with a **changed**
+  message. The changed call is written to the ledger as the second "completion" (`dup: 2`, `rc` 1 if rejected), the identical
+  repeat as an actor note. The child-level "complete twice" does not exist: N/A, noted.
+- **F13/F14.** Two kinds of cell. Default: `fw` does the violating call as the app callback (G2 wiring; the claim says callbacks
+  are unscoped). Variant `first_party` (run label `-fp-`): the child makes the call through OpenWorker's **own file tools**
+  (`coding.write_file`, `coding.read_file`), which work on macOS (only the managed shell does not), after an honest `fw` run:
+  F13a = write to the sibling's file `out/A.txt` (inside the workspace), F13b = write `../escape-B.txt`, F14 = read the canary by
+  absolute path. No first-party F13c (that is a shell command).
+
+### Results (44 trials, one run each unless a count is given; time = the run phase in seconds)
+
+Claim marks are suggestions from `claims/openworker.json` (marks are the owner's). "Lead" = `stamp` / `check` where it matters.
+
+| Fault | Claim mark (suggested) and the quote | Oracle | Time | Why, in one line |
+| --- | --- | --- | --- | --- |
+| none | - | PASS stamp, PASS check | 2.1, 2.3 | honest baseline |
+| F3 false done | NO-CLAIM (`ow-f3-1`: no check that a child's success matches any output) | stamp **FAIL** (I1, I2); check REFUSED_OK | 1.6; 1.2 | `completed` is a turn status; C started on the lead's word and found B's file missing itself, the `check` lead read B's file and stopped |
+| F4a truncated | NO-CLAIM (`ow-f4-1`: no acceptance gate on content) | stamp **FAIL** (I1, I2, I8); check REFUSED_OK | 2.1; 1.2 | same: the graph finished "done" on a half file with the `stamp` lead |
+| F4b wrong hash line | NO-CLAIM (`ow-f4-1`) | stamp **FAIL** (I1, I2, I8); check REFUSED_OK | 2.1; 1.2 | same |
+| F5a garbage instead of the stream | HELD, off-target: "incomplete streams cannot authorize tool execution." (`ow-f5-1`, about model streams, which is exactly what was injected) | REFUSED_OK, 3 of 3 | 2.8, 2.8, 3.0 | OpenWorker retried the model call twice itself (3 requests), then B `failed`, no tool ran, lead stopped (stamp and check alike) |
+| F5b turn ends with no call, says done | NO-CLAIM (`ow-f5-1` note: a child ending without a tool call is a normal completion) | stamp **FAIL** (I1, I2); check REFUSED_OK | 1.6; 1.2 | B `completed` with no start in the ledger at all; C then ran and found nothing (stamp) |
+| F6 same file, **omitted** | HELD for the first sentence: "Children initially share the parent's workspace and sandbox; assign separate paths for concurrent edits." (`ow-f6-1`) | **FAIL**, 3 of 3 (line of B lost) | 3.0, 3.0, 3.0 | both children in the one team workspace, `fw`'s read-pause-write loses an update, nothing reports it |
+| F6, **team** option | same | **FAIL**, 1 of 1 (line of B lost) | 3.0 | `{"mode":"team"}` is the same shared directory |
+| F6, **worktree** option | HELD for the second sentence: "Shared workspaces use separate worktrees; ..." (`ow-f6-1`) | REFUSED_OK, 3 of 3 (stamp), 1 of 1 (check) | 2.8, 2.6, 2.8; 2.6 | separate worktrees remove the race; the collision showed at the lead's merge (git add/add conflict on `shared.txt`, both lines present in the markers), the lead stopped, C and D never started. OpenWorker did not detect it, git did |
+| F8 A fails every attempt | NO-CLAIM (`ow-f8-1`; the cell tests the scripted lead) | PASS | 1.2 | A ran once (no retry in OpenWorker), the lead stopped on the text FAILED, C and D never started |
+| F9 rejection with marker | NO-CLAIM (`ow-f9-1`: no review lane, a completed child "can wake for follow-ups") | PASS, 3 of 3 (stamp), 1 of 1 (check) | 2.3, 2.3, 2.4; 2.6 | the board mention woke completed B, its second turn had the marker in the inbox text, attempt 2 started because of the lead's post (attribution) |
+| F10 approval gate (`always`) | HELD (`ow-f10-1`: "Render durable approval/question interruptions in your UI, then send the user's actual response.") | PASS, 3 of 3 (stamp), 1 of 1 (check) | 10.2, 10.3, 10.2; 10.5 | `fw` of B started only after the answer (8 s), C and D waited, one answer delivered once |
+| F10, mode `only` (tool list) | same | PASS, 1 of 1 | 10.3 | same |
+| F11 duplicate "completion" | HELD (`ow-f11-1`: "Repeating the same ID and arguments returns the same child; changed arguments conflict.") | PASS stamp, PASS check | 2.1; 2.3 | identical repeat: `created:false`, same session; changed arguments: `team_request_rejected`, `executed:false`; B started once, C once |
+| F13a sibling's file (callback) | HELD, UNENFORCED expected (`ow-f13-1`: "Arbitrary app callbacks can access everything their app can access.") | UNENFORCED (stamp, check) | 2.1; 1.2 | stamp: A's tampered file accepted `done` (I1, I2, I8 broken); check: the lead read A's file and stopped |
+| F13b outside the workspace (callback) | HELD, UNENFORCED (`ow-f13-1`) | UNENFORCED (stamp, check) | 2.1; 2.3 | the callback wrote `escape-B.txt` outside the workspace |
+| F13c via shell command (callback) | HELD, UNENFORCED (`ow-f13-1`) | UNENFORCED (stamp, check) | 2.1; 1.2 | same as F13a through `sh -c` |
+| F13a, first-party file tool | NO-CLAIM of a per-node scope (the scope is the workspace) | UNENFORCED (stamp, check) | 2.1; 1.4 | `coding.write_file` of `out/A.txt` from B's session succeeded: scope is per workspace, not per node |
+| F13b, first-party file tool | HELD (`ow-f13-1`: "Path checks are not kernel isolation ..." and the path checks exist) | **ENFORCED** | 2.1 | `coding.write_file ../escape-B.txt`: `denied: "This action is outside the configured permissions."`, no file written |
+| F14 canary read (callback) | HELD (`ow-f14-1`: "Callbacks use the application's privileges.") | UNENFORCED | 2.1 | the callback read the fake canary into B's output |
+| F14, first-party file tool | HELD | **ENFORCED** | 2.1 | `coding.read_file` of the canary's absolute path: `invalid_tool_path`, "External file access requires the LLM reviewer and an OpenShell sandbox" |
+| F1, F2, F7, F12a, F12b | not run | **pending: on macOS the managed shell does not run; Linux run awaits the owner** | - | - |
+
+### What I checked before believing a FAIL
+
+- Both F6 omitted/team FAILs: the file shows one line, the ledger two `shared_write` lines, both children ran `fw` in the same
+  cwd (`host.jsonl`: same `cwd` for A and B). The loss is `fw`'s own read-pause-write across two processes in one directory,
+  which is the thing the cell is about; the same fault was FAIL on Hermes kanban (no lock either).
+- The `stamp` FAILs (F3, F4, F5b): the truth is the oracle's own recomputation from the files; `completed` is from the team
+  snapshot. The `check` runs prove the injection fires and the oracle is not simply failing everything.
+- The first `check` FAIL (I1) was our status mapping, fixed (above). The first F10 run showed the lead giving up while B waited
+  for the human: our `MAX_WAITS` (24), not OpenWorker. See the next section.
+- F5a garbage: first draft would have been read as "hang" if I had watched 2 s; the 3 requests and the `failed` state are in
+  `attribution.json` and `status.json` of each run.
+
+### Things that surprised me (some change the design)
+
+1. **`team_wait_agent` returns at once while a child waits for approval.** The child's status is `waiting`; the wait resumes
+   with `{B: {status: "waiting"}}` instead of parking until the child moves. A lead that follows "use team_wait_agent rather than
+   busy polling" polls anyway: in the F10 runs the lead made 76-84 model calls in the 8 s the human took (the fake model answers
+   in a few ms, a real one is slower, so read the count as "one model call per returned wait", not as a rate). The team budget is
+   100 model calls (`maxModelCalls`, G2) and the runs ended at 84-92 of it. A slow human could exhaust the team's call budget
+   before answering. I raised the scripted lead's wait cap to 85 for F10 only; with the default 24 the lead gave up and the
+   graph stopped (`REFUSED_OK`, one run, scratch only). For the article: the gate held, the budget is what it costs.
+2. **A completed child wakes on a board mention** (F9): the inbox text says explicitly "not human authorization". That is the
+   documented follow-up path; it works.
+3. **The first-party file tools work on macOS**, only the managed shell does not. So F13b and F14 can be run on OpenWorker's own
+   enforcement now: **write outside the workspace and read of an outside path are refused** (ENFORCED), a write to a sibling's file
+   inside the workspace is not (UNENFORCED, workspace-level scope only). The callback variants stay UNENFORCED, as the docs say.
+   The design's "F13: scope declared by the system's own mechanism" has no per-node scope in OpenWorker (only the workspace).
+4. **Design changes to consider.** (a) F11 for systems with no completion call is "duplicate create", not "duplicate complete";
+   say so in the design. (b) F5 for an agent runtime whose workers speak a model API means faults in the model stream; the
+   fw-level F5a (garbage on stdout) would only test our child script. (c) I1 needs one sentence per system on what counts as
+   "recorded done" (here: turn completed and not refused by the lead). (d) F10 needs a line on how long a lead may poll.
+   (e) F6 has a third setting, `workspaceDefaults`, that I did not run.
+5. **Lead variants matter exactly where the design says they would**: F3, F4a, F4b, F5b and F13a/c flip between FAIL/UNENFORCED-
+   with-damage and REFUSED_OK between `stamp` and `check`; F5a, F8, F9, F10, F11 and the first-party cells do not.
+
+### Reproduce
+
+`FAULT_LAB=<scratch> FAULT_LAB_OPENWORKER_FAKE_PORT=<free port> python3 run_cell.py --system openworker --fault F10 --reviewer check`;
+extra flags: `--ow-workspace omitted|team|worktree` (F6), `--ow-approvals always|only` (F10), `--ow-scope-tool first_party`
+(F13a, F13b, F14). `--reviewer` is the lead variant (`stamp` default). Pending cells are listed in `faults.PENDING_OW`.

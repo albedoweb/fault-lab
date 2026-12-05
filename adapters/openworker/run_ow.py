@@ -30,7 +30,7 @@ sys.path.insert(0, REPO)
 import faults  # noqa: E402
 
 COPY_FILES = ['run.json', 'ledger.jsonl', 'fault.json', 'status.json', 'verdict.json', 'driver.json',
-              'processes.json', 'workspace.json', 'actors.jsonl', 'timings.json']
+              'processes.json', 'workspace.json', 'actors.jsonl', 'timings.json', 'cell.json', 'attribution.json']
 COPY_HOST = ['host.jsonl', 'events.jsonl', 'result.json', 'team.json', 'error.json']
 
 
@@ -55,6 +55,15 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--fault', required=True, choices=['none'] + faults.ORDER_OW)
     ap.add_argument('--label', default='trial-ow')
+    ap.add_argument('--lead', default='stamp', choices=['stamp', 'check'],
+                    help='scripted lead: stamp = trusts the children\'s reports; check = also reads each child\'s file')
+    ap.add_argument('--scope-tool', default='callback', choices=['callback', 'first_party'],
+                    help='F13a, F13b, F14: who makes the violating call: fw as an app callback (default) or the child through '
+                         'OpenWorker\'s own file tools (first_party)')
+    ap.add_argument('--approvals', default='always', choices=['always', 'only'],
+                    help='F10: the approval mode of the builder type (docs: sessions.md, "Approvals and questions")')
+    ap.add_argument('--workspace-option', default='omitted', choices=sorted(faults.OW_WORKSPACES),
+                    help='the `workspace` option of team_spawn for A and B (F6): omitted, team, worktree')
     ap.add_argument('--timeout', type=int, default=120)
     ap.add_argument('--idle', type=float, default=None, help='override the cell\'s idle limit (seconds)')
     a = ap.parse_args(argv)
@@ -69,7 +78,11 @@ def main(argv=None):
     t_total = time.time()
     phases = {}
     started = datetime.datetime.now(datetime.timezone.utc)
-    run_id = '%s-%s-%s' % (a.label, a.fault.lower(), started.strftime('%Y%m%dT%H%M%SZ'))
+    run_id = '%s-%s-%s-%s%s%s' % (a.label, a.fault.lower(), a.lead,
+                                'ws-%s-' % a.workspace_option if a.fault.startswith('F6') else '',
+                                'ap-%s-' % a.approvals if a.fault.startswith('F10') and a.approvals != 'always' else
+                                ('fp-' if a.scope_tool == 'first_party' else ''),
+                                started.strftime('%Y%m%dT%H%M%SZ'))
     run_dir = os.path.join(lab, 'runs', run_id)
     ws = os.path.join(run_dir, 'ws')
     notes = []
@@ -84,8 +97,11 @@ def main(argv=None):
         f.write('toy repository for one run\n')
     sh('git', '-C', ws, *gi, 'add', 'README.md')
     sh('git', '-C', ws, *gi, 'commit', '-q', '-m', 'toy repository')
-    plan = faults.build(a.fault, 'openworker')
+    plan = faults.build(a.fault, 'openworker', lead=a.lead, workspace=a.workspace_option, approvals=a.approvals, scope_tool=a.scope_tool)
     spec = plan['spec']
+    plan['cell']['ledger'] = os.path.join(run_dir, 'ledger.jsonl')
+    with open(os.path.join(run_dir, 'cell.json'), 'w') as f:
+        json.dump(plan['cell'], f, indent=1)
     drive_kw = dict(plan['drive'])
     if spec:
         with open(os.path.join(run_dir, 'fault.json'), 'w') as f:
@@ -138,7 +154,8 @@ def main(argv=None):
         with open(os.path.join(run_dir, 'status.json'), 'w') as f:
             json.dump(status, f, indent=2, sort_keys=True)
         with open(os.path.join(run_dir, 'driver.json'), 'w') as f:
-            json.dump({'mode': 'team', 'log': dlog}, f, indent=2)
+            json.dump({'mode': 'team', 'lead': a.lead, 'workspace_option': a.workspace_option, 'log': dlog}, f, indent=2)
+        adapter.write_attribution(run_dir)
         if not start_failed:
             with open(os.path.join(run_dir, 'timings.json'), 'w') as f:
                 json.dump(timings(ad, run_dir), f, indent=2)
@@ -223,7 +240,8 @@ def main(argv=None):
                         'behind a fake Responses endpoint; trial run, not a counted result',
           'host': {'os': platform.platform(), 'python': platform.python_version()},
           'phases_s': {k: round(v, 3) for k, v in phases.items()}, 'slowest_phase': slow,
-          'oracle': verdict.get('oracle'), 'status_text': verdict.get('status_text'), 'notes': notes}
+          'lead': a.lead, 'workspace_option': a.workspace_option,
+          'builder_approvals': plan['cell'].get('builder_approvals'), 'scope_tool': a.scope_tool, 'oracle': verdict.get('oracle'), 'status_text': verdict.get('status_text'), 'notes': notes}
     with open(os.path.join(run_dir, 'run.json'), 'w') as f:
         json.dump(rj, f, indent=2)
 
@@ -235,6 +253,14 @@ def main(argv=None):
             with open(p) as f:
                 txt = sanitize(f.read(), lab)
             with open(os.path.join(dest, n), 'w') as f:
+                f.write(txt)
+    pd = os.path.join(run_dir, 'prompts')
+    if os.path.isdir(pd):
+        os.makedirs(os.path.join(dest, 'prompts'), exist_ok=True)
+        for n in os.listdir(pd):
+            with open(os.path.join(pd, n)) as f:
+                txt = sanitize(f.read(), lab)
+            with open(os.path.join(dest, 'prompts', n), 'w') as f:
                 f.write(txt)
     hd = os.path.join(run_dir, 'host')
     if os.path.isdir(hd):
