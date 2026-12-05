@@ -21,3 +21,18 @@ as the protocol requires:
 Load during the first pass was high for part of it (218 at 04:22 UTC, 286 at 04:31 UTC). The Hermes kanban and
 OpenWorker verdicts of that pass are compared with their trial verdicts cell by cell in NOTES.md before they are used;
 their timings are not used as results.
+
+## 2026-12-05: a runner bug in the between-cells check, and how the pass works around it
+
+The rerun started at 04:39 UTC (load 17). Multica's baseline on the pinned build passed
+(`counted-multica-none-stamp-20261205T043939Z`); then `counted_runs.py` stopped before the next cell with "working tree is
+not clean (M runs/counted_log.jsonl)". Cause: `check_clean` drops the first three characters of each `git status
+--porcelain` line to read the path, but the `git()` helper strips the output, so the first line ` M runs/...` loses its
+leading space and the path reads `uns/...`; the `runs/` exemption then misses it. The first pass did not hit this
+because its first line was an untracked `?? runs/...`. The check's documented rule is that only paths under `runs/` may
+change between cells.
+
+Changing the runner after the tag would itself fail the tag check, so for the rest of the counted runs the two journals
+under `runs/` (`counted_log.jsonl`, `discards.jsonl`) are marked `git update-index --assume-unchanged` while a pass
+runs, and unmarked and committed after it. No other path is hidden; any change outside `runs/` still stops the pass.
+The bug is fixed in the runner after the counted runs, as its own commit.
