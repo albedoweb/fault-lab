@@ -232,9 +232,25 @@ def cells_markdown(plan=None):
 
 # ---- refusal logic ----------------------------------------------------------------------------------------------
 
-def git(repo, *args):
+def git(repo, *args, strip=True):
     r = subprocess.run(['git', '-C', repo] + list(args), capture_output=True, text=True)
-    return r.returncode, r.stdout.strip(), r.stderr.strip()
+    return r.returncode, (r.stdout.strip() if strip else r.stdout), r.stderr.strip()
+
+
+def porcelain_paths(out):
+    """(status, path) pairs from `git status --porcelain -z` output, unstripped: the first status column may be a
+    space. A rename or copy entry is followed by one extra field (its origin), which is skipped."""
+    fields = out.split('\0')
+    pairs, i = [], 0
+    while i < len(fields):
+        f = fields[i]
+        i += 1
+        if len(f) < 4:
+            continue
+        pairs.append((f[:2], f[3:]))
+        if f[0] in 'RC' or f[1] in 'RC':
+            i += 1
+    return pairs
 
 
 def check_lab(env):
@@ -248,13 +264,13 @@ def check_lab(env):
 
 def check_clean(repo, ignore_prefix=None):
     """Reasons the tree is dirty. `ignore_prefix`: paths below it do not count (between cells, runs/ grows)."""
-    rc, out, err = git(repo, 'status', '--porcelain')
+    rc, out, err = git(repo, 'status', '--porcelain', '-z', strip=False)
     if rc:
         return ['git status failed: %s' % err]
-    lines = [l for l in out.splitlines() if l.strip()]
+    pairs = porcelain_paths(out)
     if ignore_prefix:
-        lines = [l for l in lines if not l[3:].startswith(ignore_prefix)]
-    return ['working tree is not clean (%d path(s), first: %s)' % (len(lines), lines[0])] if lines else []
+        pairs = [(st, p) for st, p in pairs if not p.startswith(ignore_prefix)]
+    return ['working tree is not clean (%d path(s), first: %s %s)' % (len(pairs), pairs[0][0], pairs[0][1])] if pairs else []
 
 
 def check_tag(repo, tag=TAG, allowed=ALLOWED_AFTER_TAG):

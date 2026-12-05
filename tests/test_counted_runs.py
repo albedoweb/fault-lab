@@ -158,6 +158,18 @@ class RefusalTests(unittest.TestCase):
         write(d, 'oracle/oracle.py', 'x = 1\n')
         self.assertTrue(cr.check_clean(d, ignore_prefix='runs/'))
 
+    def test_modified_tracked_file_under_runs_is_exempt_as_first_line(self):
+        # Regression: a first porcelain line ' M runs/x' used to lose its leading space (output stripped), so the path
+        # read 'uns/x' and the runs/ exemption missed it.
+        d = make_repo()
+        write(d, 'runs/counted_log.jsonl', 'one\n')
+        commit_all(d, 'journal')
+        write(d, 'runs/counted_log.jsonl', 'one\ntwo\n')
+        self.assertTrue(cr.check_clean(d))
+        self.assertEqual(cr.check_clean(d, ignore_prefix='runs/'), [])
+        write(d, 'a.txt', 'changed\n')
+        self.assertTrue(cr.check_clean(d, ignore_prefix='runs/'))
+
     def test_missing_tag_is_refused(self):
         d = make_repo()
         self.assertIn('does not exist', cr.check_tag(d)[0])
