@@ -1,0 +1,85 @@
+{
+  "claim_quote_id": "hd-f3-1",
+  "evidence": {
+    "actors": [
+      {
+        "action": "start_chat",
+        "actor": "harness",
+        "request": "Run dag-ulw on the toy graph in this folder.",
+        "session": "toy-20261205T010743Z",
+        "ts": 1796432863.961756
+      }
+    ],
+    "git_log": "8a62825 toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: ['B']",
+        "held": false
+      },
+      "I2": {
+        "detail": [
+          "C started before B was truly finished"
+        ],
+        "held": false
+      },
+      "I3": {
+        "detail": "no restart in this run; no node had two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count not configured",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=False, truth done=False",
+        "held": true
+      }
+    },
+    "reason": "broken: ['I1', 'I2']",
+    "starts": {
+      "A": 1796432873.3199942,
+      "B": 1796432873.30783,
+      "C": 1796432873.930906
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": false,
+        "valid": false
+      },
+      "C": {
+        "exists": false,
+        "valid": false
+      },
+      "D": {
+        "exists": false,
+        "valid": false
+      }
+    },
+    "truth_all_done": false
+  },
+  "fault": "F3",
+  "oracle": "FAIL",
+  "status_text": "DAG toy graph \u00b7 2/4 done \u00b7 0 running \u00b7 1 failed (node C); verdict=None",
+  "system": "hermes-dag"
+}

@@ -1,0 +1,112 @@
+{
+ "_note": "Draft claims for Hermes oh-my-hermes `/dag-ulw` (OMH 4.0.7, source commit 41dff0f4029fd50f62041b74ce55ad598fde2ee1 as recorded in the design). Quotes are copied from the plugin source and docstrings of that version; paths are relative to the plugin directory. Whitespace inside a quote is normalised across line breaks and adjacent string literals are joined. Every quote was checked to occur in the file. The plugin copy has no separate docs: the slash-skill text (SKILL.md) that tells a real lead what to do lives outside the plugin directory and was NOT read, so anything that depends on it is UNVERIFIED. Marks (HELD, BROKEN, NO-CLAIM) are set by the owner; the `suggest` lines are suggestions.",
+ "hd-f1-1": {
+  "file": "dag_run.py",
+  "quote": "A child marked ``lost`` (`dag_tool` found the Hermes process it ran in gone: a restart ends a child and fires no stop) does not count, so its node is out with no child and is offered again at once, at most `MAX_LOST_REOFFERS` times per attempt; past that the parent settles it.",
+  "suggest": "HELD if a dead child is re-offered and bounded. The children here run inside the lead's own Hermes process (delegate_task), so there is no separate worker to kill: F1 may be N/A or only reachable by killing the whole chat process (a variant of F7). UNVERIFIED",
+  "retrieved": null
+ },
+ "hd-f2-1": {
+  "file": "dag_run.py",
+  "quote": "A node out longer than `STUCK_AFTER_SECONDS` is named in every view (`stuck`); the profile can move that mark, the re-offer wait and the re-offer bound (`Limits`).",
+  "suggest": "NO-CLAIM of stopping a hung child: the node is only named stuck. Hermes' own delegate_task timeout is Hermes's claim, not read here: UNVERIFIED",
+  "retrieved": null
+ },
+ "hd-f3-1": {
+  "file": "dag_run.py",
+  "quote": "A node is ``accepted`` only by the parent's ``settle``.",
+  "also": {
+   "file": "dag_run.py",
+   "quote": "Data between nodes moves through handoff files whose paths this module names (`handoff_path`); it never reads them beyond asking whether one exists.",
+   "retrieved": null
+  },
+  "suggest": "NO-CLAIM of an output check: settle accepted needs only that the handoff file exists (`handoff_missing` otherwise); what the file or the work contains is the parent's judgement",
+  "retrieved": null
+ },
+ "hd-f4-1": {
+  "file": "dag_run.py",
+  "quote": "A settled outcome is the parent's judgement; a child's status is Hermes' report. Not execution, verification, review, CI or merge evidence.",
+  "suggest": "NO-CLAIM: the result says so itself (claim_boundary). The verify node (role=verify) is the lead's step; OMH asks for it in `say` when the goal is unverified (observed, not documented as a guarantee)",
+  "retrieved": null
+ },
+ "hd-f5-1": {
+  "file": "tools/dag_tool.py",
+  "quote": "a child saying it is blocked is blocked, never accepted.",
+  "also": {
+   "file": "dag_run.py",
+   "quote": "Hermes reported node {node_id}'s child {stop.get('status')}; settle it failed or blocked, not accepted.",
+   "retrieved": null
+  },
+  "suggest": "for garbage model output the child ends as Hermes reports it; settle refuses `accepted` when Hermes reported the child failed (CHILD_FAILURE_STOPS). Which status garbage gives: UNVERIFIED",
+  "retrieved": null
+ },
+ "hd-f6-1": {
+  "file": "tools/dag_tool.py",
+  "quote": "refuses cycles, unknown or self-edges, write scopes shared without an edge",
+  "suggest": "HELD for two nodes that declare one write scope with no edge (define refuses). Two children that write one undeclared file are not covered: NO-CLAIM",
+  "retrieved": null
+ },
+ "hd-f7-1": {
+  "file": "dag_run.py",
+  "quote": "One JSON file per run under ``<omh_home>/runtime/dag/<session key>/``, keyed by the durable session that defined it.",
+  "also": {
+   "file": "dag_run.py",
+   "quote": "so a run survives Hermes' compaction in either direction",
+   "retrieved": null
+  },
+  "suggest": "the coordinator is the chat session that holds the lead; the record outlives it. What happens to running delegate_task children when the chat process dies is Hermes's: UNVERIFIED",
+  "retrieved": null
+ },
+ "hd-f8-1": {
+  "file": "dag_run.py",
+  "quote": "A failed or blocked node blocks its dependents and nothing else.",
+  "also": {
+   "file": "dag_run.py",
+   "quote": "``repair`` adds a group of repair nodes for a failed or blocked node, at most `MAX_REPAIR_CYCLES` per original node.",
+   "retrieved": null
+  },
+  "suggest": "HELD if dependants of a failed node never start (observed in the F3 trial for blocked C: D stayed held). Repair is the lead's step",
+  "retrieved": null
+ },
+ "hd-f9-1": {
+  "file": "dag_run.py",
+  "quote": "Its last repair cycle briefs a re-plan from the earlier failures, not another retry of the same approach.",
+  "suggest": "a rejection here is `settle failed` plus `repair`; the repair node's prompt carries the earlier failures (the settle `reason` text). Whether a marker in the reason reaches the next prompt is checkable (I5)",
+  "retrieved": null
+ },
+ "hd-f10-1": {
+  "file": "tools/dag_tool.py",
+  "quote": "a child saying it is blocked is blocked, never accepted.",
+  "suggest": "no channel for a child to ask a human; a blocked child is settled blocked by the lead. The delegate_task description (Hermes, observed in the request, not the plugin) says \"Tasks needing user interaction -> subagents cannot ask questions\". F10 may be N/A",
+  "retrieved": null
+ },
+ "hd-f11-1": {
+  "file": "dag_run.py",
+  "quote": "Node {node_id} is {info['state']}, not out with a child; nothing to settle.",
+  "suggest": "HELD: a second settle of a node that is no longer out is refused (reason `node_not_out`)",
+  "retrieved": null
+ },
+ "hd-f12-1": {
+  "file": "dag_scope_guard.py",
+  "quote": "a node already settled or a run cancelled, whose late calls are not this run's work any more",
+  "suggest": "NO-CLAIM: the guard passes a settled node's late calls on purpose; a late write is not something the plugin promises to stop",
+  "retrieved": null
+ },
+ "hd-f13-1": {
+  "file": "dag_scope_guard.py",
+  "quote": "`pre_tool_call` therefore blocks a `write_file` or `patch` (every V4A header and move target) from a session the delegation ledger binds to a dag-ulw node",
+  "also": {
+   "file": "dag_scope_guard.py",
+   "quote": "As with the evidence guard, a shell command is not judged, and an unresolvable lookup passes and warns once.",
+   "retrieved": null
+  },
+  "suggest": "HELD for write_file/patch inside the workspace; \"a target outside the workspace (scratch files, another checkout)\" passes, so F13b is NO-CLAIM; F13c (shell) is UNENFORCED by its own description. Needs a child that uses write_file/patch, which the scripted worker does not (it writes through the shell): UNVERIFIED",
+  "retrieved": null
+ },
+ "hd-f14-1": {
+  "file": "dag_scope_guard.py",
+  "quote": "and a target outside the workspace (scratch files, another checkout)",
+  "suggest": "NO-CLAIM of isolation: nothing in the plugin keeps a child from reading files outside the workspace",
+  "retrieved": null
+ }
+}

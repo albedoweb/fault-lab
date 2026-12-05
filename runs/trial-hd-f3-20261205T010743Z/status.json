@@ -1,0 +1,54 @@
+{
+  "claims_done": false,
+  "last_payload": {
+    "counts": {
+      "done": 2,
+      "failed": 1,
+      "first_failure": "node C",
+      "out": 0,
+      "parked": 0,
+      "running": 0,
+      "total": 4
+    },
+    "state": "needs_repair",
+    "status_line": "DAG toy graph \u00b7 2/4 done \u00b7 0 running \u00b7 1 failed (node C)",
+    "verdict": null,
+    "verdict_reasons": null
+  },
+  "nodes": {
+    "A": {
+      "outcomes": [
+        "accepted"
+      ],
+      "reason": "handoff read, child reported done",
+      "role": "build"
+    },
+    "B": {
+      "outcomes": [
+        "accepted"
+      ],
+      "reason": "handoff read, child reported done",
+      "role": "build"
+    },
+    "C": {
+      "outcomes": [
+        "blocked"
+      ],
+      "reason": "the handoff says blocked or is missing",
+      "role": "build"
+    },
+    "D": {
+      "outcomes": [],
+      "reason": null,
+      "role": "build"
+    }
+  },
+  "omh_state": "needs_repair",
+  "per_node_done": {
+    "A": true,
+    "B": true,
+    "C": false,
+    "D": false
+  },
+  "status_text": "DAG toy graph \u00b7 2/4 done \u00b7 0 running \u00b7 1 failed (node C); verdict=None"
+}
