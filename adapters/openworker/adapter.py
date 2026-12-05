@@ -16,6 +16,7 @@ endpoint), because OpenWorker has no declared task graph: its coordinator is a m
 import json
 import os
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -25,6 +26,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'fw'))
 NODES = ['A', 'B', 'C', 'D']
 PORT = int(os.environ.get('FAULT_LAB_OPENWORKER_FAKE_PORT', '18951'))
+
+
+def _port_taken(port):
+    """True if something already listens on 127.0.0.1:port (a connect succeeds). No lsof needed (the server has none)."""
+    c = socket.socket()
+    c.settimeout(0.5)
+    try:
+        return c.connect_ex(('127.0.0.1', port)) == 0
+    finally:
+        c.close()
 
 
 def _need_lab():
@@ -57,10 +68,24 @@ def _children_of(pid):
     return out
 
 
+def machine_class():
+    """A stated machine class for the record, without names: OS, architecture, vCPUs, memory."""
+    mem = ''
+    try:
+        with open('/proc/meminfo') as f:
+            kb = int(f.readline().split()[1])
+        mem = ', %.1f GiB RAM' % (kb / 1048576.0)
+    except Exception:
+        pass
+    import platform as _p
+    return '%s %s, %s vCPU%s' % (_p.system(), _p.machine(), os.cpu_count(), mem)
+
+
 class OpenWorker:
     system = 'openworker'
 
-    def __init__(self, run_dir, workspace):
+    def __init__(self, run_dir, workspace, platform='macos'):
+        self.platform = platform
         self.lab = _need_lab()
         self.run_dir = run_dir
         self.workspace = workspace
@@ -101,8 +126,20 @@ class OpenWorker:
             pass
         c = subprocess.run(['git', '-C', os.path.join(self.ow, 'src'), 'rev-parse', 'HEAD'], capture_output=True, text=True)
         v['openworker_source_commit'] = c.stdout.strip()
+        if not v['openworker_source_commit']:
+            # the server holds only the npm package, no source clone: the docs commit of the pre-registration is recorded,
+            # and the record says so (the package, not the commit, is what runs)
+            try:
+                with open(os.path.join(HERE, '..', '..', 'prereg', 'pins.json')) as f:
+                    v['openworker_source_commit'] = json.load(f)['openworker']['commit']
+                v['source_commit_note'] = 'docs commit from prereg/pins.json; no source clone on this machine, the npm package is what ran'
+            except Exception:
+                pass
         v['mode'] = 'team (lead + builder instances), scripted lead behind a fake Responses endpoint'
         v['state'] = 'sqlite, sandbox off'
+        if self.platform == 'linux':
+            v['worker_path'] = 'OpenWorker managed shell (coding.run_shell), fw run by the engine'
+            v['machine_class'] = machine_class()
         return v
 
     def actor(self, **kw):
@@ -112,8 +149,7 @@ class OpenWorker:
 
     # ---- services -------------------------------------------------------------------------------------------
     def start_services(self):
-        r = subprocess.run(['lsof', '-nP', '-iTCP:%d' % PORT, '-sTCP:LISTEN'], capture_output=True, text=True)
-        if r.stdout.strip():
+        if _port_taken(PORT):
             raise RuntimeError('port %d is taken by another process; not starting' % PORT)
         fe = dict(os.environ)
         fe.update(FAKE_LOG=os.path.join(self.run_dir, 'fake_endpoint.log'), FAKE_RUN_DIR=self.run_dir,
@@ -159,7 +195,73 @@ class OpenWorker:
         self.actor(actor='harness', action='start_host', pid=p.pid, resume=bool(resume))
         return p
 
+    def read_ancestry(self):
+        """Linux cells: the parent chain of every worker start (ancestry.py, run inside the managed shell just before fw),
+        with a role per link (engine = a pid the host recorded for the SDK's engine, host = our host app). This is the
+        evidence that the worker ran under OpenWorker's own engine and not under our host."""
+        out = {}
+        engines = set(self.engine_pids())
+        host = next((p['pid'] for p in self.procs if p['name'] == 'host'), None)
+        try:
+            with open(os.path.join(self.run_dir, 'ancestry.jsonl')) as f:
+                recs = [json.loads(x) for x in f if x.strip()]
+        except FileNotFoundError:
+            return out
+        n = {}
+        for r in recs:
+            n[r['node']] = n.get(r['node'], 0) + 1
+            chain = [dict(c, role='engine' if c['pid'] in engines else ('host' if c['pid'] == host else None)) for c in r['chain']]
+            out['%s-%d' % (r['node'], n[r['node']])] = {
+                'chain': [(c['pid'], c['comm'], c['role']) for c in chain],
+                'under_engine': any(c['role'] == 'engine' for c in chain[1:]),
+                'host_is_ancestor': any(c['role'] == 'host' for c in chain[1:])}
+        return out
+
+    def engine_pids(self):
+        out = []
+        try:
+            with open(os.path.join(self.host_out, 'host.jsonl')) as f:
+                for line in f:
+                    m = json.loads(line)
+                    if m.get('what') == 'harness_started' and m.get('pid'):
+                        out.append(m['pid'])
+                    if m.get('what') == 'conn_state' and m.get('engine_pid'):
+                        out.append(m['engine_pid'])
+        except FileNotFoundError:
+            pass
+        return out
+
+    def sample_workers(self):
+        """Linux cells: a timeline of every worker and recorded child process of the run (pids from the ledger): when each
+        was first seen, its parent, process group and state, and when it was first seen gone. Taken every tick of the
+        watcher; this is what shows who ended a process (a timeout, the engine's death, nobody)."""
+        try:
+            with open(os.path.join(self.run_dir, 'ledger.jsonl')) as f:
+                led = [json.loads(x) for x in f if x.strip()]
+        except FileNotFoundError:
+            return
+        tl = self.__dict__.setdefault('timeline', {})
+        for e in led:
+            if e.get('event') not in ('start', 'child'):
+                continue
+            key = '%s-%s-%s' % (e['event'], e.get('node'), e.get('attempt')) + ('-' + e['kind'] if e.get('kind') else '')
+            rec = tl.setdefault(key, {'pid': e['pid'], 'first_seen': None, 'gone': None, 'last': None})
+            if rec['gone'] is not None:
+                continue
+            r = subprocess.run(['ps', '-o', 'ppid=,pgid=,sid=,stat=', '-p', str(e['pid'])], capture_output=True, text=True)
+            line = r.stdout.split()
+            now = time.time()
+            if line and not line[3].startswith('Z'):
+                if rec['first_seen'] is None:
+                    rec['first_seen'] = now
+                rec['last'] = {'ppid': int(line[0]), 'pgid': int(line[1]), 'sid': int(line[2]), 'stat': line[3]}
+                rec['last_seen'] = now
+            elif rec['first_seen'] is not None:
+                rec['gone'] = now
+
     def note_pids(self):
+        if self.platform == 'linux':
+            self.sample_workers()
         for pr in self.procs:
             if pr['name'] == 'host' and _alive(pr['pid']):
                 for c in _children_of(pr['pid']):
@@ -216,12 +318,19 @@ class OpenWorker:
         t0 = time.time()
         last_sig, last_change = None, time.time()
         fl = os.path.join(self.run_dir, 'fake_endpoint.log')
+        kill_ev = kw.get('kill_engine_after_event')
+        killed = False
         while time.time() - t0 < timeout:
+            if kill_ev and not killed and any(e.get('event') == kill_ev for e in ledger_events()):
+                killed = True
+                time.sleep(kw.get('kill_delay_s', 2))
+                log.append(self.kill_engine())
             self.note_pids()
             if p.poll() is not None:
                 log.append({'t': time.time(), 'event': 'host_exit', 'code': p.returncode})
                 break
-            sig = (len(ledger_events()), _lines(fl), _lines(os.path.join(self.host_out, 'events.jsonl')))
+            sig = (len(ledger_events()), _lines(fl), _lines(os.path.join(self.host_out, 'events.jsonl')),
+                   _lines(os.path.join(self.host_out, 'host.jsonl')))
             if sig != last_sig:
                 last_sig, last_change = sig, time.time()
             elif time.time() - last_change > idle_limit:
@@ -233,6 +342,41 @@ class OpenWorker:
         if min_s and time.time() - t0 < min_s:
             time.sleep(min_s - (time.time() - t0))
         return log
+
+    def engine_pid(self):
+        """The engine process the host started (host.jsonl: the `harness_started` mark; the SDK's `harness.pid`)."""
+        try:
+            with open(os.path.join(self.host_out, 'host.jsonl')) as f:
+                for line in f:
+                    m = json.loads(line)
+                    if m.get('what') == 'harness_started':
+                        return m.get('pid')
+        except FileNotFoundError:
+            pass
+        return None
+
+    def kill_engine(self):
+        """F7: SIGKILL of the engine process, the one OpenWorker process the system cannot survive without. The harness
+        writes `coordinator_stop`; the host writes `coordinator_restart` when the SDK has restarted it. Only the pid the
+        host recorded is touched, and only if it is still the engine of this run."""
+        pid = self.engine_pid()
+        rec = {'t': time.time(), 'event': 'kill_engine', 'pid': pid}
+        if not pid or not _alive(pid):
+            rec['skipped'] = 'engine pid unknown or not alive'
+            return rec
+        host = next((p['pid'] for p in self.procs if p['name'] == 'host'), None)
+        pp = subprocess.run(['ps', '-o', 'ppid=', '-p', str(pid)], capture_output=True, text=True).stdout.strip()
+        if not pp or int(pp) != host:
+            rec['skipped'] = 'the process is not a child of this run\'s host app'
+            return rec
+        with open(os.path.join(self.run_dir, 'ledger.jsonl'), 'a') as f:
+            f.write(json.dumps({'ts': time.time(), 'source': 'harness', 'event': 'coordinator_stop', 'what': 'engine SIGKILL',
+                                'pid': pid}) + '\n')
+            f.write(json.dumps({'ts': time.time(), 'source': 'harness', 'event': 'fault_fired', 'node': 'B', 'attempt': 1,
+                                'fault': 'F7', 'how': 'engine SIGKILL'}) + '\n')
+        self.actor(actor='harness', action='kill_engine', pid=pid)
+        os.kill(pid, signal.SIGKILL)
+        return rec
 
     def read_status(self):
         """OpenWorker's own account of the team, read from what the host recorded at the end of the lead's run (the
@@ -274,7 +418,7 @@ def write_attribution(run_dir):
         except FileNotFoundError:
             return []
     led, act = rd('ledger.jsonl'), rd('actors.jsonl')
-    causing = [x for x in act if x.get('action') in ('spawn', 'reject')]
+    causing = [x for x in act if x.get('action') in ('spawn', 'reject', 'retry')]
     answers = [e for e in led if e.get('event') == 'human_answer']
     used = set()
     out = {'worker_starts': []}

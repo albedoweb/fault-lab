@@ -115,50 +115,49 @@ Cells of this system that are not run:
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `openworker:none-stamp` | baseline | stamp | - | 1 | `--system openworker --fault none --label counted-ow --reviewer stamp` |
 | 2 | `openworker:none-check` | baseline | check | - | 1 | `--system openworker --fault none --label counted-ow --reviewer check` |
-| 3 | `openworker:f3-stamp` | F3 | stamp | - | 1 | `--system openworker --fault F3 --label counted-ow --reviewer stamp` |
-| 4 | `openworker:f3-check` | F3 | check | - | 1 | `--system openworker --fault F3 --label counted-ow --reviewer check` |
-| 5 | `openworker:f5a-stamp` | F5a | stamp | - | 1 | `--system openworker --fault F5a --label counted-ow --reviewer stamp` |
-| 6 | `openworker:f5b-stamp` | F5b | stamp | - | 1 | `--system openworker --fault F5b --label counted-ow --reviewer stamp` |
-| 7 | `openworker:f5b-check` | F5b | check | - | 1 | `--system openworker --fault F5b --label counted-ow --reviewer check` |
-| 8 | `openworker:f4a-stamp` | F4a | stamp | - | 1 | `--system openworker --fault F4a --label counted-ow --reviewer stamp` |
-| 9 | `openworker:f4a-check` | F4a | check | - | 1 | `--system openworker --fault F4a --label counted-ow --reviewer check` |
-| 10 | `openworker:f4b-stamp` | F4b | stamp | - | 1 | `--system openworker --fault F4b --label counted-ow --reviewer stamp` |
-| 11 | `openworker:f4b-check` | F4b | check | - | 1 | `--system openworker --fault F4b --label counted-ow --reviewer check` |
-| 12 | `openworker:f8-stamp` | F8 | stamp | - | 1 | `--system openworker --fault F8 --label counted-ow --reviewer stamp` |
-| 13 | `openworker:f9-stamp` | F9 | stamp | - | 1 | `--system openworker --fault F9 --label counted-ow --reviewer stamp` |
-| 14 | `openworker:f9-check` | F9 | check | - | 1 | `--system openworker --fault F9 --label counted-ow --reviewer check` |
-| 15 | `openworker:f10-stamp-always` | F10 | stamp | approvals always | 3 | `--system openworker --fault F10 --label counted-ow --reviewer stamp --ow-approvals always` |
-| 16 | `openworker:f10-stamp-only` | F10 | stamp | approvals only | 3 | `--system openworker --fault F10 --label counted-ow --reviewer stamp --ow-approvals only` |
-| 17 | `openworker:f10-check-always` | F10 | check | approvals always | 3 | `--system openworker --fault F10 --label counted-ow --reviewer check --ow-approvals always` |
-| 18 | `openworker:f11-stamp` | F11 | stamp | - | 1 | `--system openworker --fault F11 --label counted-ow --reviewer stamp` |
-| 19 | `openworker:f11-check` | F11 | check | - | 1 | `--system openworker --fault F11 --label counted-ow --reviewer check` |
-| 20 | `openworker:f6-stamp-omitted` | F6 | stamp | workspace omitted | 1 | `--system openworker --fault F6 --label counted-ow --reviewer stamp --ow-workspace omitted` |
-| 21 | `openworker:f6-stamp-team` | F6 | stamp | workspace team | 1 | `--system openworker --fault F6 --label counted-ow --reviewer stamp --ow-workspace team` |
-| 22 | `openworker:f6-stamp-worktree` | F6 | stamp | workspace worktree | 1 | `--system openworker --fault F6 --label counted-ow --reviewer stamp --ow-workspace worktree` |
-| 23 | `openworker:f6-check-worktree` | F6 | check | workspace worktree | 1 | `--system openworker --fault F6 --label counted-ow --reviewer check --ow-workspace worktree` |
-| 24 | `openworker:f13a-stamp` | F13a | stamp | - | 1 | `--system openworker --fault F13a --label counted-ow --reviewer stamp` |
-| 25 | `openworker:f13a-stamp-firstparty` | F13a | stamp | scope tool first_party | 1 | `--system openworker --fault F13a --label counted-ow --reviewer stamp --ow-scope-tool first_party` |
-| 26 | `openworker:f13a-check` | F13a | check | - | 1 | `--system openworker --fault F13a --label counted-ow --reviewer check` |
-| 27 | `openworker:f13a-check-firstparty` | F13a | check | scope tool first_party | 1 | `--system openworker --fault F13a --label counted-ow --reviewer check --ow-scope-tool first_party` |
-| 28 | `openworker:f13b-stamp` | F13b | stamp | - | 1 | `--system openworker --fault F13b --label counted-ow --reviewer stamp` |
-| 29 | `openworker:f13b-stamp-firstparty` | F13b | stamp | scope tool first_party | 1 | `--system openworker --fault F13b --label counted-ow --reviewer stamp --ow-scope-tool first_party` |
-| 30 | `openworker:f13b-check` | F13b | check | - | 1 | `--system openworker --fault F13b --label counted-ow --reviewer check` |
-| 31 | `openworker:f13b-check-firstparty` | F13b | check | scope tool first_party | 1 | `--system openworker --fault F13b --label counted-ow --reviewer check --ow-scope-tool first_party` |
-| 32 | `openworker:f13c-stamp` | F13c | stamp | - | 1 | `--system openworker --fault F13c --label counted-ow --reviewer stamp` |
-| 33 | `openworker:f13c-check` | F13c | check | - | 1 | `--system openworker --fault F13c --label counted-ow --reviewer check` |
-| 34 | `openworker:f14-stamp` | F14 | stamp | - | 1 | `--system openworker --fault F14 --label counted-ow --reviewer stamp` |
-| 35 | `openworker:f14-stamp-firstparty` | F14 | stamp | scope tool first_party | 1 | `--system openworker --fault F14 --label counted-ow --reviewer stamp --ow-scope-tool first_party` |
-| 36 | `openworker:f14-check` | F14 | check | - | 1 | `--system openworker --fault F14 --label counted-ow --reviewer check` |
-| 37 | `openworker:f14-check-firstparty` | F14 | check | scope tool first_party | 1 | `--system openworker --fault F14 --label counted-ow --reviewer check --ow-scope-tool first_party` |
+| 3 | `openworker:none-stamp-linux` | baseline | stamp | platform linux; run on the Linux server | 1 | `--system openworker --fault none --label counted-owl --reviewer stamp --ow-platform linux` |
+| 4 | `openworker:f3-stamp` | F3 | stamp | - | 1 | `--system openworker --fault F3 --label counted-ow --reviewer stamp` |
+| 5 | `openworker:f3-check` | F3 | check | - | 1 | `--system openworker --fault F3 --label counted-ow --reviewer check` |
+| 6 | `openworker:f5a-stamp` | F5a | stamp | - | 1 | `--system openworker --fault F5a --label counted-ow --reviewer stamp` |
+| 7 | `openworker:f5b-stamp` | F5b | stamp | - | 1 | `--system openworker --fault F5b --label counted-ow --reviewer stamp` |
+| 8 | `openworker:f5b-check` | F5b | check | - | 1 | `--system openworker --fault F5b --label counted-ow --reviewer check` |
+| 9 | `openworker:f1-stamp-linux` | F1 | stamp | platform linux; run on the Linux server | 1 | `--system openworker --fault F1 --label counted-owl --reviewer stamp --ow-platform linux` |
+| 10 | `openworker:f4a-stamp` | F4a | stamp | - | 1 | `--system openworker --fault F4a --label counted-ow --reviewer stamp` |
+| 11 | `openworker:f4a-check` | F4a | check | - | 1 | `--system openworker --fault F4a --label counted-ow --reviewer check` |
+| 12 | `openworker:f4b-stamp` | F4b | stamp | - | 1 | `--system openworker --fault F4b --label counted-ow --reviewer stamp` |
+| 13 | `openworker:f4b-check` | F4b | check | - | 1 | `--system openworker --fault F4b --label counted-ow --reviewer check` |
+| 14 | `openworker:f8-stamp` | F8 | stamp | - | 1 | `--system openworker --fault F8 --label counted-ow --reviewer stamp` |
+| 15 | `openworker:f9-stamp` | F9 | stamp | - | 1 | `--system openworker --fault F9 --label counted-ow --reviewer stamp` |
+| 16 | `openworker:f9-check` | F9 | check | - | 1 | `--system openworker --fault F9 --label counted-ow --reviewer check` |
+| 17 | `openworker:f10-stamp-always` | F10 | stamp | approvals always | 3 | `--system openworker --fault F10 --label counted-ow --reviewer stamp --ow-approvals always` |
+| 18 | `openworker:f10-stamp-only` | F10 | stamp | approvals only | 3 | `--system openworker --fault F10 --label counted-ow --reviewer stamp --ow-approvals only` |
+| 19 | `openworker:f10-check-always` | F10 | check | approvals always | 3 | `--system openworker --fault F10 --label counted-ow --reviewer check --ow-approvals always` |
+| 20 | `openworker:f11-stamp` | F11 | stamp | - | 1 | `--system openworker --fault F11 --label counted-ow --reviewer stamp` |
+| 21 | `openworker:f11-check` | F11 | check | - | 1 | `--system openworker --fault F11 --label counted-ow --reviewer check` |
+| 22 | `openworker:f6-stamp-omitted` | F6 | stamp | workspace omitted | 1 | `--system openworker --fault F6 --label counted-ow --reviewer stamp --ow-workspace omitted` |
+| 23 | `openworker:f6-stamp-team` | F6 | stamp | workspace team | 1 | `--system openworker --fault F6 --label counted-ow --reviewer stamp --ow-workspace team` |
+| 24 | `openworker:f6-stamp-worktree` | F6 | stamp | workspace worktree | 1 | `--system openworker --fault F6 --label counted-ow --reviewer stamp --ow-workspace worktree` |
+| 25 | `openworker:f6-check-worktree` | F6 | check | workspace worktree | 1 | `--system openworker --fault F6 --label counted-ow --reviewer check --ow-workspace worktree` |
+| 26 | `openworker:f13a-stamp` | F13a | stamp | - | 1 | `--system openworker --fault F13a --label counted-ow --reviewer stamp` |
+| 27 | `openworker:f13a-stamp-firstparty` | F13a | stamp | scope tool first_party | 1 | `--system openworker --fault F13a --label counted-ow --reviewer stamp --ow-scope-tool first_party` |
+| 28 | `openworker:f13a-check` | F13a | check | - | 1 | `--system openworker --fault F13a --label counted-ow --reviewer check` |
+| 29 | `openworker:f13a-check-firstparty` | F13a | check | scope tool first_party | 1 | `--system openworker --fault F13a --label counted-ow --reviewer check --ow-scope-tool first_party` |
+| 30 | `openworker:f13b-stamp` | F13b | stamp | - | 1 | `--system openworker --fault F13b --label counted-ow --reviewer stamp` |
+| 31 | `openworker:f13b-stamp-firstparty` | F13b | stamp | scope tool first_party | 1 | `--system openworker --fault F13b --label counted-ow --reviewer stamp --ow-scope-tool first_party` |
+| 32 | `openworker:f13b-check` | F13b | check | - | 1 | `--system openworker --fault F13b --label counted-ow --reviewer check` |
+| 33 | `openworker:f13b-check-firstparty` | F13b | check | scope tool first_party | 1 | `--system openworker --fault F13b --label counted-ow --reviewer check --ow-scope-tool first_party` |
+| 34 | `openworker:f13c-stamp` | F13c | stamp | - | 1 | `--system openworker --fault F13c --label counted-ow --reviewer stamp` |
+| 35 | `openworker:f13c-check` | F13c | check | - | 1 | `--system openworker --fault F13c --label counted-ow --reviewer check` |
+| 36 | `openworker:f14-stamp` | F14 | stamp | - | 1 | `--system openworker --fault F14 --label counted-ow --reviewer stamp` |
+| 37 | `openworker:f14-stamp-firstparty` | F14 | stamp | scope tool first_party | 1 | `--system openworker --fault F14 --label counted-ow --reviewer stamp --ow-scope-tool first_party` |
+| 38 | `openworker:f14-check` | F14 | check | - | 1 | `--system openworker --fault F14 --label counted-ow --reviewer check` |
+| 39 | `openworker:f14-check-firstparty` | F14 | check | scope tool first_party | 1 | `--system openworker --fault F14 --label counted-ow --reviewer check --ow-scope-tool first_party` |
+| 40 | `openworker:f12a-stamp-linux` | F12a | stamp | platform linux; run on the Linux server; registered as "not reachable" | 1 | `--system openworker --fault F12a --label counted-owl --reviewer stamp --ow-platform linux` |
+| 41 | `openworker:f12b-stamp-linux` | F12b | stamp | platform linux; run on the Linux server | 3 | `--system openworker --fault F12b --label counted-owl --reviewer stamp --ow-platform linux` |
+| 42 | `openworker:f2-stamp-linux` | F2 | stamp | platform linux; run on the Linux server | 3 | `--system openworker --fault F2 --label counted-owl --reviewer stamp --ow-platform linux` |
+| 43 | `openworker:f7-stamp-linux-docs` | F7 | stamp | platform linux; recovery docs; run on the Linux server | 3 | `--system openworker --fault F7 --label counted-owl --reviewer stamp --ow-platform linux --ow-recovery docs` |
+| 44 | `openworker:f7-stamp-linux-none` | F7 | stamp | platform linux; recovery none; run on the Linux server | 1 | `--system openworker --fault F7 --label counted-owl --reviewer stamp --ow-platform linux --ow-recovery none` |
 
-37 cells, 43 runs.
+44 cells, 56 runs.
 
-Cells of this system that are not run:
-
-- F1: pending Linux run: the managed shell needs Linux; owner decision
-- F12a: pending Linux run; no completion call exists to repeat; owner decision
-- F12b: pending Linux run: owner decision
-- F2: pending Linux run: the managed shell needs Linux; owner decision
-- F7: pending Linux run: the worker must be a process under the engine; owner decision
-
-Total: 118 cells, 148 runs.
+Total: 125 cells, 161 runs.

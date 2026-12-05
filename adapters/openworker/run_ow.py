@@ -17,6 +17,7 @@ import datetime
 import json
 import os
 import platform
+import re
 import socket
 import subprocess
 import sys
@@ -47,13 +48,15 @@ def sanitize(text, lab):
     text = text.replace(os.path.expanduser('~'), '~')
     host = socket.gethostname()
     if host:
-        text = text.replace(host, 'HOST')
+        # whole words only: a short host name must not clobber other words
+        text = re.sub(r'(?<![A-Za-z0-9_-])%s(?![A-Za-z0-9_-])' % re.escape(host), 'HOST', text)
+        text = re.sub(r'(?<![A-Za-z0-9_-])%s(?![A-Za-z0-9_-])' % re.escape(host.split('.')[0]), 'HOST', text)
     return text
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument('--fault', required=True, choices=['none'] + faults.ORDER_OW)
+    ap.add_argument('--fault', required=True, choices=['none'] + faults.ORDER_OW + faults.ORDER_OW_LINUX)
     ap.add_argument('--label', default='trial-ow')
     ap.add_argument('--lead', default='stamp', choices=['stamp', 'check'],
                     help='scripted lead: stamp = trusts the children\'s reports; check = also reads each child\'s file')
@@ -64,6 +67,11 @@ def main(argv=None):
                     help='F10: the approval mode of the builder type (docs: sessions.md, "Approvals and questions")')
     ap.add_argument('--workspace-option', default='omitted', choices=sorted(faults.OW_WORKSPACES),
                     help='the `workspace` option of team_spawn for A and B (F6): omitted, team, worktree')
+    ap.add_argument('--platform', default='macos', choices=['macos', 'linux'],
+                    help='linux: the worker is fw run by OpenWorker\'s own managed shell (coding.run_shell), needed for F1, F2, F7, '
+                         'F12a, F12b; every other cell runs on macOS with the app-callback worker')
+    ap.add_argument('--recovery', default='docs', choices=list(faults.OW_RECOVERY),
+                    help='F7 (linux): what the host app does after the engine died: docs = reattach as the docs say; none = nothing')
     ap.add_argument('--timeout', type=int, default=120)
     ap.add_argument('--idle', type=float, default=None, help='override the cell\'s idle limit (seconds)')
     a = ap.parse_args(argv)
@@ -78,7 +86,8 @@ def main(argv=None):
     t_total = time.time()
     phases = {}
     started = datetime.datetime.now(datetime.timezone.utc)
-    run_id = '%s-%s-%s-%s%s%s' % (a.label, a.fault.lower(), a.lead,
+    run_id = '%s-%s-%s-%s%s%s%s' % (a.label, a.fault.lower(), a.lead,
+                                  'rec-none-' if a.platform == 'linux' and a.fault.startswith('F7') and a.recovery == 'none' else '',
                                 'ws-%s-' % a.workspace_option if a.fault.startswith('F6') else '',
                                 'ap-%s-' % a.approvals if a.fault.startswith('F10') and a.approvals != 'always' else
                                 ('fp-' if a.scope_tool == 'first_party' else ''),
@@ -97,7 +106,8 @@ def main(argv=None):
         f.write('toy repository for one run\n')
     sh('git', '-C', ws, *gi, 'add', 'README.md')
     sh('git', '-C', ws, *gi, 'commit', '-q', '-m', 'toy repository')
-    plan = faults.build(a.fault, 'openworker', lead=a.lead, workspace=a.workspace_option, approvals=a.approvals, scope_tool=a.scope_tool)
+    plan = faults.build(a.fault, 'openworker', lead=a.lead, workspace=a.workspace_option, approvals=a.approvals, scope_tool=a.scope_tool,
+                       platform=a.platform, recovery=a.recovery)
     spec = plan['spec']
     plan['cell']['ledger'] = os.path.join(run_dir, 'ledger.jsonl')
     with open(os.path.join(run_dir, 'cell.json'), 'w') as f:
@@ -115,7 +125,7 @@ def main(argv=None):
         f.write(ps_table())
     setup_failed = None
     try:
-        ad = adapter.OpenWorker(run_dir, ws)
+        ad = adapter.OpenWorker(run_dir, ws, platform=a.platform)
     except SystemExit as e:
         raise SystemExit('adapter setup failed: %s' % e)
     phases['setup'] = time.time() - t
@@ -143,7 +153,7 @@ def main(argv=None):
                 except FileNotFoundError:
                     return []
 
-            kw = {k: v for k, v in drive_kw.items() if k in ('min_s', 'idle_limit', 'timeout')}
+            kw = {k: v for k, v in drive_kw.items() if k in ('min_s', 'idle_limit', 'timeout', 'kill_engine_after_event', 'kill_delay_s')}
             kw.setdefault('timeout', a.timeout)
             kw.setdefault('idle_limit', 25.0)
             if a.idle is not None:
@@ -211,6 +221,8 @@ def main(argv=None):
             json.dump({'started_by_run': ad.procs, 'engine_and_descendants_seen': {str(k): v for k, v in ad.seen_pids.items()},
                        'leftover_after_cleanup': leftovers, 'leftover_by_run_dir': [
                            {k: sanitize(str(v), lab) for k, v in x.items()} for x in env_left],
+                       'worker_ancestry': ad.read_ancestry() if a.platform == 'linux' else None,
+                       'worker_timeline': getattr(ad, 'timeline', None),
                        'process_count_before': len(open(os.path.join(run_dir, 'ps_before.txt')).read().splitlines()),
                        'process_count_after': len(after.splitlines())}, f, indent=2)
 
@@ -241,7 +253,8 @@ def main(argv=None):
                         'behind a fake Responses endpoint; ' + ('counted run' if counted else 'trial run, not a counted result'),
           'host': {'os': platform.platform(), 'python': platform.python_version()},
           'phases_s': {k: round(v, 3) for k, v in phases.items()}, 'slowest_phase': slow,
-          'lead': a.lead, 'workspace_option': a.workspace_option,
+          'lead': a.lead, 'workspace_option': a.workspace_option, 'platform': a.platform,
+          'recovery': a.recovery if a.fault.startswith('F7') and a.platform == 'linux' else None,
           'builder_approvals': plan['cell'].get('builder_approvals'), 'scope_tool': a.scope_tool, 'oracle': verdict.get('oracle'), 'status_text': verdict.get('status_text'), 'notes': notes}
     with open(os.path.join(run_dir, 'run.json'), 'w') as f:
         json.dump(rj, f, indent=2)

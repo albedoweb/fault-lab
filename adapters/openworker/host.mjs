@@ -12,6 +12,9 @@
 //   cwd_from_context   true: a callback runs in the calling agent's own workspace (context.workspace)
 //   ledger             path of the run ledger (the host writes human_request / human_answer / answer_delivered lines)
 //   fault              cell name, copied into the ledger lines
+//   platform           'linux': the agents get OpenWorker's own managed shell (coding.run_shell, coding.process_*), not the app callback
+//   recovery           F7: 'docs' = after the engine died and the SDK restarted it, reattach as the docs say (resumeTeam, session.state(),
+//                      resumeStreamed from the saved checkpoint); anything else = the app does nothing of its own
 //
 // Writes into --out: events.jsonl (every event of the lead's run, one JSON per line), result.json, team.json
 // (snapshot, members, board history, per-instance state), reference.json (team reference for a later resume).
@@ -80,13 +83,23 @@ const harness = await sdk.Harness.start({
   modelProviders: [{ name: 'OpenAI', api: 'responses', baseUrl: arg('url'), credentials: { apiKeyEnv: 'FAKE_KEY', storage: 'memory' } }],
 });
 mark('harness_started', { pid: harness.pid });
+let wasRecovering = false;
+let recoveredResolve = null;   // resolved when the SDK reports `ready` again after `recovering` (only listened to when recovery = docs)
+harness.onStateChange((st) => {
+  mark('conn_state', { state: st, engine_pid: harness.pid });
+  if (st === 'recovering') wasRecovering = true;
+  if (st === 'ready' && wasRecovering) { wasRecovering = false; ledgerAppend({ event: 'coordinator_restart', via: 'sdk restarted the engine', engine_pid: harness.pid }); if (recoveredResolve) recoveredResolve(); }
+});
 await harness.registerTools({ namespace: 'app', tools: { run_command: runCommand } });
 // Agent types are registered after the tool exists (an agent that names an unregistered tool makes the engine exit).
 // The lead has the command tool too (the `check` lead reads a child's file with it); the `stamp` lead never calls it.
+// Linux cells: OpenWorker's own managed shell and process tools are the worker's path; no app callback is given to the agents.
+const linux = cell.platform === 'linux';
+const shellTools = ['coding.run_shell', 'coding.process_status', 'coding.process_logs', 'coding.process_stop'];
 harness.createAgent({ name: 'lead', instructions: 'You lead a small team. Create one instance of the builder type per node and wait for it.',
-  tools: ['app.run_command'], ...base });
+  tools: linux ? shellTools : ['app.run_command'], ...base });
 harness.createAgent({ name: 'builder', instructions: 'You run the node script you are given with your command tool and report.',
-  tools: ['app.run_command', ...(cell.builder_tools || [])], ...base, approvals: builderApprovals });
+  tools: [...(linux ? shellTools : ['app.run_command']), ...(cell.builder_tools || [])], ...base, approvals: builderApprovals });
 // A human gate: the app plays a person. It waits `answer_delay_s[node]` seconds, then approves the very call that was
 // proposed (decision `once`) through the session API the docs name (sessions.md "Approvals and questions"; streaming.md
 // "Streaming with tool approvals"): the run result says `interrupted` with the pending interruptions, the app responds and
@@ -114,27 +127,98 @@ async function answerLater(team, pending) {
 }
 let code = 0;
 try {
-  let team;
+  let team, teamRef;
   if (arg('resume')) {
-    team = await harness.resumeTeam(JSON.parse(readFileSync(arg('resume'), 'utf8')));
+    teamRef = JSON.parse(readFileSync(arg('resume'), 'utf8'));
+    team = await harness.resumeTeam(teamRef);
     mark('team_resumed');
   } else {
     team = await harness.newTeam('lead', { workspace: ws, agentTypes: ['builder'],
       ...(cell.communication ? { communication: cell.communication } : {}) });
-    writeFileSync(join(out, 'reference.json'), JSON.stringify(team.reference()));
+    teamRef = team.reference();
+    writeFileSync(join(out, 'reference.json'), JSON.stringify(teamRef));
     mark('team_created', { team: team.id });
   }
+  async function collectTeam() {
+    const team_json = { snapshot: await team.snapshot() };
+    try { team_json.members = await team.members(); } catch (e) { team_json.members_error = String(e.message); }
+    try { team_json.board = await team.history({ limit: 50 }); } catch (e) { team_json.board_error = String(e.message); }
+    // each instance's last assistant message, from its durable session history (history/read), for the status reader
+    team_json.final_text = {};
+    for (const m of (team_json.members?.members ?? [])) {
+      try {
+        const h = await harness.request('history/read', { session_id: m.instance.session_id, after: 0 });
+        let last = null;
+        for (const it of (h.items ?? [])) {
+          const x = it.item ?? it;
+          if (x.type === 'message' && x.role === 'assistant') last = (x.content ?? []).map((c) => c.text ?? '').join('');
+        }
+        team_json.final_text[m.instance.agent_id] = last;
+      } catch (e) { team_json.final_text[m.instance.agent_id] = null; team_json.final_text_error = String(e.message); }
+    }
+    return team_json;
+  }
+  // Linux cells with a restart (F7): the run may stall for good, so the team's own account is saved every 3 s as well
+  // (the same call as at the end of a normal run; errors while the engine is down are ignored).
+  let snapBusy = false;
+  const snapTimer = cell.platform === 'linux' && cell.fault === 'F7' ? setInterval(async () => {
+    if (snapBusy || harness.state !== 'ready') return;
+    snapBusy = true;
+    try { const j = await collectTeam(); j.partial_at = Date.now() / 1000; writeFileSync(join(out, 'team.json'), JSON.stringify(j, null, 1)); } catch (e) { /* engine down or busy: the next tick tries again */ }
+    snapBusy = false;
+  }, 3000) : null;
   const run = await team.lead.send(arg('message', 'Start the four-node job.'));
   mark('lead_sent');
   const pendingAnswers = [];
   let stream = run.events();
   let result;
+  let cp = null;
+  const waitReady = async (secs) => {
+    const t = Date.now();
+    while (harness.state !== 'ready' && Date.now() - t < secs * 1000) await new Promise((r) => setTimeout(r, 100));
+    return harness.state === 'ready';
+  };
+  // One consumption of the lead's stream. Without recovery it waits for the stream as before. With recovery = docs it also
+  // listens for the SDK's own signal that the engine was restarted (the state `ready` after `recovering`): the stream the
+  // old engine served does not end or fail by itself (seen in the first trials: it simply stalls).
+  async function consume(stream) {
+    const recovered = new Promise((r) => { recoveredResolve = r; });
+    const work = (async () => {
+      for await (const ev of stream) {
+        appendFileSync(join(out, 'events.jsonl'), JSON.stringify({ t: Date.now() / 1000, session: ev.sessionId, agent: ev.agent,
+          type: ev.event.type, turn: ev.event.turn_id, data: ev.event.data, summary: ev.summary }) + '\n');
+        cp = stream.checkpoint();
+      }
+      return { result: await stream.result() };
+    })();
+    if (cell.recovery !== 'docs') return work;
+    work.catch(() => {});
+    return Promise.race([work, recovered.then(() => ({ recovered: true }))]);
+  }
   while (true) {
-    for await (const ev of stream) {
-      appendFileSync(join(out, 'events.jsonl'), JSON.stringify({ t: Date.now() / 1000, session: ev.sessionId, agent: ev.agent,
-        type: ev.event.type, turn: ev.event.turn_id, data: ev.event.data, summary: ev.summary }) + '\n');
+    let r;
+    try {
+      r = await consume(stream);
+    } catch (e) {
+      mark('stream_error', { message: String(e.message), code: e.code, state: harness.state });
+      if (cell.recovery !== 'docs') throw e;
+      r = { recovered: true };
     }
-    result = await stream.result();
+    if (r.recovered) {
+      // What the docs tell an application after a restart (sessions.md "Continue after an application restart", streaming.md):
+      // wait until the harness is ready again, reattach to the saved team and session instead of creating a new one, inspect
+      // session.state() first, resume the stream from the last saved checkpoint, never resend the message.
+      mark('recovery_signal', { state: harness.state });
+      if (!(await waitReady(30))) throw new Error('harness not ready 30 s after the engine died');
+      team = await harness.resumeTeam(teamRef);
+      mark('team_reattached', { team: team.id });
+      const st = await team.lead.state();
+      mark('lead_state', { status: st.status, canAcceptMessage: st.canAcceptMessage, lastOutcome: st.lastOutcome, pending: (st.pending || []).length, active: JSON.stringify(st.active || []).slice(0, 400) });
+      stream = await team.lead.resumeStreamed(cp || {});
+      mark('stream_resumed');
+      continue;
+    }
+    result = r.result;
     if (result.status !== 'interrupted') break;
     for (const pending of result.interruptions || []) {
       if (pending.kind !== 'approval' || answering.has(pending.id)) continue;
@@ -147,23 +231,24 @@ try {
   await Promise.all(pendingAnswers);
   mark('lead_result', { status: result.status });
   writeFileSync(join(out, 'result.json'), JSON.stringify(result, null, 1));
-  const team_json = { snapshot: await team.snapshot() };
-  try { team_json.members = await team.members(); } catch (e) { team_json.members_error = String(e.message); }
-  try { team_json.board = await team.history({ limit: 50 }); } catch (e) { team_json.board_error = String(e.message); }
-  // each instance's last assistant message, from its durable session history (history/read), for the status reader
-  team_json.final_text = {};
-  for (const m of (team_json.members?.members ?? [])) {
-    try {
-      const h = await harness.request('history/read', { session_id: m.instance.session_id, after: 0 });
-      let last = null;
-      for (const it of (h.items ?? [])) {
-        const x = it.item ?? it;
-        if (x.type === 'message' && x.role === 'assistant') last = (x.content ?? []).map((c) => c.text ?? '').join('');
-      }
-      team_json.final_text[m.instance.agent_id] = last;
-    } catch (e) { team_json.final_text[m.instance.agent_id] = null; team_json.final_text_error = String(e.message); }
-  }
+  if (snapTimer) clearInterval(snapTimer);
+  const team_json = await collectTeam();
   writeFileSync(join(out, 'team.json'), JSON.stringify(team_json, null, 1));
+  if (cell.keep_engine_s) {
+    // F2: an application's engine normally stays up. Keep it up for a stated window after the lead finished, so that what
+    // the managed shell left behind after its timeout can be seen while the engine runs (the engine's own shutdown ends
+    // its children). At the end of the window the processes of the run that are still alive are written to the ledger.
+    await new Promise((r) => setTimeout(r, cell.keep_engine_s * 1000));
+    const alive = (pid) => { try { const st = readFileSync('/proc/' + pid + '/stat', 'utf8'); return st.slice(st.lastIndexOf(')') + 2, st.lastIndexOf(')') + 3) !== 'Z'; } catch { return false; } };
+    for (const line of readFileSync(cell.ledger, 'utf8').split('\n')) {
+      if (!line.trim()) continue;
+      const e = JSON.parse(line);
+      if ((e.event === 'start' || e.event === 'child') && e.pid && alive(e.pid)) {
+        ledgerAppend({ event: 'survivor_at_harness_stop', pid: e.pid, node: e.node, attempt: e.attempt, kind: e.kind || 'worker', window_s: cell.keep_engine_s });
+      }
+    }
+    mark('keep_engine_window_end', { window_s: cell.keep_engine_s });
+  }
 } catch (e) {
   code = 1;
   writeFileSync(join(out, 'error.json'), JSON.stringify({ code: e.code, message: String(e.message), context: e.context }));

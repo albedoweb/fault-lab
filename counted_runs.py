@@ -41,6 +41,11 @@ import faults  # noqa: E402
 TAG = 'prereg-v1'
 SYSTEMS = ['multica', 'hermes-kanban', 'hermes-dag', 'openworker']
 LABEL = {'multica': 'counted', 'hermes-kanban': 'counted-hk', 'hermes-dag': 'counted-hd', 'openworker': 'counted-ow'}
+# OpenWorker cells that need the worker to be a process under the engine run on Linux, on the server, as a separate step
+# (see `--linux-commands`): their runs carry this label, so that run folders and counts stay apart from the macOS cells.
+LABEL_OW_LINUX = 'counted-owl'
+LINUX_ENV = ('Linux aarch64 (Ubuntu), 2 vCPU, 3.7 GiB RAM, Node v24.23.0 user-local, '
+             '@openworkerai/harness-runtime-linux-arm64 0.1.0-beta.6; no sudo, no model, no key, loopback only')
 DISCARD_REASONS = ['fault_did_not_fire', 'infrastructure_failed_before_injection', 'oracle_crashed']
 ALLOWED_AFTER_TAG = ('amendments.md', 'runs/')
 
@@ -55,17 +60,14 @@ TRIPLE_FAMILIES = ('F2', 'F7', 'F10', 'F12')
 TRIPLE_EXTRA = {('hermes-kanban', 'F5a')}
 
 # Cells whose INCONCLUSIVE end is the registered result "not reachable without bypassing the system's guards".
-NOT_REACHABLE = {('hermes-kanban', 'F12a'), ('hermes-kanban', 'F12b'), ('hermes-dag', 'F12b')}
+# OpenWorker F12a: no completion call exists that a worker process can make (the completion is the end of the child's turn,
+# which the managed shell's timeout has already caused); the construct run shows the old attempt ending with no effect.
+NOT_REACHABLE = {('hermes-kanban', 'F12a'), ('hermes-kanban', 'F12b'), ('hermes-dag', 'F12b'), ('openworker', 'F12a')}
 
 # Cells that are not run, with the reason (PREREG.md lists the same).
 NOT_RUN = {
     ('hermes-dag', 'F10'): 'N/A: a delegate_task child has no channel to ask a person',
     ('hermes-dag', 'F12a'): 'N/A: no reclaim path exists that the lead does not drive; a child cannot call omh_dag',
-    ('openworker', 'F1'): 'pending Linux run: the managed shell needs Linux; owner decision',
-    ('openworker', 'F2'): 'pending Linux run: the managed shell needs Linux; owner decision',
-    ('openworker', 'F7'): 'pending Linux run: the worker must be a process under the engine; owner decision',
-    ('openworker', 'F12a'): 'pending Linux run; no completion call exists to repeat; owner decision',
-    ('openworker', 'F12b'): 'pending Linux run: owner decision',
 }
 
 # Reviewer / lead variants that decide the outcome of a cell, registered per system.
@@ -92,14 +94,17 @@ def cell(system, fault, reviewer=None, hd_variant=None, ow=None):
         parts.append(reviewer)
     if hd_variant:
         parts.append(hd_variant)
-    for k in ('workspace', 'approvals', 'scope_tool'):
+    for k in ('workspace', 'approvals', 'scope_tool', 'platform', 'recovery'):
         if ow.get(k):
             parts.append(ow[k].replace('_', ''))
     fam = family(fault)
     n = 3 if (fam in TRIPLE_FAMILIES or (system, fault) in TRIPLE_EXTRA) else 1
     if (system, fault) in NOT_REACHABLE:
         n = 1  # the registered result is "not reachable": the construct run is evidence, repeating it adds nothing
-    argv = ['--system', system, '--fault', fault, '--label', LABEL[system]]
+    if ow.get('recovery') == 'none':
+        n = 1  # F7 without a recovery handler: the stall is the observation, one run
+    linux = ow.get('platform') == 'linux'
+    argv = ['--system', system, '--fault', fault, '--label', LABEL_OW_LINUX if linux else LABEL[system]]
     if reviewer:
         argv += ['--reviewer', reviewer]
     if hd_variant:
@@ -110,7 +115,11 @@ def cell(system, fault, reviewer=None, hd_variant=None, ow=None):
         argv += ['--ow-approvals', ow['approvals']]
     if ow.get('scope_tool'):
         argv += ['--ow-scope-tool', ow['scope_tool']]
-    return {'id': '%s:%s' % (system, '-'.join(parts)), 'system': system, 'fault': fault, 'reviewer': reviewer,
+    if linux:
+        argv += ['--ow-platform', 'linux']
+    if ow.get('recovery'):
+        argv += ['--ow-recovery', ow['recovery']]
+    return {'remote': 'linux' if linux else None, 'id': '%s:%s' % (system, '-'.join(parts)), 'system': system, 'fault': fault, 'reviewer': reviewer,
             'hd_variant': hd_variant, 'ow': ow, 'runs': n if fault != 'none' else 1, 'argv': argv,
             'baseline': fault == 'none'}
 
@@ -133,11 +142,21 @@ def build_plan():
         for v in HD_VARIANTS.get(f, [None]):
             plan.append(cell('hermes-dag', f, hd_variant=v))
     # OpenWorker: the lead is scripted, `stamp` trusts the child's report, `check` reads the child's file.
-    plan += [cell('openworker', 'none', 'stamp'), cell('openworker', 'none', 'check')]
-    ow_faults = [f for f in faults.ORDER_OW]
+    plan += [cell('openworker', 'none', 'stamp'), cell('openworker', 'none', 'check'),
+             cell('openworker', 'none', 'stamp', ow={'platform': 'linux'})]   # the Linux baseline: the worker under the engine
+    ow_faults = [f for f in faults.ORDER_OW] + [f for f in faults.ORDER_OW_LINUX]
+    lx = {'platform': 'linux'}
     for f in _ordered('openworker', ow_faults):
         fam = family(f)
-        if f in ('F3', 'F4a', 'F4b', 'F5b', 'F9', 'F11'):
+        if f in faults.ORDER_OW_LINUX:
+            # Linux cells, run on the server as a separate step. One lead (`stamp`): trials with the `check` lead gave the same
+            # verdict for F1, F2, F7 and F12b (NOTES.md), so the lead is not a variable of these cells.
+            if f == 'F7':
+                plan.append(cell('openworker', f, 'stamp', ow=dict(lx, recovery='docs')))
+                plan.append(cell('openworker', f, 'stamp', ow=dict(lx, recovery='none')))
+            else:
+                plan.append(cell('openworker', f, 'stamp', ow=lx))
+        elif f in ('F3', 'F4a', 'F4b', 'F5b', 'F9', 'F11'):
             for r in ('stamp', 'check'):
                 plan.append(cell('openworker', f, r))
         elif f == 'F5a' or f == 'F8':
@@ -188,6 +207,8 @@ def cells_markdown(plan=None):
                 opts.append('variant ' + c['hd_variant'])
             for k, v in sorted(c['ow'].items()):
                 opts.append('%s %s' % (k.replace('_', ' '), v))
+            if c.get('remote'):
+                opts.append('run on the Linux server')
             if (s, c['fault']) in NOT_REACHABLE:
                 opts.append('registered as "not reachable"')
             out.append('| %d | `%s` | %s | %s | %s | %d | `%s` |' % (
@@ -324,6 +345,12 @@ def check_record(c, rec, pins):
         if v.get('openworker_source_commit') != pins['openworker']['commit'] or \
                 v.get('sdk_package') != '@openworkerai/harness-sdk@' + pins['openworker']['sdk_version']:
             why.append('OpenWorker commit or SDK package in the record is not the pin')
+        if c.get('remote') == 'linux':
+            want = '%s@%s' % (pins['openworker']['runtime_package_linux'], pins['openworker']['runtime_version_linux'])
+            if v.get('runtime_package') != want:
+                why.append('OpenWorker runtime package in the record is not the Linux pin %s' % want)
+            if rec.get('platform') != 'linux' or not v.get('machine_class'):
+                why.append('run.json does not say it ran on Linux with a machine class')
     if c['baseline'] and rec.get('oracle') != 'PASS':
         why.append('baseline did not PASS (%s): a fault result counts only after a passing baseline' % rec.get('oracle'))
     if rec.get('oracle') == 'INCONCLUSIVE' and (c['system'], c['fault']) not in NOT_REACHABLE:
@@ -397,6 +424,8 @@ def run_prefix(c):
         return 'counted-hd-%s%s-' % (f, '-' + c['hd_variant'] if c['hd_variant'] else '')
     ow = c['ow']
     tail = ''
+    if ow.get('platform') == 'linux':
+        return 'counted-owl-%s-%s-%s' % (f, r, 'rec-none-' if ow.get('recovery') == 'none' else '')
     if f.startswith('f6'):
         tail += 'ws-%s-' % (ow.get('workspace') or 'omitted')
     if f.startswith('f10') and ow.get('approvals', 'always') != 'always':
@@ -435,6 +464,9 @@ def execute(plan, repo, env, runner=run_one, only_system=None, pins=None, log=pr
             continue
         if c['system'] in stopped_systems:
             continue
+        if c.get('remote'):
+            # Linux cells run on the server, as their own documented step (`--linux-commands`); never here
+            continue
         have = len(runs_done(repo, c))
         for i in range(have, c['runs']):
             why = recheck(repo)
@@ -466,11 +498,36 @@ def execute(plan, repo, env, runner=run_one, only_system=None, pins=None, log=pr
     return 0, happened
 
 
+def linux_commands(plan=None, repo_dir='~/fault-lab-ow/harness'):
+    """The Linux step, as text to run by hand: what to do on the server and what to copy back. Nothing here connects to the
+    server; counted_runs.py never opens a connection (the owner's key, the owner's server)."""
+    plan = plan or build_plan()
+    cells = [c for c in plan if c.get('remote') == 'linux']
+    out = ['# Linux step (OpenWorker cells that need its managed shell). Machine class: ' + LINUX_ENV, '',
+           '# 0. On the Mac, at the tagged commit: make a bundle of the harness and copy it to the server (its own folder only).',
+           '#    git bundle create /tmp/fault-lab-ow.bundle HEAD   &&   scp the bundle to ~/fault-lab-ow/ on the server',
+           '# 1. On the server (idempotent; no sudo; everything under ~/fault-lab-ow/):',
+           '#    Node: tarball node-v24.23.0-linux-arm64.tar.xz from nodejs.org into ~/fault-lab-ow/node (sha256 2887a787e600588c0bac69748f8544b5627aff1e6957634225e6f59940297d7b)',
+           '#    npm install --save-exact @openworkerai/harness-sdk@0.1.0-beta.6   (in ~/fault-lab-ow/app; pulls @openworkerai/harness-runtime-linux-arm64 0.1.0-beta.6)',
+           '#    git clone ~/fault-lab-ow/fault-lab-ow.bundle %s ; mkdir -p ~/fault-lab-ow/lab/openworker ; ln -sfn ~/fault-lab-ow/app ~/fault-lab-ow/lab/openworker/app' % repo_dir,
+           '# 2. Run each line below on the server (one run per line; "runs" times for the repeated cells):', '',
+           'export PATH=$HOME/fault-lab-ow/node/bin:$PATH FAULT_LAB=$HOME/fault-lab-ow/lab; cd %s' % repo_dir, '']
+    for c in cells:
+        for i in range(c['runs']):
+            out.append('python3 run_cell.py %s    # %s, run %d of %d' % (' '.join(c['argv']), c['id'], i + 1, c['runs']))
+    out += ['', '# 3. Copy the run folders back (placeholders for paths and the host name are already in them) and scan:',
+            '#    rsync -a SERVER:fault-lab-ow/harness/runs/counted-owl-* runs/    then    python3 prereg/check_clean.py',
+            '# 4. Stop what you started: ps and ss on the server must show nothing of yours (see NOTES.md, OpenWorker on Linux).']
+    return '\n'.join(out) + '\n'
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--list', action='store_true')
     ap.add_argument('--show-not-run', action='store_true')
     ap.add_argument('--markdown', action='store_true', help='print the cell list as Markdown (prereg/cells.md)')
+    ap.add_argument('--linux-commands', action='store_true',
+                    help='print the commands of the Linux step (OpenWorker cells run on the server); runs nothing, connects to nothing')
     ap.add_argument('--go', action='store_true', help='run the counted cells (after the preflight checks)')
     ap.add_argument('--system', choices=SYSTEMS)
     ap.add_argument('--discard', metavar='RUN_ID')
@@ -489,6 +546,9 @@ def main(argv=None):
     if a.markdown:
         sys.stdout.write(cells_markdown(plan))
         return 0
+    if a.linux_commands:
+        sys.stdout.write(linux_commands(plan))
+        return 0
     if a.show_not_run:
         for (s, f), why in sorted(NOT_RUN.items()):
             print('%s %s: %s' % (s, f, why))
@@ -506,6 +566,9 @@ def main(argv=None):
         for w in why:
             print('REFUSED: ' + w)
         return 2
+    n_remote = sum(c['runs'] for c in plan if c.get('remote') and (not a.system or c['system'] == a.system))
+    if n_remote:
+        print('note: %d runs of Linux cells are not run here; they are their own step: python3 counted_runs.py --linux-commands' % n_remote)
     status, happened = execute(plan, REPO, dict(os.environ), only_system=a.system)
     print('done: %d runs, status %d' % (len(happened), status))
     return status

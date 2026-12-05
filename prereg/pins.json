@@ -36,7 +36,9 @@
     "sdk_version": "0.1.0-beta.6",
     "runtime_package": "@openworkerai/harness-runtime-darwin-arm64",
     "runtime_version": "0.1.0-beta.6",
-    "note": "the adapter drives the npm package; the docs quoted in claims/openworker.json are those of the commit. npm latest and beta were both 0.1.0-beta.6 and main was still this commit when frozen"
+    "note": "the adapter drives the npm package; the docs quoted in claims/openworker.json are those of the commit. npm latest and beta were both 0.1.0-beta.6 and main was still this commit when frozen",
+    "runtime_package_linux": "@openworkerai/harness-runtime-linux-arm64",
+    "runtime_version_linux": "0.1.0-beta.6"
   },
   "environment": {
     "os": "macOS 26.7 arm64",
@@ -44,5 +46,13 @@
     "node": "v24.22.2",
     "go": "go1.27.3",
     "postgres": "17.12"
+  },
+  "environment_linux": {
+    "_note": "the OpenWorker cells that need its managed shell (F1, F2, F7, F12a, F12b, and a Linux baseline) run here; every other cell runs on the macOS machine above",
+    "machine_class": "Linux aarch64 (Ubuntu, kernel 6.8), 2 vCPU, 3.7 GiB RAM, a rented server shared with other services",
+    "python": "3.12.3",
+    "node": "v24.23.0",
+    "node_note": "user-local tarball (sha256 2887a787e600588c0bac69748f8544b5627aff1e6957634225e6f59940297d7b); the macOS runs used v24.22.2, the same major version",
+    "sdk_package": "@openworkerai/harness-sdk 0.1.0-beta.6 (npm, exact), runtime @openworkerai/harness-runtime-linux-arm64 0.1.0-beta.6"
   }
 }

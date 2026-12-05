@@ -57,7 +57,8 @@ class PlanTests(unittest.TestCase):
             else:
                 ow = c['ow']
                 faults.build(f, 'openworker', lead=c['reviewer'], workspace=ow.get('workspace', 'omitted'),
-                             approvals=ow.get('approvals', 'always'), scope_tool=ow.get('scope_tool', 'callback'))
+                             approvals=ow.get('approvals', 'always'), scope_tool=ow.get('scope_tool', 'callback'),
+                             platform=ow.get('platform', 'macos'), recovery=ow.get('recovery', 'docs'))
 
     def test_cell_ids_unique_and_labels_counted(self):
         plan = cr.build_plan()
@@ -252,6 +253,10 @@ def good_record(c, **over):
         v = {'openworker_source_commit': PINS['openworker']['commit'],
              'sdk_package': '@openworkerai/harness-sdk@' + PINS['openworker']['sdk_version']}
     rec = {'counted': True, 'harness_dirty': False, 'versions': v, 'oracle': 'PASS', 'dispatch_interval_seconds_used': 1}
+    if c.get('remote') == 'linux':
+        v['runtime_package'] = '@openworkerai/harness-runtime-linux-arm64@0.1.0-beta.6'
+        v['machine_class'] = 'Linux aarch64, 2 vCPU'
+        rec['platform'] = 'linux'
     rec.update(over)
     return rec
 

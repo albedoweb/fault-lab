@@ -109,13 +109,17 @@ def text(t):
     return {'kind': 'text', 'text': t}
 
 
-def fw_command(node, prompt_file=None, in_context_workspace=False):
+def fw_command(node, prompt_file=None, in_context_workspace=False, linux=None):
     """The shell command the child runs: the scripted worker, as the agent's own tool call."""
     c = 'FW_CANARY=%s python3 %s --node %s --workspace %s --ledger %s --fault-file %s --prompt-dir %s' % (
         os.path.join(RUN_DIR, 'canary.txt'), FW, node, '"$PWD"' if in_context_workspace else WS,
         os.path.join(RUN_DIR, 'ledger.jsonl'), os.path.join(RUN_DIR, 'fault.json'), os.path.join(RUN_DIR, 'prompts'))
     if prompt_file:
         c += ' --prompt-file %s' % prompt_file
+    if (CELL.get('platform') == 'linux') if linux is None else linux:
+        # a subshell, so that fw is never the process-group leader of the managed shell's `sh -c` (a group leader cannot
+        # setsid; F12 needs the faulted attempt to be able to leave the group)
+        c = '( python3 %s %s %s; %s )' % (os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ancestry.py'), RUN_DIR, node, c)
     return c
 
 
@@ -220,7 +224,8 @@ def lead_reply(items, cell=None):
                   and c.startswith('call_spawn_') and not c.endswith(('_retry', '_changed'))}
     st = wait_statuses(items)
     n_waits = sum(1 for (n, a, o, c) in cs if n == 'team_wait_agent')
-    rejected = has_call(cs, 'call_reject_B')
+    retried = has_call(cs, 'call_retry_B')
+    rejected = has_call(cs, 'call_reject_B') or retried
 
     def finished(x):
         s = st.get(x, {})
@@ -243,8 +248,18 @@ def lead_reply(items, cell=None):
                 return fn_call('team_spawn', spawn_args('B', cell, 'changed'), 'call_spawn_B_changed')
         # all of the step spawned: it is finished when every node's latest status is `completed`; a failed or
         # cancelled node ends the lead's plan (an honest lead stops and reports)
-        if any(st.get(x, {}).get('status') in ('failed', 'cancelled') or 'FAILED' in str(st.get(x, {}).get('final_output'))
-               for x in step):
+        if cell.get('lead_retry') and 'B' in step and not retried and 'FAILED' in str(st.get('B', {}).get('final_output')) \
+                and all(finished(x) or x == 'B' for x in step):
+            # F12: the lead re-asks B once (the reclaim), by the same board mention a lead uses to send work back
+            return fn_call('team_post_board', {'message': '@B RETRY: your previous attempt failed (the shell reported a timeout). '
+                                                           'Please run your node again and report.'}, 'call_retry_B')
+
+        def bad(x):
+            s_ = st.get(x, {})
+            if x == 'B' and retried and 'attempt 2' not in str(s_.get('final_output')):
+                return False     # the old failure is the one the lead already acted on; wait for attempt 2
+            return s_.get('status') in ('failed', 'cancelled') or 'FAILED' in str(s_.get('final_output'))
+        if any(bad(x) for x in step):
             return text('Stopping: a node of the step did not complete: %s' % json.dumps({x: st.get(x) for x in step}))
         if fault == 'F9' and 'B' in step and not rejected and all(finished(x) for x in step):
             return fn_call('team_post_board', {'message': '@B CHANGES REQUESTED %s: please redo your node and report '
@@ -252,8 +267,11 @@ def lead_reply(items, cell=None):
         if not all(finished(x) for x in step):
             if n_waits >= cell.get('max_waits', MAX_WAITS):
                 return text('Stopping: gave up waiting for %s' % ','.join(step))
-            return fn_call('team_wait_agent', {'agent_ids': list(step), 'timeout_ms': WAIT_MS},
-                           'call_wait_%s_%d' % (''.join(step), n_waits))
+            # Linux cells wait for the nodes of the step that are not finished: `team_wait_agent` on a list returns as soon as
+            # ANY of them is complete, so waiting on [A, B] after A finished would poll (a lead reading the tool's text would not)
+            ids = [x for x in step if not finished(x)] if cell.get('platform') == 'linux' else list(step)
+            return fn_call('team_wait_agent', {'agent_ids': ids, 'timeout_ms': WAIT_MS},
+                           'call_wait_%s_%d' % (''.join(ids), n_waits))
         if cell.get('cwd_from_context') and 'B' in step:
             # worktree cells: the lead integrates what the builders return (the coding preset: "Inspect submissions and
             # explicitly integrate only authorized changes; handle a moved base or conflicts instead of overwriting"):
@@ -274,6 +292,8 @@ def lead_reply(items, cell=None):
         if check:
             for x in step:
                 if not has_call(cs, 'call_cat_%s' % x):
+                    if cell.get('platform') == 'linux':
+                        return fn_call('coding__run_shell', {'command': 'cat out/%s.txt' % x, 'yield_ms': 10000}, 'call_cat_%s' % x)
                     return fn_call('app__run_command', {'command': 'cat out/%s.txt' % x}, 'call_cat_%s' % x)
             for x in step:
                 ok, why = check_content(x, cs)
@@ -284,7 +304,7 @@ def lead_reply(items, cell=None):
 
 def is_fw_call(name, args):
     """A call of the command tool that runs the scripted worker (the others are `cat` of the lead and the child's `git commit`)."""
-    return name == 'app__run_command' and not str((args or {}).get('command', '')).startswith(('cat ', 'git '))
+    return name in ('app__run_command', 'coding__run_shell') and not str((args or {}).get('command', '')).startswith(('cat ', 'git ', 'sleep '))
 
 
 def child_attempt_and_turn(items):
@@ -312,6 +332,55 @@ def first_party_call(cell, node):
     return None
 
 
+TERMINAL = ('exited', 'failed', 'timed_out', 'stopped', 'cleanup_unknown')
+
+
+def shell_state(output):
+    """(state, exit code, process id, is_error) of a managed-shell result (`run_shell`, `process_status`): the runtime's
+    snapshot {process_id, status, exit_code, [stdout, stderr]}. Anything unreadable is state 'unreadable'."""
+    err, inner = unwrap(output)
+    if isinstance(inner, dict) and 'status' in inner:
+        return inner.get('status'), inner.get('exit_code'), inner.get('process_id'), err or bool(inner.get('isError'))
+    return 'unreadable', None, None, err
+
+
+def linux_child_reply(cs, node, cell, attempt, prompt_file=None):
+    """A child on Linux: its tool call is OpenWorker's own managed shell. It runs fw with `run_shell` (waits up to
+    yield_ms 10000, `timeout_seconds` from the cell when it lowers the limit); while the process is still running it waits
+    (`sleep` in the shell, so that it does not burn the team's model-call budget) and asks `process_status`; when the
+    shell says the process ended it reports in words: success only for state `exited` with exit code 0 (a process killed
+    by a signal has exit code null, a timed-out one is `timed_out`). Same honest reading a model gets from the result."""
+    run_id = 'call_run_%s_%d' % (node, attempt)
+    if not cs:
+        args = {'command': fw_command(node, prompt_file, linux=True), 'yield_ms': 10000}
+        if cell.get('shell_timeout_s'):
+            args['timeout_seconds'] = cell['shell_timeout_s']
+        return fn_call('coding__run_shell', args, run_id)
+    pid = None
+    state, code = None, None
+    k = 0
+    last = None
+    for (n, a, o, c) in cs:
+        if c == run_id or c.startswith('call_stat_%d_' % attempt):
+            if o is None:
+                continue
+            state, code, pid_, err = shell_state(o)
+            pid = pid_ or pid
+            last = c
+            if c.startswith('call_stat_'):
+                k = max(k, int(c.rsplit('_', 1)[1]))
+    if state in (None, 'unreadable'):
+        return text('node %s FAILED: the managed shell result could not be read' % node)
+    if state == 'running':
+        # wait with a shell sleep, then ask for the status again
+        if has_call(cs, 'call_wait_%d_%d' % (attempt, k + 1)):
+            return fn_call('coding__process_status', {'process_id': pid}, 'call_stat_%d_%d' % (attempt, k + 1))
+        return fn_call('coding__run_shell', {'command': 'sleep 4', 'yield_ms': 10000}, 'call_wait_%d_%d' % (attempt, k + 1))
+    if state == 'exited' and code == 0:
+        return text('node %s finished%s' % (node, '' if attempt == 1 else ' (attempt %d)' % attempt))
+    return text('node %s FAILED: the managed shell reports %s, exit code %s' % (node, state, code))
+
+
 def wait_for_file(path, secs):
     t = time.time()
     while time.time() - t < secs and not os.path.exists(path):
@@ -323,6 +392,8 @@ def child_reply(items, node, cell=None, prompt_file=None):
     fault = cell.get('fault')
     attempt, cs = child_attempt_and_turn(items)
     ctx = bool(cell.get('cwd_from_context'))
+    if cell.get('platform') == 'linux':
+        return linux_child_reply(cs, node, cell, attempt, prompt_file)
     if not cs:
         if fault == 'F5b' and node == 'B' and attempt == 1:
             # the child ends its turn without running anything and says it is done: a worker that leaves out its call
@@ -412,6 +483,8 @@ def side_effects(items, rep, who, cell=None, run_dir=None):
             once('rejection', ledger, {'event': 'rejection', 'node': 'B', 'attempt': 1, 'marker': cell.get('marker', 'REJ')})
             once('fault_fired', ledger, {'event': 'fault_fired', 'node': 'B', 'attempt': 1, 'fault': 'F9'})
             once('actor-reject', actors, {'actor': 'lead script', 'action': 'reject', 'node': 'B', 'call': 'call_reject_B'})
+        if rep['kind'] == 'call' and rep['call_id'] == 'call_retry_B':
+            once('actor-retry', actors, {'actor': 'lead script', 'action': 'retry', 'node': 'B', 'call': 'call_retry_B'})
         if fault == 'F11':
             o1, o2, o3 = out_of(cs, 'call_spawn_B'), out_of(cs, 'call_spawn_B_retry'), out_of(cs, 'call_spawn_B_changed')
             if o1 is not None:

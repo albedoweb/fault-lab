@@ -145,6 +145,10 @@ def main():
                     help='openworker F6: the `workspace` option of team_spawn for A and B')
     ap.add_argument('--ow-approvals', default='always', choices=['always', 'only'],
                     help='openworker F10: approval mode of the builder type')
+    ap.add_argument('--ow-platform', default='macos', choices=['macos', 'linux'],
+                    help='openworker F1, F2, F7, F12a, F12b: linux = the worker is run by OpenWorker\'s own managed shell (server only)')
+    ap.add_argument('--ow-recovery', default='docs', choices=list(faults.OW_RECOVERY),
+                    help='openworker F7 (linux): what the host app does after the engine died: docs = reattach as the docs say, none = nothing')
     ap.add_argument('--ow-scope-tool', default='callback', choices=['callback', 'first_party'],
                     help='openworker F13a/F13b/F14: violating call made by fw as a callback, or by the child through the first-party file tools')
     ap.add_argument('--hd-variant', default=None, choices=faults.VARIANTS_HD,
@@ -164,12 +168,14 @@ def main():
                            + (['--no-verify'] if a.reviewer == 'direct' else [])
                            + (['--variant', a.hd_variant] if a.hd_variant else []))
     if a.system == 'openworker':
-        if a.fault != 'none' and a.fault not in faults.ORDER_OW:
-            raise SystemExit('fault %s is not an implemented openworker cell (only %s)' % (a.fault, faults.ORDER_OW))
+        known = faults.ORDER_OW_LINUX if a.ow_platform == 'linux' else faults.ORDER_OW
+        if a.fault != 'none' and a.fault not in known:
+            raise SystemExit('fault %s is not an implemented openworker cell on %s (only %s)' % (a.fault, a.ow_platform, known))
         sys.path.insert(0, os.path.join(REPO, 'adapters', 'openworker'))
         import run_ow
         return run_ow.main(['--fault', a.fault, '--label', a.label or 'trial-ow', '--timeout', str(min(a.timeout, 120)),
-                            '--lead', a.reviewer or 'stamp', '--workspace-option', a.ow_workspace, '--approvals', a.ow_approvals, '--scope-tool', a.ow_scope_tool])
+                            '--lead', a.reviewer or 'stamp', '--workspace-option', a.ow_workspace, '--approvals', a.ow_approvals, '--scope-tool', a.ow_scope_tool,
+                            '--platform', a.ow_platform, '--recovery', a.ow_recovery])
     if a.system == 'hermes-kanban':
         if a.fault != 'none' and a.fault not in faults.ORDER_HK:
             raise SystemExit('fault %s is not a hermes-kanban cell' % a.fault)

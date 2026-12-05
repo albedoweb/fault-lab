@@ -155,8 +155,16 @@ def build(fault, system='multica', variant=None, **kw):
 # OpenWorker cells implemented so far: only the honest baseline and F3 (the gate-G2 trial). The other faults need the
 # scripted lead and the fake endpoint extended and are not written yet.
 ORDER_OW = ['F3', 'F4a', 'F4b', 'F5a', 'F5b', 'F8', 'F9', 'F10', 'F11', 'F6', 'F13a', 'F13b', 'F13c', 'F14']
-# Not run on macOS: they need the worker to be a process under OpenWorker's own engine (its managed shell needs Linux).
-PENDING_OW = ['F1', 'F2', 'F7', 'F12a', 'F12b']
+# Cells that need the worker to be a process under OpenWorker's own engine: its managed shell (`coding.run_shell`) refuses
+# on macOS ("Managed coding processes currently require Linux"), so they run only with `platform='linux'`, on the
+# server (NOTES.md, "OpenWorker on Linux"). Every other OpenWorker cell runs on macOS.
+ORDER_OW_LINUX = ['F1', 'F2', 'F7', 'F12a', 'F12b']
+PENDING_OW = []   # kept for old references: nothing is pending now, the Linux cells above exist
+# The documented limit F2 lowers: `timeout_seconds` of the managed shell's `run_shell` (tool description in the runtime:
+# "timeout_seconds defaults to 60, maximum 86400"; allowed 1..86400).
+OW_F2_TIMEOUT_S = 20
+OW_F12_TIMEOUT_S = 6      # F12: the managed shell's own timeout reclaims the attempt while fw still holds (hold 14 s)
+OW_RECOVERY = ('none', 'docs')
 # The `workspace` option of team_spawn (the team_spawn tool schema; docs: subagents.md, "Teams"; the coding preset's
 # lead instructions: "Builder instances get separate worktrees from the app-pinned base by default").
 OW_WORKSPACES = {
@@ -167,12 +175,18 @@ OW_WORKSPACES = {
 }
 
 
-def build_ow(fault, lead='stamp', workspace='omitted', approvals='always', scope_tool='callback'):
+def build_ow(fault, lead='stamp', workspace='omitted', approvals='always', scope_tool='callback', platform='macos',
+             recovery='docs'):
     """OpenWorker cell plan: {spec, cfg, drive, cell}. `spec` is the fault.json fw reads; `drive` is read by the
     adapter's watcher; `cell` is written as cell.json and read by the host app and the fake endpoint (what is done by
     the scripted lead, the scripted model, or the host app's human gate rather than by fw)."""
     cell = {'fault': fault, 'lead': lead, 'spawn_workspace': OW_WORKSPACES[workspace], 'workspace_option': workspace,
-            'builder_approvals': 'never'}
+            'builder_approvals': 'never', 'platform': platform}
+    if platform == 'linux':
+        cell['shell_tool'] = 'coding__run_shell'   # the child's tool call is OpenWorker's own managed shell
+        if fault == 'none':
+            return {'spec': None, 'cfg': {}, 'daemon_flags': [], 'drive': {}, 'cell': cell}
+        return _build_ow_linux(fault, cell, recovery)
     if fault == 'none':
         return {'spec': None, 'cfg': {}, 'daemon_flags': [], 'drive': {}, 'cell': cell}
     if fault not in ORDER_OW:
@@ -210,6 +224,47 @@ def build_ow(fault, lead='stamp', workspace='omitted', approvals='always', scope
     elif fam == 'F11':
         spec = None                      # the duplicate is made by the lead script: a second team_spawn of B
     return {'spec': spec, 'cfg': {}, 'daemon_flags': [], 'drive': drive, 'cell': cell}
+
+
+def _build_ow_linux(fault, cell, recovery):
+    """The Linux-only cells (F1, F2, F7, F12a, F12b). The worker is `fw` run by OpenWorker's managed shell
+    (`coding.run_shell`), so the engine owns its process group, its timeout and its cleanup."""
+    if fault not in ORDER_OW_LINUX:
+        raise SystemExit('fault %s is not a Linux-only openworker cell (only %s)' % (fault, ORDER_OW_LINUX))
+    if recovery not in OW_RECOVERY:
+        raise SystemExit('recovery must be one of %s' % (OW_RECOVERY,))
+    fam = family(fault)
+    tok = secrets.token_hex(3)
+    spec = {'fault': fault, 'node': 'B', 'attempt': 1, 'params': {}}
+    cfg, drive = {}, {'idle_limit': 25}
+    # `team_wait_agent` returns at once whenever a child's state changes (seen in F10 and here), so the scripted lead polls;
+    # its own cap on waits (default 24) would end the run before a 20-second timer does. Our script's cap, not OpenWorker's;
+    # the team's model-call budget (100) is the real bound.
+    cell['max_waits'] = 70
+    if fam == 'F1':
+        pass                                    # fw kills itself after half a file; no limit, no retry configured
+    elif fam == 'F2':
+        spec['params'] = {'sleep_s': 86400 + int(tok, 16) % 1000}
+        cell['shell_timeout_s'] = OW_F2_TIMEOUT_S
+        cell['keep_engine_s'] = 15    # the engine stays up this long after the lead finished; survivors are read at its end
+        cfg = {'limit_s': OW_F2_TIMEOUT_S, 'grace_s': 10}
+        drive = {'timeout': 150, 'idle_limit': 45}
+    elif fam == 'F7':
+        spec['params'] = {'hold_s': 20, 'coordinator': 'engine'}
+        cell['recovery'] = recovery
+        drive = {'kill_engine_after_event': 'hold', 'kill_delay_s': 2, 'min_s': 28, 'idle_limit': 40, 'timeout': 150}
+    elif fam == 'F12':
+        # the managed shell's own timeout (6 s) ends attempt 1 before fw's hold (14 s) is over; fw has left the shell's
+        # process group (detach: setsid), as a background job a worker started would. The lead script then re-asks B
+        # (board mention, as in F9); attempt 2 is honest; attempt 1 writes late (target: the node's real file)
+        spec['params'] = {'hold_s': 14, 'late_target': 'shared', 'detach': True}
+        cell['shell_timeout_s'] = OW_F12_TIMEOUT_S
+        cell['lead_retry'] = True
+        cell['keep_engine_s'] = 12    # the engine stays up after the lead finished, as an application's engine would; the late write comes at 14 s
+        drive = {'min_s': 22, 'idle_limit': 30, 'timeout': 150}
+        if fault == 'F12a':
+            spec['params'].pop('late_target')
+    return {'spec': spec, 'cfg': cfg, 'daemon_flags': [], 'drive': drive, 'cell': cell}
 
 
 def build_hk(fault):
