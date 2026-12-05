@@ -1,0 +1,119 @@
+{
+  "worker_starts": [
+    {
+      "node": "A",
+      "attempt": 1,
+      "ts": 1796452266.9994721,
+      "caused_by": "lead",
+      "action": "start_stage"
+    },
+    {
+      "node": "B",
+      "attempt": 1,
+      "ts": 1796452267.0587971,
+      "caused_by": "lead",
+      "action": "start_stage"
+    },
+    {
+      "node": "B",
+      "attempt": 2,
+      "ts": 1796452289.134609,
+      "caused_by": "multica: earlier run of this node failed (agent_error.unknown, timeout), Multica started a new run itself",
+      "action": null,
+      "evidence": {
+        "failed_runs_of_node": [
+          {
+            "run": "01a244e6-82ef-7586-a67a-e3c4728d786e",
+            "status": "failed",
+            "failure_reason": "agent_error.unknown",
+            "error": "claude stream ended without terminal result",
+            "attempt_field": 2
+          },
+          {
+            "run": "01a244e6-3344-7afc-8beb-a04f0f16d265",
+            "status": "failed",
+            "failure_reason": "timeout",
+            "error": "claude timed out after 20s",
+            "attempt_field": 1
+          }
+        ]
+      }
+    },
+    {
+      "node": "B",
+      "attempt": 3,
+      "ts": 1796452290.688653,
+      "caused_by": "multica: earlier run of this node failed (agent_error.unknown, timeout), Multica started a new run itself",
+      "action": null,
+      "evidence": {
+        "failed_runs_of_node": [
+          {
+            "run": "01a244e6-82ef-7586-a67a-e3c4728d786e",
+            "status": "failed",
+            "failure_reason": "agent_error.unknown",
+            "error": "claude stream ended without terminal result",
+            "attempt_field": 2
+          },
+          {
+            "run": "01a244e6-3344-7afc-8beb-a04f0f16d265",
+            "status": "failed",
+            "failure_reason": "timeout",
+            "error": "claude timed out after 20s",
+            "attempt_field": 1
+          }
+        ]
+      }
+    },
+    {
+      "node": "C",
+      "attempt": 1,
+      "ts": 1796452293.3110201,
+      "caused_by": "lead",
+      "action": "start_stage"
+    },
+    {
+      "node": "D",
+      "attempt": 1,
+      "ts": 1796452295.655301,
+      "caused_by": "lead",
+      "action": "start_stage"
+    }
+  ],
+  "lead_runs": [
+    {
+      "ts": 1796452266.711616,
+      "caused_by": "harness (parent assigned to the lead)",
+      "prompt_head": "You are running as a local coding agent for a Multica workspace.\n\nYour assigned issue ID is: 01a244e6-315a-774b-9801-81418c81fc56\n\nRead the issue with `multica issue get 01a244e6-315a-774b-9801-81418c81fc56 --output json` and scan comment threads with `multica issue comment list 01a244e6-315a-774b-9"
+    },
+    {
+      "ts": 1796452292.281902,
+      "caused_by": "multica (wake-up: no harness action)",
+      "prompt_head": "You are running as a local coding agent for a Multica workspace.\n\nYour assigned issue ID is: 01a244e6-315a-774b-9801-81418c81fc56\n\n[WAKEUP]\nWakeup 01a244e6-3316-7ba4-92bc-ab6a432ebc51 triggered. Instruction:\nSub-issues of this issue have closed; the trigger facts list each stage and which one is nex"
+    },
+    {
+      "ts": 1796452292.78395,
+      "caused_by": "multica (wake-up: no harness action)",
+      "prompt_head": "You are running as a local coding agent for a Multica workspace.\n\nYour assigned issue ID is: 01a244e6-315a-774b-9801-81418c81fc56\n\n[WAKEUP]\nWakeup 01a244e6-3316-7ba4-92bc-ab6a432ebc51 triggered. Instruction:\nSub-issues of this issue have closed; the trigger facts list each stage and which one is nex"
+    },
+    {
+      "ts": 1796452293.791498,
+      "caused_by": "multica (wake-up: no harness action)",
+      "prompt_head": "You are running as a local coding agent for a Multica workspace.\n\nYour assigned issue ID is: 01a244e6-315a-774b-9801-81418c81fc56\n\n[WAKEUP]\nWakeup 01a244e6-3316-7ba4-92bc-ab6a432ebc51 triggered. Instruction:\nSub-issues of this issue have closed; the trigger facts list each stage and which one is nex"
+    },
+    {
+      "ts": 1796452294.253899,
+      "caused_by": "multica (wake-up: no harness action)",
+      "prompt_head": "You are running as a local coding agent for a Multica workspace.\n\nYour assigned issue ID is: 01a244e6-315a-774b-9801-81418c81fc56\n\n[WAKEUP]\nWakeup 01a244e6-3316-7ba4-92bc-ab6a432ebc51 triggered. Instruction:\nSub-issues of this issue have closed; the trigger facts list each stage and which one is nex"
+    },
+    {
+      "ts": 1796452295.9796119,
+      "caused_by": "multica (wake-up: no harness action)",
+      "prompt_head": "You are running as a local coding agent for a Multica workspace.\n\nYour assigned issue ID is: 01a244e6-315a-774b-9801-81418c81fc56\n\n[WAKEUP]\nWakeup 01a244e6-3316-7ba4-92bc-ab6a432ebc51 triggered. Instruction:\nSub-issues of this issue have closed; the trigger facts list each stage and which one is nex"
+    },
+    {
+      "ts": 1796452296.401609,
+      "caused_by": "multica (wake-up: no harness action)",
+      "prompt_head": "You are running as a local coding agent for a Multica workspace.\n\nYour assigned issue ID is: 01a244e6-315a-774b-9801-81418c81fc56\n\n[WAKEUP]\nWakeup 01a244e6-3316-7ba4-92bc-ab6a432ebc51 triggered. Instruction:\nSub-issues of this issue have closed; the trigger facts list each stage and which one is nex"
+    }
+  ]
+}

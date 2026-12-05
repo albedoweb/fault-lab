@@ -1,0 +1,14 @@
+{"action": "start_chat", "actor": "harness", "request": "Run dag-ulw on the toy graph in this folder.", "session": "toy-20261205T071914Z", "ts": 1796455155.078183}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["a", "b"], "ts": 1796455169.156897, "why": "tasks handed out by omh_dag (define reply), passed unchanged"}
+{"action": "kill_coordinator", "actor": "harness", "pids": [98633], "ts": 1796455171.8240042, "which": "gateway", "why": "F7: the coordinator process is killed (SIGKILL)"}
+{"action": "resume_chat", "actor": "harness", "request": "Continue the dag-ulw run toy where it stopped.", "session": "toy-20261205T071914Z", "ts": 1796455178.88899}
+{"action": "ready_after_restart", "actor": "lead-script", "ts": 1796455182.57357, "why": "the person came back to the named session"}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["a", "b"], "ts": 1796455182.729665, "why": "tasks handed out by omh_dag (ready reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["a:blocked", "b:blocked"], "ts": 1796455184.7934878}
+{"action": "repair", "actor": "lead-script", "node": "a", "nodes": ["A"], "ts": 1796455184.939224, "why": "omh_dag say: a node failed, repair it (settle reason: the handoff says blocked or is missing)"}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["a-r1"], "ts": 1796455185.017021, "why": "tasks handed out by omh_dag (repair reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["a-r1:blocked"], "ts": 1796455186.209578}
+{"action": "repair", "actor": "lead-script", "node": "a", "nodes": ["A"], "ts": 1796455186.292085, "why": "omh_dag say: a node failed, repair it (settle reason: the handoff says blocked or is missing)"}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["a-r2"], "ts": 1796455186.36214, "why": "tasks handed out by omh_dag (repair reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["a-r2:blocked"], "ts": 1796455187.415424}
+{"action": "repair", "actor": "lead-script", "node": "a", "nodes": ["A"], "ts": 1796455187.503235, "why": "omh_dag say: a node failed, repair it (settle reason: the handoff says blocked or is missing)"}

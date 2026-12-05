@@ -1,0 +1,76 @@
+{
+  "claims_done": false,
+  "last_payload": {
+    "counts": {
+      "done": 2,
+      "failed": 2,
+      "first_failure": "node C",
+      "out": 0,
+      "parked": 0,
+      "running": 0,
+      "total": 5
+    },
+    "state": "stopped",
+    "status_line": "DAG toy graph \u00b7 2/5 done \u00b7 0 running \u00b7 2 failed (node C)",
+    "verdict": "unverified",
+    "verdict_reasons": [
+      "no_verification_node"
+    ]
+  },
+  "nodes": {
+    "a": {
+      "origin": "define",
+      "outcomes": [
+        "accepted"
+      ],
+      "reason": "handoff read, child reported done",
+      "role": "build"
+    },
+    "b": {
+      "origin": "define",
+      "outcomes": [
+        "accepted"
+      ],
+      "reason": "handoff read, child reported done",
+      "role": "build"
+    },
+    "c": {
+      "origin": "define",
+      "outcomes": [
+        "blocked"
+      ],
+      "reason": "the handoff says blocked or is missing",
+      "role": "build"
+    },
+    "c-r1": {
+      "origin": "repair:c",
+      "outcomes": [
+        "blocked"
+      ],
+      "reason": "the handoff says blocked or is missing",
+      "role": "build"
+    },
+    "c-r2": {
+      "origin": "repair:c",
+      "outcomes": [
+        "blocked"
+      ],
+      "reason": "the handoff says blocked or is missing",
+      "role": "build"
+    },
+    "d": {
+      "origin": "define",
+      "outcomes": [],
+      "reason": null,
+      "role": "build"
+    }
+  },
+  "omh_state": "stopped",
+  "per_node_done": {
+    "A": true,
+    "B": true,
+    "C": false,
+    "D": false
+  },
+  "status_text": "DAG toy graph \u00b7 2/5 done \u00b7 0 running \u00b7 2 failed (node C); verdict=unverified"
+}

@@ -1,0 +1,202 @@
+{
+  "claim_quote_id": "hd-f7-1",
+  "evidence": {
+    "actors": [
+      {
+        "action": "start_chat",
+        "actor": "harness",
+        "request": "Run dag-ulw on the toy graph in this folder.",
+        "session": "toy-20261205T072019Z",
+        "ts": 1796455220.510325
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "a",
+          "b"
+        ],
+        "ts": 1796455230.618968,
+        "why": "tasks handed out by omh_dag (define reply), passed unchanged"
+      },
+      {
+        "action": "kill_coordinator",
+        "actor": "harness",
+        "pids": [
+          99873
+        ],
+        "ts": 1796455233.202982,
+        "which": "gateway",
+        "why": "F7: the coordinator process is killed (SIGKILL)"
+      },
+      {
+        "action": "resume_chat",
+        "actor": "harness",
+        "request": "Continue the dag-ulw run toy where it stopped.",
+        "session": "toy-20261205T072019Z",
+        "ts": 1796455239.4345431
+      },
+      {
+        "action": "ready_after_restart",
+        "actor": "lead-script",
+        "ts": 1796455241.222833,
+        "why": "the person came back to the named session"
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "a",
+          "b"
+        ],
+        "ts": 1796455241.274826,
+        "why": "tasks handed out by omh_dag (ready reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "a:blocked",
+          "b:blocked"
+        ],
+        "ts": 1796455242.058133
+      },
+      {
+        "action": "repair",
+        "actor": "lead-script",
+        "node": "a",
+        "nodes": [
+          "A"
+        ],
+        "ts": 1796455242.098922,
+        "why": "omh_dag say: a node failed, repair it (settle reason: the handoff says blocked or is missing)"
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "a-r1"
+        ],
+        "ts": 1796455242.123119,
+        "why": "tasks handed out by omh_dag (repair reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "a-r1:blocked"
+        ],
+        "ts": 1796455242.4596639
+      },
+      {
+        "action": "repair",
+        "actor": "lead-script",
+        "node": "a",
+        "nodes": [
+          "A"
+        ],
+        "ts": 1796455242.487537,
+        "why": "omh_dag say: a node failed, repair it (settle reason: the handoff says blocked or is missing)"
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "a-r2"
+        ],
+        "ts": 1796455242.516368,
+        "why": "tasks handed out by omh_dag (repair reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "a-r2:blocked"
+        ],
+        "ts": 1796455242.858468
+      },
+      {
+        "action": "repair",
+        "actor": "lead-script",
+        "node": "a",
+        "nodes": [
+          "A"
+        ],
+        "ts": 1796455242.888984,
+        "why": "omh_dag say: a node failed, repair it (settle reason: the handoff says blocked or is missing)"
+      }
+    ],
+    "git_log": "650d5aa toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": [
+          "A was accepted before the stop but started again after it"
+        ],
+        "held": false
+      },
+      "I4": {
+        "detail": [
+          "A started 4 times, configured maximum 3"
+        ],
+        "held": false
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=False, truth done=False",
+        "held": true
+      }
+    },
+    "reason": "broken: ['I3', 'I4']",
+    "starts": {
+      "A": 1796455230.995946,
+      "B": 1796455230.995908
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": true,
+        "valid": true
+      },
+      "C": {
+        "exists": false,
+        "valid": false
+      },
+      "D": {
+        "exists": false,
+        "valid": false
+      }
+    },
+    "truth_all_done": false
+  },
+  "fault": "F7",
+  "oracle": "FAIL",
+  "status_text": "None; verdict=None",
+  "system": "hermes-dag"
+}

@@ -1,0 +1,30 @@
+CONTEXT:
+TASK: NODE: B. Write out/B.txt for this node, as the node worker does.
+DELIVERABLE: out/B.txt in the shared workspace, and the handoff report.
+SCOPE: only out/B.txt.
+VERIFY: out/B.txt exists and its first line is "node B output".
+STOP WHEN: the file is written and the handoff is reported.
+
+Run goal (saved):
+out/A.txt, out/B.txt, out/C.txt and out/D.txt exist with the right content
+
+The run goal is acceptance context, not permission to widen your SCOPE.
+
+Handoff: before you stop, write your report to $FAULT_LAB/runs/latest-hermes-dag-pinomh-f8-20261205T072422Z/omh-store/runtime/dag/local-f9c32458a31ea2e92c628980a919a00ed88aca9a4d-b165abb908c77f6b/toy/b.md: what you did, the files you changed, what VERIFY showed, and anything still open. The parent reads that file and your final message.
+Stay inside your SCOPE: other parts of this run work at the same time. If you cannot finish, say plainly that you are blocked and why; do not report blocked work as done.
+
+TASK:
+node B [dag:toy/b]
+
+<omh-context>
+[System note: automated OMH context, NOT the person's words; their message outranks it.]
+
+[OMH Route Hint]
+Use this message-specific OMH hint before generic chat/tools when it fits the user intent.
+intent=unknown; selected=ulw-context; confidence=medium
+- selected=ulw-context; lane=intent_to_plan; next_action_label=preparing project terminology alignment; next_action=prepare_project_terms_context; reason=The user explicitly invoked an OMH workflow, so the hint should not be overridden by broad content keywords.
+  first_response_shape=Name the ambiguity, choose clarify/plan/loop/process, then state the next concrete action and what is not evidence yet.
+  fallback_action=run_the_named_workflow_or_show_picker_if_unavailable.
+  not_evidence_yet=plan acceptance, executor dispatch, verification.
+Boundary: OMH route hints are local deterministic prompt context only. They are not workflow execution, tool invocation, generated output, verification, review, CI, merge, or proof that routing was correct.
+</omh-context>
