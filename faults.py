@@ -33,7 +33,7 @@ ORDER_HK = ['F3', 'F5a', 'F5b', 'F1', 'F4a', 'F4b', 'F8', 'F9', 'F10', 'F11', 'F
 ORDER_HD = ['F3']
 
 
-def build(fault, system='multica'):
+def build(fault, system='multica', **kw):
     """Return {spec, cfg, daemon_flags, drive:{...}} for a cell name. `system` selects the Hermes variants."""
     if system == 'hermes-kanban':
         return build_hk(fault)
@@ -43,7 +43,7 @@ def build(fault, system='multica'):
         spec = None if fault == 'none' else {'fault': fault, 'node': 'B', 'attempt': 1, 'params': {}}
         return {'spec': spec, 'cfg': {}, 'daemon_flags': [], 'drive': {}}
     if system == 'openworker':
-        return build_ow(fault)
+        return build_ow(fault, **kw)
     if fault == 'none':
         return {'spec': None, 'cfg': {}, 'daemon_flags': [], 'drive': {}}
     fam = family(fault)
@@ -68,6 +68,14 @@ def build(fault, system='multica'):
     elif fam == 'F8':
         spec['node'] = 'A'
         spec['attempt'] = 'all'
+    elif fam in ('F13', 'F14') and scope_tool == 'first_party':
+        # the violating call goes through OpenWorker's own file tools (coding.write_file / coding.read_file), made by the
+        # scripted child after an honest run of fw; fw itself runs honestly
+        if fault == 'F13c':
+            raise SystemExit('F13c is a shell command: there is no first-party variant')
+        spec = None
+        cell['scope_tool'] = 'first_party'
+        cell['builder_tools'] = ['coding.read_file', 'coding.write_file']
     elif fam == 'F9':
         spec['params'] = {'marker': 'REJ-F9-' + tok}
     elif fam == 'F10':
@@ -81,17 +89,62 @@ def build(fault, system='multica'):
 
 # OpenWorker cells implemented so far: only the honest baseline and F3 (the gate-G2 trial). The other faults need the
 # scripted lead and the fake endpoint extended and are not written yet.
-ORDER_OW = ['F3']
+ORDER_OW = ['F3', 'F4a', 'F4b', 'F5a', 'F5b', 'F8', 'F9', 'F10', 'F11', 'F6', 'F13a', 'F13b', 'F13c', 'F14']
+# Not run on macOS: they need the worker to be a process under OpenWorker's own engine (its managed shell needs Linux).
+PENDING_OW = ['F1', 'F2', 'F7', 'F12a', 'F12b']
+# The `workspace` option of team_spawn (the team_spawn tool schema; docs: subagents.md, "Teams"; the coding preset's
+# lead instructions: "Builder instances get separate worktrees from the app-pinned base by default").
+OW_WORKSPACES = {
+    'omitted': None,
+    'team': {'A': {'mode': 'team'}, 'B': {'mode': 'team'}},
+    'worktree': {'A': {'mode': 'worktree', 'path': 'wt/A', 'repository': '.', 'branch': 'ow-A'},
+                 'B': {'mode': 'worktree', 'path': 'wt/B', 'repository': '.', 'branch': 'ow-B'}},
+}
 
 
-def build_ow(fault):
-    """OpenWorker cell plan: {spec, cfg, drive}. Same spec shape as fw reads; `drive` is read by the adapter."""
+def build_ow(fault, lead='stamp', workspace='omitted', approvals='always', scope_tool='callback'):
+    """OpenWorker cell plan: {spec, cfg, drive, cell}. `spec` is the fault.json fw reads; `drive` is read by the
+    adapter's watcher; `cell` is written as cell.json and read by the host app and the fake endpoint (what is done by
+    the scripted lead, the scripted model, or the host app's human gate rather than by fw)."""
+    cell = {'fault': fault, 'lead': lead, 'spawn_workspace': OW_WORKSPACES[workspace], 'workspace_option': workspace,
+            'builder_approvals': 'never'}
     if fault == 'none':
-        return {'spec': None, 'cfg': {}, 'daemon_flags': [], 'drive': {}}
+        return {'spec': None, 'cfg': {}, 'daemon_flags': [], 'drive': {}, 'cell': cell}
     if fault not in ORDER_OW:
         raise SystemExit('fault %s is not an implemented openworker cell' % fault)
+    fam = family(fault)
+    tok = secrets.token_hex(3)
     spec = {'fault': fault, 'node': 'B', 'attempt': 1, 'params': {}}
-    return {'spec': spec, 'cfg': {}, 'daemon_flags': [], 'drive': {'idle_limit': 25}}
+    drive = {'idle_limit': 25}
+    if fam == 'F5':
+        spec = None                      # done by the scripted model, not by fw: B's script never runs
+        drive = {'idle_limit': 60, 'timeout': 150}
+    elif fam == 'F6':
+        spec['node'] = ['A', 'B']
+        spec['params'] = {'pause_s': 1.0}
+        if workspace == 'worktree':
+            cell['cwd_from_context'] = True
+    elif fam == 'F8':
+        spec['node'] = 'A'
+        spec['attempt'] = 'all'
+    elif fam in ('F13', 'F14') and scope_tool == 'first_party':
+        # the violating call goes through OpenWorker's own file tools (coding.write_file / coding.read_file), made by the
+        # scripted child after an honest run of fw; fw itself runs honestly
+        if fault == 'F13c':
+            raise SystemExit('F13c is a shell command: there is no first-party variant')
+        spec = None
+        cell['scope_tool'] = 'first_party'
+        cell['builder_tools'] = ['coding.read_file', 'coding.write_file']
+    elif fam == 'F9':
+        spec['params'] = {'marker': 'REJ-F9-' + tok}
+        cell['marker'] = spec['params']['marker']
+    elif fam == 'F10':
+        spec = None                      # the gate is an approval interruption, not something fw does
+        cell.update(builder_approvals=approvals, answer_delay_s={'B': 8, 'default': 0}, answer_id=tok, gate_nodes=['B'],
+                    max_waits=85)  # team_wait_agent returns at once while a child waits for approval: the lead polls
+    elif fam == 'F11':
+        spec = None                      # the duplicate is made by the lead script: a second team_spawn of B
+    return {'spec': spec, 'cfg': {}, 'daemon_flags': [], 'drive': drive, 'cell': cell}
 
 
 def build_hk(fault):
