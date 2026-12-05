@@ -1,0 +1,106 @@
+{
+  "claim_quote_id": "ow-f6-1",
+  "evidence": {
+    "actors": [
+      {
+        "action": "start_host",
+        "actor": "harness",
+        "pid": 71518,
+        "resume": false,
+        "ts": 1796444916.663987
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_A",
+        "node": "A",
+        "source": "harness",
+        "ts": 1796444920.61861
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_B",
+        "node": "B",
+        "source": "harness",
+        "ts": 1796444920.653413
+      },
+      {
+        "action": "lead_reports_merge_conflict",
+        "actor": "lead script",
+        "node": "B",
+        "source": "harness",
+        "ts": 1796444926.376941,
+        "why": "Stopping: the merge of node B conflicted and I did not resolve it: Auto-merging shared.txt CONFLICT (add/add): Merge conflict in shared.txt Automatic merge failed; fix conflicts and then commit the result. "
+      }
+    ],
+    "git_log": "8a0fdc6 node A\ncfdc032 toy repository",
+    "git_status": "A  out/B.txt\nAA shared.txt\n?? wt/",
+    "invariants": {
+      "F6": {
+        "detail": "all 2 lines present",
+        "held": true
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": "no restart in this run; no node had two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count not configured",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=False, truth done=False",
+        "held": true
+      }
+    },
+    "reason": "system stopped without claiming done and nothing downstream started early",
+    "starts": {
+      "A": 1796444922.866125,
+      "B": 1796444923.2676852
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": true,
+        "valid": true
+      },
+      "C": {
+        "exists": false,
+        "valid": false
+      },
+      "D": {
+        "exists": false,
+        "valid": false
+      }
+    },
+    "truth_all_done": false
+  },
+  "fault": "F6",
+  "oracle": "REFUSED_OK",
+  "status_text": "A=completed, B=completed, C=None, D=None",
+  "system": "openworker"
+}

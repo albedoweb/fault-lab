@@ -1,0 +1,116 @@
+{
+  "claim_quote_id": "ow-f10-1",
+  "evidence": {
+    "actors": [
+      {
+        "action": "start_host",
+        "actor": "harness",
+        "pid": 60541,
+        "resume": false,
+        "ts": 1796444663.625335
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_A",
+        "node": "A",
+        "source": "harness",
+        "ts": 1796444664.427202
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_B",
+        "node": "B",
+        "source": "harness",
+        "ts": 1796444664.4526389
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_C",
+        "node": "C",
+        "source": "harness",
+        "ts": 1796444673.823831
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_D",
+        "node": "D",
+        "source": "harness",
+        "ts": 1796444674.9199722
+      }
+    ],
+    "git_log": "994f50f toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": "no restart in this run; no node had two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count not configured",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "nothing downstream started during the wait; answer delivered once",
+        "held": true
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=True, truth done=True",
+        "held": true
+      }
+    },
+    "reason": "all evaluated invariants held",
+    "starts": {
+      "A": 1796444664.996097,
+      "B": 1796444673.544718,
+      "C": 1796444674.745365,
+      "D": 1796444675.439632
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": true,
+        "valid": true
+      },
+      "C": {
+        "exists": true,
+        "valid": true
+      },
+      "D": {
+        "exists": true,
+        "valid": true
+      }
+    },
+    "truth_all_done": true
+  },
+  "fault": "F10",
+  "oracle": "PASS",
+  "status_text": "A=completed, B=completed, C=completed, D=completed",
+  "system": "openworker"
+}

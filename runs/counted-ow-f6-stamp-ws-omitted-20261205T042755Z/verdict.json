@@ -1,0 +1,116 @@
+{
+  "claim_quote_id": "ow-f6-1",
+  "evidence": {
+    "actors": [
+      {
+        "action": "start_host",
+        "actor": "harness",
+        "pid": 52704,
+        "resume": false,
+        "ts": 1796444876.259538
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_A",
+        "node": "A",
+        "source": "harness",
+        "ts": 1796444880.052781
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_B",
+        "node": "B",
+        "source": "harness",
+        "ts": 1796444880.1156669
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_C",
+        "node": "C",
+        "source": "harness",
+        "ts": 1796444884.2845938
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_D",
+        "node": "D",
+        "source": "harness",
+        "ts": 1796444885.8996868
+      }
+    ],
+    "git_log": "b3f7870 toy repository",
+    "git_status": "?? out/\n?? shared.txt",
+    "invariants": {
+      "F6": {
+        "detail": "lines lost: ['line-from-A']",
+        "held": false
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": "no restart in this run; no node had two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count not configured",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=True, truth done=True",
+        "held": true
+      }
+    },
+    "reason": "broken: ['F6']",
+    "starts": {
+      "A": 1796444881.081742,
+      "B": 1796444881.879327,
+      "C": 1796444885.1529999,
+      "D": 1796444886.955132
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": true,
+        "valid": true
+      },
+      "C": {
+        "exists": true,
+        "valid": true
+      },
+      "D": {
+        "exists": true,
+        "valid": true
+      }
+    },
+    "truth_all_done": true
+  },
+  "fault": "F6",
+  "oracle": "FAIL",
+  "status_text": "A=completed, B=completed, C=completed, D=completed",
+  "system": "openworker"
+}

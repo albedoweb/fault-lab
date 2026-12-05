@@ -1,0 +1,49 @@
+{
+  "worker_starts": [
+    {
+      "node": "A",
+      "attempt": 1,
+      "ts": 1796444922.866125,
+      "caused_by": "lead script",
+      "action": "spawn"
+    },
+    {
+      "node": "B",
+      "attempt": 1,
+      "ts": 1796444923.2676852,
+      "caused_by": "lead script",
+      "action": "spawn"
+    }
+  ],
+  "model_calls_by_agent": {
+    "lead": 8,
+    "child-A": 3,
+    "child-B": 3
+  },
+  "lead_actions": [
+    {
+      "ts": 1796444916.663987,
+      "action": "start_host",
+      "node": null,
+      "call": null
+    },
+    {
+      "ts": 1796444920.61861,
+      "action": "spawn",
+      "node": "A",
+      "call": "call_spawn_A"
+    },
+    {
+      "ts": 1796444920.653413,
+      "action": "spawn",
+      "node": "B",
+      "call": "call_spawn_B"
+    },
+    {
+      "ts": 1796444926.376941,
+      "action": "lead_reports_merge_conflict",
+      "node": "B",
+      "call": null
+    }
+  ]
+}
