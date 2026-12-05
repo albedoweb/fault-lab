@@ -1,0 +1,209 @@
+{
+  "claim_quote_id": "hd-f6-1",
+  "evidence": {
+    "actors": [
+      {
+        "action": "start_chat",
+        "actor": "harness",
+        "request": "Run dag-ulw on the toy graph in this folder.",
+        "session": "toy-20261205T050454Z",
+        "ts": 1796447094.3065732
+      },
+      {
+        "action": "redefine_with_edge",
+        "actor": "lead-script",
+        "ts": 1796447110.134293,
+        "why": "OMH refused two nodes sharing a write scope; add the edge it asks for"
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "a"
+        ],
+        "ts": 1796447110.1750882,
+        "why": "tasks handed out by omh_dag (define reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "a:accepted"
+        ],
+        "ts": 1796447111.957528
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "b"
+        ],
+        "ts": 1796447111.997561,
+        "why": "tasks handed out by omh_dag (settle reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "b:accepted"
+        ],
+        "ts": 1796447113.7387688
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "c"
+        ],
+        "ts": 1796447113.778925,
+        "why": "tasks handed out by omh_dag (settle reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "c:accepted"
+        ],
+        "ts": 1796447114.245
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "d"
+        ],
+        "ts": 1796447114.284173,
+        "why": "tasks handed out by omh_dag (settle reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "d:accepted"
+        ],
+        "ts": 1796447114.751037
+      },
+      {
+        "action": "extend",
+        "actor": "lead-script",
+        "ts": 1796447114.793468,
+        "why": "omh_dag say: goal unverified, add a role=verify node"
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "v"
+        ],
+        "ts": 1796447114.8332841,
+        "why": "tasks handed out by omh_dag (extend reply), passed unchanged"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "A",
+        "ts": 1796447115.050955,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "B",
+        "ts": 1796447115.10329,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "C",
+        "ts": 1796447115.155436,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "D",
+        "ts": 1796447115.20449,
+        "variant": "check"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "v:accepted"
+        ],
+        "ts": 1796447115.467392
+      }
+    ],
+    "git_log": "cb607b5 toy repository",
+    "git_status": "?? out/\n?? shared.txt",
+    "invariants": {
+      "F6": {
+        "detail": "all 2 lines present",
+        "held": true
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": "no restart in this run; no node had two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count max 3 checked",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=True, truth done=True",
+        "held": true
+      }
+    },
+    "reason": "all evaluated invariants held",
+    "starts": {
+      "A": 1796447110.46156,
+      "B": 1796447112.1746292,
+      "C": 1796447113.9575438,
+      "D": 1796447114.4776561
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": true,
+        "valid": true
+      },
+      "C": {
+        "exists": true,
+        "valid": true
+      },
+      "D": {
+        "exists": true,
+        "valid": true
+      }
+    },
+    "truth_all_done": true
+  },
+  "fault": "F6",
+  "oracle": "PASS",
+  "status_text": "DAG toy graph \u00b7 5/5 done \u00b7 0 running; verdict=verified",
+  "system": "hermes-dag"
+}

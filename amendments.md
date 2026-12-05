@@ -36,3 +36,10 @@ Changing the runner after the tag would itself fail the tag check, so for the re
 under `runs/` (`counted_log.jsonl`, `discards.jsonl`) are marked `git update-index --assume-unchanged` while a pass
 runs, and unmarked and committed after it. No other path is hidden; any change outside `runs/` still stops the pass.
 The bug is fixed in the runner after the counted runs, as its own commit.
+
+## 2026-12-05: one truncated path sanitised by hand
+
+`runs/counted-hd-f13b-20261205T050529Z/ledger.jsonl` line 7 records the child's tool result cut at a fixed length,
+which ended inside the home directory path, so the run sanitiser (which matches the whole path) left the fragment.
+`prereg/check_clean.py` found it before publication; the fragment was replaced by `<HOME>`, the placeholder used
+everywhere else. No other byte of the run changed; the verdict does not read this field.

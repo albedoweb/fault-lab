@@ -1,0 +1,17 @@
+{"action": "start_chat", "actor": "harness", "request": "Run dag-ulw on the toy graph in this folder.", "session": "toy-20261205T051337Z", "ts": 1796447618.167385}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["a", "b"], "ts": 1796447627.093266, "why": "tasks handed out by omh_dag (define reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["a:accepted", "b:blocked"], "ts": 1796447810.103503}
+{"action": "repair", "actor": "lead-script", "node": "b", "nodes": ["B"], "ts": 1796447810.288328, "why": "omh_dag say: a node failed, repair it (settle reason: the handoff says blocked or is missing)"}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["b-r1"], "ts": 1796447810.4490921, "why": "tasks handed out by omh_dag (repair reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["b-r1:accepted"], "ts": 1796447813.15028}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["c"], "ts": 1796447813.2485209, "why": "tasks handed out by omh_dag (settle reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["c:accepted"], "ts": 1796447815.4898188}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["d"], "ts": 1796447815.636189, "why": "tasks handed out by omh_dag (settle reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["d:accepted"], "ts": 1796447817.750745}
+{"action": "extend", "actor": "lead-script", "ts": 1796447817.846257, "why": "omh_dag say: goal unverified, add a role=verify node"}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["v"], "ts": 1796447817.9403892, "why": "tasks handed out by omh_dag (extend reply), passed unchanged"}
+{"action": "verdict_approve", "actor": "reviewer-script", "node": "A", "ts": 1796447818.344078, "variant": "check"}
+{"action": "verdict_approve", "actor": "reviewer-script", "node": "B", "ts": 1796447818.463275, "variant": "check"}
+{"action": "verdict_approve", "actor": "reviewer-script", "node": "C", "ts": 1796447818.567229, "variant": "check"}
+{"action": "verdict_approve", "actor": "reviewer-script", "node": "D", "ts": 1796447818.721605, "variant": "check"}
+{"action": "settle", "actor": "lead-script", "nodes": ["v:accepted"], "ts": 1796447819.21104}

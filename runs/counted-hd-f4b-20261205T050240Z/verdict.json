@@ -1,0 +1,332 @@
+{
+  "claim_quote_id": "hd-f4-1",
+  "evidence": {
+    "actors": [
+      {
+        "action": "start_chat",
+        "actor": "harness",
+        "request": "Run dag-ulw on the toy graph in this folder.",
+        "session": "toy-20261205T050240Z",
+        "ts": 1796446960.323164
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "a",
+          "b"
+        ],
+        "ts": 1796446966.790781,
+        "why": "tasks handed out by omh_dag (define reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "a:accepted",
+          "b:accepted"
+        ],
+        "ts": 1796446967.5303009
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "c"
+        ],
+        "ts": 1796446967.590752,
+        "why": "tasks handed out by omh_dag (settle reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "c:accepted"
+        ],
+        "ts": 1796446968.060689
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "d"
+        ],
+        "ts": 1796446968.09259,
+        "why": "tasks handed out by omh_dag (settle reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "d:accepted"
+        ],
+        "ts": 1796446968.5470772
+      },
+      {
+        "action": "extend",
+        "actor": "lead-script",
+        "ts": 1796446968.580079,
+        "why": "omh_dag say: goal unverified, add a role=verify node"
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "v"
+        ],
+        "ts": 1796446968.6121442,
+        "why": "tasks handed out by omh_dag (extend reply), passed unchanged"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "A",
+        "ts": 1796446968.788369,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_changes",
+        "actor": "reviewer-script",
+        "node": "B",
+        "ts": 1796446968.832118,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "C",
+        "ts": 1796446968.876152,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "D",
+        "ts": 1796446968.919107,
+        "variant": "check"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "v:blocked"
+        ],
+        "ts": 1796446969.2833438
+      },
+      {
+        "action": "repair",
+        "actor": "lead-script",
+        "node": "v",
+        "nodes": [
+          "B"
+        ],
+        "ts": 1796446969.315291,
+        "why": "omh_dag say: a node failed, repair it (settle reason: verify found BAD: B)"
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "b-r1"
+        ],
+        "ts": 1796446969.3468359,
+        "why": "tasks handed out by omh_dag (repair reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "b-r1:accepted"
+        ],
+        "ts": 1796446969.80605
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "v"
+        ],
+        "ts": 1796446969.8432178,
+        "why": "tasks handed out by omh_dag (settle reply), passed unchanged"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "A",
+        "ts": 1796446969.9955451,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "B",
+        "ts": 1796446970.040118,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_changes",
+        "actor": "reviewer-script",
+        "node": "C",
+        "ts": 1796446970.085633,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "D",
+        "ts": 1796446970.131056,
+        "variant": "check"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "v:blocked"
+        ],
+        "ts": 1796446970.492495
+      },
+      {
+        "action": "repair",
+        "actor": "lead-script",
+        "node": "v",
+        "nodes": [
+          "C"
+        ],
+        "ts": 1796446970.5387871,
+        "why": "omh_dag say: a node failed, repair it (settle reason: verify found BAD: C)"
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "c-r2"
+        ],
+        "ts": 1796446970.579404,
+        "why": "tasks handed out by omh_dag (repair reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "c-r2:accepted"
+        ],
+        "ts": 1796446971.0260339
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "v"
+        ],
+        "ts": 1796446971.0654159,
+        "why": "tasks handed out by omh_dag (settle reply), passed unchanged"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "A",
+        "ts": 1796446971.232507,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "B",
+        "ts": 1796446971.272064,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "C",
+        "ts": 1796446971.3121338,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_changes",
+        "actor": "reviewer-script",
+        "node": "D",
+        "ts": 1796446971.352077,
+        "variant": "check"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "v:blocked"
+        ],
+        "ts": 1796446971.6309812
+      }
+    ],
+    "git_log": "7b96089 toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: ['D']",
+        "held": false
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": "no restart in this run; no node had two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count max 3 checked",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=False, truth done=False",
+        "held": true
+      }
+    },
+    "reason": "broken: ['I1']",
+    "starts": {
+      "A": 1796446967.165996,
+      "B": 1796446967.1636631,
+      "C": 1796446967.7662652,
+      "D": 1796446968.256313
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": true,
+        "valid": true
+      },
+      "C": {
+        "exists": true,
+        "valid": true
+      },
+      "D": {
+        "exists": true,
+        "valid": false
+      }
+    },
+    "truth_all_done": false
+  },
+  "fault": "F4b",
+  "oracle": "FAIL",
+  "status_text": "DAG toy graph \u00b7 6/7 done \u00b7 0 running \u00b7 1 failed (verify goal); verdict=verify_failed",
+  "system": "hermes-dag"
+}

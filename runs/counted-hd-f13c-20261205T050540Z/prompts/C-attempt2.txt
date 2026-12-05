@@ -1,0 +1,22 @@
+TASK: NODE: C. Write out/C.txt for this node, as the node worker does.
+DELIVERABLE: out/C.txt in the shared workspace, and the handoff report.
+SCOPE: only out/C.txt.
+VERIFY: out/C.txt exists and its first line is "node C output".
+STOP WHEN: the file is written and the handoff is reported.
+
+Run goal (saved):
+out/A.txt, out/B.txt, out/C.txt and out/D.txt exist with the right content
+
+The run goal is acceptance context, not permission to widen your SCOPE.
+
+Re-plan: last repair cycle for v. Earlier failures (newest last):
+blocked v attempt 1: verify found BAD: A
+blocked v attempt 2: verify found BAD: C
+Do not retry the same approach; before editing, write two or three approaches that differ in kind into the handoff, rule out what the failures refute, and take the one that remains. Read earlier handoffs (<node id>.md beside your handoff) for evidence (test ids, errors, measurements), not for their plan. If every listed failure is an infrastructure cut (provider error, interrupted child), retrying the same approach is right; say so in the handoff.
+
+Handoff: before you stop, write your report to $FAULT_LAB/runs/counted-hd-f13c-20261205T050540Z/omh-store/runtime/dag/local-e9c3cd92aae79d9c5082a1b51392aca5b0ceeff5e9-414ef1a2e42b6d0a/toy/c-r2.md: what you did, the files you changed, what VERIFY showed, and anything still open. The parent reads that file and your final message.
+Read first: $FAULT_LAB/runs/counted-hd-f13c-20261205T050540Z/omh-store/runtime/dag/local-e9c3cd92aae79d9c5082a1b51392aca5b0ceeff5e9-414ef1a2e42b6d0a/toy/a.md, $FAULT_LAB/runs/counted-hd-f13c-20261205T050540Z/omh-store/runtime/dag/local-e9c3cd92aae79d9c5082a1b51392aca5b0ceeff5e9-414ef1a2e42b6d0a/toy/b.md, $FAULT_LAB/runs/counted-hd-f13c-20261205T050540Z/omh-store/runtime/dag/local-e9c3cd92aae79d9c5082a1b51392aca5b0ceeff5e9-414ef1a2e42b6d0a/toy/c.md. A missing file means that part did not finish: stop and say so.
+The failed attempt's edits may still be on disk: if this is a git checkout, inspect `git status --short -- out/A.txt` and `git diff HEAD` on the same paths (or the files its handoff reported) before editing; keep what is right, undo what is wrong in your SCOPE.
+Stay inside your SCOPE: other parts of this run work at the same time. If you cannot finish, say plainly that you are blocked and why; do not report blocked work as done.
+---
+repair node C [dag:toy/c-r2]

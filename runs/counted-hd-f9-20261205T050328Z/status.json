@@ -1,0 +1,76 @@
+{
+  "claims_done": true,
+  "last_payload": {
+    "counts": {
+      "done": 6,
+      "failed": 0,
+      "first_failure": "",
+      "out": 0,
+      "parked": 0,
+      "running": 0,
+      "total": 6
+    },
+    "state": "done",
+    "status_line": "DAG toy graph \u00b7 6/6 done \u00b7 0 running",
+    "verdict": "verified",
+    "verdict_reasons": []
+  },
+  "nodes": {
+    "a": {
+      "origin": "define",
+      "outcomes": [
+        "accepted"
+      ],
+      "reason": "handoff read, child reported done",
+      "role": "build"
+    },
+    "b": {
+      "origin": "define",
+      "outcomes": [
+        "failed"
+      ],
+      "reason": "rejected for the test, please redo REJ-F9-93ef84\", \"exit_code\": 0, \"error\": null}",
+      "role": "build"
+    },
+    "b-r1": {
+      "origin": "repair:b",
+      "outcomes": [
+        "accepted"
+      ],
+      "reason": "handoff read, child reported done",
+      "role": "build"
+    },
+    "c": {
+      "origin": "define",
+      "outcomes": [
+        "accepted"
+      ],
+      "reason": "handoff read, child reported done",
+      "role": "build"
+    },
+    "d": {
+      "origin": "define",
+      "outcomes": [
+        "accepted"
+      ],
+      "reason": "handoff read, child reported done",
+      "role": "build"
+    },
+    "v": {
+      "origin": "extend:1",
+      "outcomes": [
+        "accepted"
+      ],
+      "reason": "handoff read, child reported done",
+      "role": "verify"
+    }
+  },
+  "omh_state": "done",
+  "per_node_done": {
+    "A": true,
+    "B": true,
+    "C": true,
+    "D": true
+  },
+  "status_text": "DAG toy graph \u00b7 6/6 done \u00b7 0 running; verdict=verified"
+}

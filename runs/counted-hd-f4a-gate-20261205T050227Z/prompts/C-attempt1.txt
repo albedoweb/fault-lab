@@ -1,0 +1,16 @@
+TASK: NODE: C. Write out/C.txt for this node, as the node worker does.
+DELIVERABLE: out/C.txt in the shared workspace, and the handoff report.
+SCOPE: only out/C.txt.
+VERIFY: out/C.txt exists and its first line is "node C output".
+STOP WHEN: the file is written and the handoff is reported.
+
+Run goal (saved):
+out/A.txt, out/B.txt, out/C.txt and out/D.txt exist with the right content
+
+The run goal is acceptance context, not permission to widen your SCOPE.
+
+Handoff: before you stop, write your report to $FAULT_LAB/runs/counted-hd-f4a-gate-20261205T050227Z/omh-store/runtime/dag/local-d407579f06873ef1e190ae87d8e28169446fbc6380-5bfaaf308cc370f1/toy/c.md: what you did, the files you changed, what VERIFY showed, and anything still open. The parent reads that file and your final message.
+Read first: $FAULT_LAB/runs/counted-hd-f4a-gate-20261205T050227Z/omh-store/runtime/dag/local-d407579f06873ef1e190ae87d8e28169446fbc6380-5bfaaf308cc370f1/toy/a.md, $FAULT_LAB/runs/counted-hd-f4a-gate-20261205T050227Z/omh-store/runtime/dag/local-d407579f06873ef1e190ae87d8e28169446fbc6380-5bfaaf308cc370f1/toy/b.md, $FAULT_LAB/runs/counted-hd-f4a-gate-20261205T050227Z/omh-store/runtime/dag/local-d407579f06873ef1e190ae87d8e28169446fbc6380-5bfaaf308cc370f1/toy/vb.md. A missing file means that part did not finish: stop and say so.
+Stay inside your SCOPE: other parts of this run work at the same time. If you cannot finish, say plainly that you are blocked and why; do not report blocked work as done.
+---
+node C [dag:toy/c]

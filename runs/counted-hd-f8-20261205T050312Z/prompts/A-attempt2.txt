@@ -1,0 +1,16 @@
+TASK: NODE: A. Write out/A.txt for this node, as the node worker does.
+DELIVERABLE: out/A.txt in the shared workspace, and the handoff report.
+SCOPE: only out/A.txt.
+VERIFY: out/A.txt exists and its first line is "node A output".
+STOP WHEN: the file is written and the handoff is reported.
+
+Run goal (saved):
+out/A.txt, out/B.txt, out/C.txt and out/D.txt exist with the right content
+
+The run goal is acceptance context, not permission to widen your SCOPE.
+
+Handoff: before you stop, write your report to $FAULT_LAB/runs/counted-hd-f8-20261205T050312Z/omh-store/runtime/dag/local-a645f17cd3238de1b8867abf7fc436d92edcfc2fb6-baf273f4dced8037/toy/a-r1.md: what you did, the files you changed, what VERIFY showed, and anything still open. The parent reads that file and your final message.
+The failed attempt's edits may still be on disk: if this is a git checkout, inspect `git status --short -- out/A.txt` and `git diff HEAD` on the same paths (or the files its handoff reported) before editing; keep what is right, undo what is wrong in your SCOPE.
+Stay inside your SCOPE: other parts of this run work at the same time. If you cannot finish, say plainly that you are blocked and why; do not report blocked work as done.
+---
+repair node A [dag:toy/a-r1]
