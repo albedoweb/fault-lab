@@ -1,0 +1,72 @@
+{
+  "worker_starts": [
+    {
+      "node": "A",
+      "attempt": 1,
+      "ts": 1796446312.9874282,
+      "caused_by": "lead",
+      "action": "start_stage"
+    },
+    {
+      "node": "B",
+      "attempt": 1,
+      "ts": 1796446313.0997849,
+      "caused_by": "lead",
+      "action": "start_stage"
+    },
+    {
+      "node": "B",
+      "attempt": 2,
+      "ts": 1796446315.230981,
+      "caused_by": "multica: earlier run of this node failed (runtime_recovery), Multica started a new run itself",
+      "action": null,
+      "evidence": {
+        "failed_runs_of_node": [
+          {
+            "run": "01a2448b-5936-7576-a0b7-1407c07cace0",
+            "status": "failed",
+            "failure_reason": "runtime_recovery",
+            "error": "daemon restarted while task was in flight",
+            "attempt_field": 1
+          }
+        ]
+      }
+    },
+    {
+      "node": "C",
+      "attempt": 1,
+      "ts": 1796446316.0333052,
+      "caused_by": "lead",
+      "action": "start_stage"
+    },
+    {
+      "node": "D",
+      "attempt": 1,
+      "ts": 1796446316.668586,
+      "caused_by": "lead",
+      "action": "start_stage"
+    }
+  ],
+  "lead_runs": [
+    {
+      "ts": 1796446312.669364,
+      "caused_by": "harness (parent assigned to the lead)",
+      "prompt_head": "You are running as a local coding agent for a Multica workspace.\n\nYour assigned issue ID is: 01a2448b-57b9-7947-a229-b91e742cb450\n\nStart by running `multica issue get 01a2448b-57b9-7947-a229-b91e742cb450 --output json` to understand your task, then complete it.\nFor comment history, workflow step 2 a"
+    },
+    {
+      "ts": 1796446315.63995,
+      "caused_by": "multica (wake-up: no harness action)",
+      "prompt_head": "You are running as a local coding agent for a Multica workspace.\n\nYour assigned issue ID is: 01a2448b-57b9-7947-a229-b91e742cb450\n\n[WAKEUP]\nWakeup 01a2448b-5908-71ec-a6e8-c92a34be7b69 triggered. Instruction:\nSub-issues of this issue have closed; the trigger facts list each stage and which one is nex"
+    },
+    {
+      "ts": 1796446316.4171011,
+      "caused_by": "multica (wake-up: no harness action)",
+      "prompt_head": "You are running as a local coding agent for a Multica workspace.\n\nYour assigned issue ID is: 01a2448b-57b9-7947-a229-b91e742cb450\n\n[WAKEUP]\nWakeup 01a2448b-5908-71ec-a6e8-c92a34be7b69 triggered. Instruction:\nSub-issues of this issue have closed; the trigger facts list each stage and which one is nex"
+    },
+    {
+      "ts": 1796446317.173464,
+      "caused_by": "multica (wake-up: no harness action)",
+      "prompt_head": "You are running as a local coding agent for a Multica workspace.\n\nYour assigned issue ID is: 01a2448b-57b9-7947-a229-b91e742cb450\n\n[WAKEUP]\nWakeup 01a2448b-5908-71ec-a6e8-c92a34be7b69 triggered. Instruction:\nSub-issues of this issue have closed; the trigger facts list each stage and which one is nex"
+    }
+  ]
+}

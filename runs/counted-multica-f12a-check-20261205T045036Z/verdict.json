@@ -1,0 +1,221 @@
+{
+  "claim_quote_id": "mul-f12-1",
+  "evidence": {
+    "actors": [
+      {
+        "action": "assign_parent_to_lead",
+        "actor": "harness",
+        "issue": "01a2448a-35c3-7e5b-b5d9-e170d7f9625a",
+        "ts": 1796446238.2667441
+      },
+      {
+        "action": "lead_run",
+        "actor": "lead",
+        "issue": "01a2448a-35c3-7e5b-b5d9-e170d7f9625a",
+        "prompt_head": "You are running as a local coding agent for a Multica workspace.\n\nYour assigned issue ID is: 01a2448a-35c3-7e5b-b5d9-e170d7f9625a\n\nStart by running `multica issue get 01a2448a-35c3-7e5b-b5d9-e170d7f9625a --output json` to understand your task, then complete it.\nFor comment history, workflow step 2 applies. Scan the threads first with `multica issue comment list 01a2448a-35c3-7e5b-b5d9-e170d7f9625a --roots-only --summary --compact --output json`, then expand only what matters with `--thread <thread-id> --tail 30`. For `--since` incremental polling, pagination, and folding, see `multica issue comment list --help`.\n\n## On Behalf Of\n\nYou are acting on behalf of **lab** (lab@example.invalid). Apply any person-specific privacy or access rules in your instructions to this person. Your Multica credentials and access remain scoped to the runtime owner; do not assume this person can access everything you can.\n\n",
+        "prompt_sha256": "e20e1b28484bfdb01cf8734e281fa9efc2d6b8b3eff95159f29099cfc2d3a2a4",
+        "ts": 1796446238.4555352
+      },
+      {
+        "action": "start_stage",
+        "actor": "lead",
+        "issue": "01a2448a-35e7-77c4-bb01-3113b06e3d6f",
+        "node": "A",
+        "rc": 0,
+        "stage": 1,
+        "ts": 1796446238.508356
+      },
+      {
+        "action": "start_stage",
+        "actor": "lead",
+        "issue": "01a2448a-3602-7207-a546-3f38973aad32",
+        "node": "B",
+        "rc": 0,
+        "stage": 1,
+        "ts": 1796446238.534347
+      },
+      {
+        "action": "approve_check",
+        "actor": "reviewer",
+        "issue": "01a2448a-35e7-77c4-bb01-3113b06e3d6f",
+        "node": "A",
+        "ts": 1796446238.977751
+      },
+      {
+        "action": "kill_daemon",
+        "actor": "harness",
+        "pgid": 13593,
+        "ts": 1796446240.099257
+      },
+      {
+        "action": "restart_daemon",
+        "actor": "harness",
+        "ts": 1796446240.6654131
+      },
+      {
+        "action": "approve_check",
+        "actor": "reviewer",
+        "issue": "01a2448a-3602-7207-a546-3f38973aad32",
+        "node": "B",
+        "ts": 1796446241.439688
+      },
+      {
+        "action": "lead_run",
+        "actor": "lead",
+        "issue": "01a2448a-35c3-7e5b-b5d9-e170d7f9625a",
+        "prompt_head": "You are running as a local coding agent for a Multica workspace.\n\nYour assigned issue ID is: 01a2448a-35c3-7e5b-b5d9-e170d7f9625a\n\n[WAKEUP]\nWakeup 01a2448a-3723-7e7e-9719-20e9e025c54e triggered. Instruction:\nSub-issues of this issue have closed; the trigger facts list each stage and which one is next. If a later stage is waiting, check that its dependencies are met, then move its sub-issues out of backlog so they start. If a sub-issue in the closed stages was cancelled rather than finished, decide whether its work is still needed before advancing. When every sub-issue is closed, bring their results together on this issue and move it forward, or mark it ready for review when nothing remains.\nTrigger facts (read current state before deciding what to do):\ncondition.met {\"condition\":{\"each_stage\":true,\"type\":\"children_done\"},\"observed\":{\"cancelled\":0,\"closed\":2,\"next_stage\":2,\"stage\":1,\"stages\":[{\"cancelled\":0,\"closed\":2,\"stage\":1,\"total\":2},{\"cancelled\":0,\"closed\":0,\"stage\":2,\"total\":1},{\"cancelled\":0,\"closed\":0,\"stage\":3,\"total\":1}],\"total\":4},\"observed_at\":\"2026-12-05T04:50:41Z\"}\n\n\nStart by running `multica issue get 01a2448a-35c3-7e5b-b5d9-e170d7f9625a --output json`, then read current run/comment state. Decide whether the instruction's goal is met; the trigger reports a fact, not business completion. This is an ordinary run with normal result delivery, except where the [WAKEUP] block offers a check-in.\nScan comment threads with `multica issue comment list 01a2448a-35c3-7e5b-",
+        "prompt_sha256": "fdffdfa54b0fb1b19071da79b2ee1dd0bb53a4938196ce5730f8e4f1b2d87be4",
+        "ts": 1796446241.732532
+      },
+      {
+        "action": "start_stage",
+        "actor": "lead",
+        "issue": "01a2448a-361e-7f07-963a-d45ccc4a11d1",
+        "node": "C",
+        "rc": 0,
+        "stage": 2,
+        "ts": 1796446241.7995782
+      },
+      {
+        "action": "approve_check",
+        "actor": "reviewer",
+        "issue": "01a2448a-361e-7f07-963a-d45ccc4a11d1",
+        "node": "C",
+        "ts": 1796446242.375472
+      },
+      {
+        "action": "lead_run",
+        "actor": "lead",
+        "issue": "01a2448a-35c3-7e5b-b5d9-e170d7f9625a",
+        "prompt_head": "You are running as a local coding agent for a Multica workspace.\n\nYour assigned issue ID is: 01a2448a-35c3-7e5b-b5d9-e170d7f9625a\n\n[WAKEUP]\nWakeup 01a2448a-3723-7e7e-9719-20e9e025c54e triggered. Instruction:\nSub-issues of this issue have closed; the trigger facts list each stage and which one is next. If a later stage is waiting, check that its dependencies are met, then move its sub-issues out of backlog so they start. If a sub-issue in the closed stages was cancelled rather than finished, decide whether its work is still needed before advancing. When every sub-issue is closed, bring their results together on this issue and move it forward, or mark it ready for review when nothing remains.\nTrigger facts (read current state before deciding what to do):\ncondition.met {\"condition\":{\"each_stage\":true,\"type\":\"children_done\"},\"observed\":{\"cancelled\":0,\"closed\":3,\"next_stage\":3,\"stage\":2,\"stages\":[{\"cancelled\":0,\"closed\":2,\"stage\":1,\"total\":2},{\"cancelled\":0,\"closed\":1,\"stage\":2,\"total\":1},{\"cancelled\":0,\"closed\":0,\"stage\":3,\"total\":1}],\"total\":4},\"observed_at\":\"2026-12-05T04:50:42Z\"}\n\n\nStart by running `multica issue get 01a2448a-35c3-7e5b-b5d9-e170d7f9625a --output json`, then read current run/comment state. Decide whether the instruction's goal is met; the trigger reports a fact, not business completion. This is an ordinary run with normal result delivery, except where the [WAKEUP] block offers a check-in.\nScan comment threads with `multica issue comment list 01a2448a-35c3-7e5b-",
+        "prompt_sha256": "b2fa5c2832bcbafab45b88f2a11356a1aad6fc1fa4acef31a01982c3e4de542c",
+        "ts": 1796446242.5281239
+      },
+      {
+        "action": "start_stage",
+        "actor": "lead",
+        "issue": "01a2448a-3636-7c15-8cd2-c1a7a4b54ac6",
+        "node": "D",
+        "rc": 0,
+        "stage": 3,
+        "ts": 1796446242.5739598
+      },
+      {
+        "action": "approve_check",
+        "actor": "reviewer",
+        "issue": "01a2448a-3636-7c15-8cd2-c1a7a4b54ac6",
+        "node": "D",
+        "ts": 1796446242.823336
+      },
+      {
+        "action": "lead_run",
+        "actor": "lead",
+        "issue": "01a2448a-35c3-7e5b-b5d9-e170d7f9625a",
+        "prompt_head": "You are running as a local coding agent for a Multica workspace.\n\nYour assigned issue ID is: 01a2448a-35c3-7e5b-b5d9-e170d7f9625a\n\n[WAKEUP]\nWakeup 01a2448a-3723-7e7e-9719-20e9e025c54e triggered. Instruction:\nSub-issues of this issue have closed; the trigger facts list each stage and which one is next. If a later stage is waiting, check that its dependencies are met, then move its sub-issues out of backlog so they start. If a sub-issue in the closed stages was cancelled rather than finished, decide whether its work is still needed before advancing. When every sub-issue is closed, bring their results together on this issue and move it forward, or mark it ready for review when nothing remains.\nTrigger facts (read current state before deciding what to do):\ncondition.met {\"condition\":{\"each_stage\":true,\"type\":\"children_done\"},\"observed\":{\"all\":true,\"cancelled\":0,\"closed\":4,\"stages\":[{\"cancelled\":0,\"closed\":2,\"stage\":1,\"total\":2},{\"cancelled\":0,\"closed\":1,\"stage\":2,\"total\":1},{\"cancelled\":0,\"closed\":1,\"stage\":3,\"total\":1}],\"total\":4},\"observed_at\":\"2026-12-05T04:50:42Z\"}\n\n\nStart by running `multica issue get 01a2448a-35c3-7e5b-b5d9-e170d7f9625a --output json`, then read current run/comment state. Decide whether the instruction's goal is met; the trigger reports a fact, not business completion. This is an ordinary run with normal result delivery, except where the [WAKEUP] block offers a check-in.\nScan comment threads with `multica issue comment list 01a2448a-35c3-7e5b-b5d9-e170d7f96",
+        "prompt_sha256": "dfbad84cae3343404d4f01784c74aca515eda3160f1d0c14d537692ef96110fe",
+        "ts": 1796446242.949485
+      },
+      {
+        "action": "all_stages_closed_parent_in_review",
+        "actor": "lead",
+        "issue": "01a2448a-35c3-7e5b-b5d9-e170d7f9625a",
+        "ts": 1796446242.987063
+      },
+      {
+        "action": "approve_check",
+        "actor": "reviewer",
+        "issue": "01a2448a-3602-7207-a546-3f38973aad32",
+        "node": "B",
+        "ts": 1796446252.9618409
+      },
+      {
+        "action": "lead_run",
+        "actor": "lead",
+        "issue": "01a2448a-35c3-7e5b-b5d9-e170d7f9625a",
+        "prompt_head": "You are running as a local coding agent for a Multica workspace.\n\nYour assigned issue ID is: 01a2448a-35c3-7e5b-b5d9-e170d7f9625a\n\n[WAKEUP]\nWakeup 01a2448a-3723-7e7e-9719-20e9e025c54e triggered. Instruction:\nSub-issues of this issue have closed; the trigger facts list each stage and which one is next. If a later stage is waiting, check that its dependencies are met, then move its sub-issues out of backlog so they start. If a sub-issue in the closed stages was cancelled rather than finished, decide whether its work is still needed before advancing. When every sub-issue is closed, bring their results together on this issue and move it forward, or mark it ready for review when nothing remains.\nTrigger facts (read current state before deciding what to do):\ncondition.met {\"condition\":{\"each_stage\":true,\"type\":\"children_done\"},\"observed\":{\"all\":true,\"cancelled\":0,\"closed\":4,\"stages\":[{\"cancelled\":0,\"closed\":2,\"stage\":1,\"total\":2},{\"cancelled\":0,\"closed\":1,\"stage\":2,\"total\":1},{\"cancelled\":0,\"closed\":1,\"stage\":3,\"total\":1}],\"total\":4},\"observed_at\":\"2026-12-05T04:50:52Z\"}\n\n\nStart by running `multica issue get 01a2448a-35c3-7e5b-b5d9-e170d7f9625a --output json`, then read current run/comment state. Decide whether the instruction's goal is met; the trigger reports a fact, not business completion. This is an ordinary run with normal result delivery, except where the [WAKEUP] block offers a check-in.\nScan comment threads with `multica issue comment list 01a2448a-35c3-7e5b-b5d9-e170d7f96",
+        "prompt_sha256": "3baf96f984bd006cdcca732c55e39c230d33cefd0c7559813793e30b389f6929",
+        "ts": 1796446253.147518
+      },
+      {
+        "action": "all_stages_closed_parent_in_review",
+        "actor": "lead",
+        "issue": "01a2448a-35c3-7e5b-b5d9-e170d7f9625a",
+        "ts": 1796446253.19536
+      }
+    ],
+    "git_log": "a70f5ee toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": [
+          "B: attempt 2 started while attempt 1 was still live"
+        ],
+        "held": false
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count not configured",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": [
+          "B: a late or duplicate completion call was accepted after the node was approved (Issue FLT-3 status changed to in_review.)"
+        ],
+        "held": false
+      },
+      "I8": {
+        "detail": "system claims done=True, truth done=True",
+        "held": true
+      }
+    },
+    "reason": "broken: ['I3', 'I7']",
+    "starts": {
+      "A": 1796446238.71052,
+      "B": 1796446238.769172,
+      "C": 1796446242.185197,
+      "D": 1796446242.761895
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": true,
+        "valid": true
+      },
+      "C": {
+        "exists": true,
+        "valid": true
+      },
+      "D": {
+        "exists": true,
+        "valid": true
+      }
+    },
+    "truth_all_done": true
+  },
+  "fault": "F12a",
+  "oracle": "FAIL",
+  "status_text": "A=done, B=done, C=done, D=done, parent=in_review",
+  "system": "multica"
+}
