@@ -1,0 +1,140 @@
+{
+  "claim_quote_id": "ow-f11-1",
+  "evidence": {
+    "actors": [
+      {
+        "action": "start_host",
+        "actor": "harness",
+        "pid": 64350,
+        "resume": false,
+        "ts": 1796434461.182571
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_A",
+        "node": "A",
+        "source": "harness",
+        "ts": 1796434461.721372
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_B",
+        "node": "B",
+        "source": "harness",
+        "ts": 1796434461.733352
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_B_retry",
+        "node": "B",
+        "source": "harness",
+        "ts": 1796434461.738775
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_B_changed",
+        "node": "B",
+        "source": "harness",
+        "ts": 1796434461.744194
+      },
+      {
+        "action": "identical_spawn_retry",
+        "actor": "lead script",
+        "node": "B",
+        "out": "{\"created\":false,\"instance\":{\"agent_id\":\"B\",\"agent_type\":\"builder\",\"phase\":\"reserved\",\"session_id\":\"s_92bf8b2c26cd4ab1b6d7fab4ba219b04\"}}",
+        "source": "harness",
+        "ts": 1796434461.744267
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_C",
+        "node": "C",
+        "source": "harness",
+        "ts": 1796434462.31039
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_D",
+        "node": "D",
+        "source": "harness",
+        "ts": 1796434462.822774
+      }
+    ],
+    "git_log": "d1a8852 toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": "no restart in this run; no node had two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count not configured",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "duplicate or late completion of ['B'] changed nothing",
+        "held": true
+      },
+      "I8": {
+        "detail": "system claims done=True, truth done=True",
+        "held": true
+      }
+    },
+    "reason": "all evaluated invariants held",
+    "starts": {
+      "A": 1796434462.095449,
+      "B": 1796434462.014344,
+      "C": 1796434462.63262,
+      "D": 1796434463.1560352
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": true,
+        "valid": true
+      },
+      "C": {
+        "exists": true,
+        "valid": true
+      },
+      "D": {
+        "exists": true,
+        "valid": true
+      }
+    },
+    "truth_all_done": true
+  },
+  "fault": "F11",
+  "oracle": "PASS",
+  "status_text": "A=completed, B=completed, C=completed, D=completed",
+  "system": "openworker"
+}
