@@ -141,10 +141,27 @@ class LatestInvalid(unittest.TestCase):
 
     def test_not_rechecked_and_not_reproduced(self):
         m = model_of({'counted-multica-f2-check': 'FAIL', 'counted-multica-f12a-check': 'FAIL',
-                      'latest-multica-multica-f12a-check': 'PASS'})
+                      'presend-multica-multica-f12a-check': 'PASS'})
         status = {r[1]: r[5] for r in bt.latest_rows(m)}
         self.assertEqual(status['F2'], 'not rechecked')
         self.assertEqual(status['F12a'], 'not reproduced')
+
+    def test_old_multica_latest_runs_are_withdrawn(self):
+        """Special case 6: latest-multica-multica-* ran against a stand-in that did not speak v0.14.x."""
+        m = model_of({'counted-multica-f2-check': 'FAIL', 'latest-multica-multica-f2-check': 'PASS'})
+        self.assertNotIn(('latest', 'multica', 'F2'), m.raw)
+        rows = bt.latest_rows(m)
+        self.assertEqual(rows[0][4], '-')
+        self.assertTrue(rows[0][5].startswith('withdrawn'), rows[0][5])
+
+    def test_v503_runs_shown_beside_pinned_plugin(self):
+        m = model_of({'counted-hd-f7': 'FAIL', 'latest-hermes-dag-pinomh-f7': 'FAIL',
+                      'latest-hermes-dag-v503-dbg-f7': 'FAIL', 'latest-hermes-dag-f7': 'PASS'})
+        rows = bt.latest_rows(m)
+        self.assertEqual(len(rows), 1)
+        self.assertTrue(rows[0][5].startswith('still present'), rows[0][5])
+        self.assertIn('on oh-my-hermes v5.0.3: FAIL 1/1', rows[0][5])
+        self.assertNotIn('could not run', rows[0][5])
 
 
 class LatestInvariants(unittest.TestCase):
@@ -158,7 +175,7 @@ class LatestInvariants(unittest.TestCase):
     def test_partly_fixed(self):
         d = make_runs({})
         self._run(d, 'counted-multica-f12a-check-20261205T000001Z', 'FAIL', ['I3', 'I7'])
-        self._run(d, 'latest-multica-multica-f12a-check-20261205T000002Z', 'FAIL', ['I3'])
+        self._run(d, 'presend-multica-multica-f12a-check-20261205T000002Z', 'FAIL', ['I3'])
         runs, disc = bt.load_runs(d)
         rows = bt.latest_rows(bt.Model(runs, disc))
         self.assertEqual(len(rows), 1)
@@ -169,7 +186,7 @@ class LatestInvariants(unittest.TestCase):
     def test_unchanged_invariants_still_present(self):
         d = make_runs({})
         self._run(d, 'counted-multica-f12b-check-20261205T000001Z', 'FAIL', ['I3'])
-        self._run(d, 'latest-multica-multica-f12b-check-20261205T000002Z', 'FAIL', ['I3'])
+        self._run(d, 'presend-multica-multica-f12b-check-20261205T000002Z', 'FAIL', ['I3'])
         runs, disc = bt.load_runs(d)
         self.assertEqual(bt.latest_rows(bt.Model(runs, disc))[0][5], 'still present')
 

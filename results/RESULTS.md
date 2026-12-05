@@ -112,7 +112,7 @@ Quotes are verbatim from the pinned version (`claims/*.json`, `prereg/claims.md`
 
 ## 4. Still present on the latest versions?
 
-Only counted FAIL cells were rerun (`results/latest_recheck.md`; label `latest-`, not counted, one run per cell, three for F2, F7, F12). Hermes /dag-ulw on oh-my-hermes v5.0.3 could not run [d]. Multica: see [j]. Versions: Multica v0.14.1 (pinned v0.11.1); Hermes kanban v0.23.6 (pinned v0.23.0); Hermes /dag-ulw Hermes v0.23.6 with the pinned plugin (pinned: v0.23.0); OpenWorker macOS same 0.1.0-beta.6 (nothing newer exists); OpenWorker Linux not rechecked (out of scope).
+Only counted FAIL cells were rerun (`results/latest_recheck.md`; label `latest-`, not counted, one run per cell, three for F2, F7, F12). Hermes /dag-ulw on oh-my-hermes v5.0.3: see [d]. Multica: see [j]. Versions: Multica v0.14.1 (pinned v0.11.1); Hermes kanban v0.23.6 (pinned v0.23.0); Hermes /dag-ulw Hermes v0.23.6 with the pinned plugin, and with oh-my-hermes v5.0.3 (pinned: v0.23.0); OpenWorker macOS same 0.1.0-beta.6 (nothing newer exists); OpenWorker Linux not rechecked (out of scope).
 
 | System | Fault | Variant | Counted (broken invariants) | Latest (broken invariants) | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -120,19 +120,19 @@ Only counted FAIL cells were rerun (`results/latest_recheck.md`; label `latest-`
 | Hermes kanban | F3 | direct, stamp | FAIL 1/1 (I1, I2) | - | **not rechecked** |
 | Hermes kanban | F4a | direct, stamp | FAIL 1/1 (I1, I2, I8) | - | **not rechecked** |
 | Hermes kanban | F4b | direct, stamp | FAIL 1/1 (I1, I2, I8) | - | **not rechecked** |
-| Hermes /dag-ulw | F3 | default lead | FAIL 1/1 (I1, I2) | FAIL 1/1 (I1, I2) | **still present (Hermes v0.23.6, pinned plugin); could not run on oh-my-hermes v5.0.3** |
+| Hermes /dag-ulw | F3 | default lead | FAIL 1/1 (I1, I2) | FAIL 1/1 (I1, I2) | **still present (Hermes v0.23.6, pinned plugin); on oh-my-hermes v5.0.3: FAIL 1/1 (I1, I2)** |
 | Hermes /dag-ulw | F4a | default lead | FAIL 1/1 (I1) | FAIL 1/1 (I1) | **still present (Hermes v0.23.6, pinned plugin); could not run on oh-my-hermes v5.0.3** |
 | Hermes /dag-ulw | F4b | default lead | FAIL 1/1 (I1) | FAIL 1/1 (I1) | **still present (Hermes v0.23.6, pinned plugin); could not run on oh-my-hermes v5.0.3** |
 | Hermes /dag-ulw | F6 | default lead | FAIL 1/1 | FAIL 1/1 | **still present (Hermes v0.23.6, pinned plugin); could not run on oh-my-hermes v5.0.3** |
-| Hermes /dag-ulw | F7 | - | FAIL 2/3, INCONCLUSIVE 1/3 (I3) | FAIL 3/3 (I3) | **still present (Hermes v0.23.6, pinned plugin); could not run on oh-my-hermes v5.0.3** |
+| Hermes /dag-ulw | F7 | - | FAIL 2/3, INCONCLUSIVE 1/3 (I3) | FAIL 3/3 (I3) | **still present (Hermes v0.23.6, pinned plugin); on oh-my-hermes v5.0.3: FAIL 3/3 (I3)** |
 | Hermes /dag-ulw | F9 | default lead | FAIL 1/1 (I5) | FAIL 1/1 (I5) | **still present (Hermes v0.23.6, pinned plugin); could not run on oh-my-hermes v5.0.3** |
-| Multica | F2 | check | FAIL 3/3 (I4) | FAIL 3/3 (I4) | **still present** |
-| Multica | F3 | stamp | FAIL 1/1 (I1, I2) | FAIL 1/1 (I1, I2) | **still present** |
-| Multica | F4a | stamp | FAIL 1/1 (I1, I2, I8) | FAIL 1/1 (I1, I2, I8) | **still present** |
-| Multica | F4b | stamp | FAIL 1/1 (I1, I2, I8) | FAIL 1/1 (I1, I2, I8) | **still present** |
-| Multica | F7 | F7b daemon / check | FAIL 3/3 (I3, I7) | FAIL 3/3 (I3) | **partly fixed: late or duplicate completion accepted (I7) fixed; overlapping or repeated attempts (I3) still present** |
-| Multica | F12a | check | FAIL 3/3 (I3, I7) | FAIL 3/3 (I3) | **partly fixed: late or duplicate completion accepted (I7) fixed; overlapping or repeated attempts (I3) still present** |
-| Multica | F12b | check | FAIL 3/3 (I3) | FAIL 3/3 (I3) | **still present** |
+| Multica | F2 | check | FAIL 3/3 (I4) | - | **withdrawn (harness fault, see [j]); not rerun** |
+| Multica | F3 | stamp | FAIL 1/1 (I1, I2) | - | **withdrawn (harness fault, see [j]); not rerun** |
+| Multica | F4a | stamp | FAIL 1/1 (I1, I2, I8) | - | **withdrawn (harness fault, see [j]); not rerun** |
+| Multica | F4b | stamp | FAIL 1/1 (I1, I2, I8) | - | **withdrawn (harness fault, see [j]); not rerun** |
+| Multica | F7 | F7b daemon / check | FAIL 3/3 (I3, I7) | FAIL 1/1 (I3) | **partly fixed: late or duplicate completion accepted (I7) fixed; overlapping or repeated attempts (I3) still present** |
+| Multica | F12a | check | FAIL 3/3 (I3, I7) | FAIL 1/1 (I3) | **partly fixed: late or duplicate completion accepted (I7) fixed; overlapping or repeated attempts (I3) still present** |
+| Multica | F12b | check | FAIL 3/3 (I3) | - | **withdrawn (harness fault, see [j]); not rerun** |
 | OpenWorker macOS | F3 | stamp | FAIL 1/1 (I1, I2) | FAIL 1/1 (I1, I2) | **still present** |
 | OpenWorker macOS | F4a | stamp | FAIL 1/1 (I1, I2, I8) | FAIL 1/1 (I1, I2, I8) | **still present** |
 | OpenWorker macOS | F4b | stamp | FAIL 1/1 (I1, I2, I8) | FAIL 1/1 (I1, I2, I8) | **still present** |
@@ -147,10 +147,10 @@ Only counted FAIL cells were rerun (`results/latest_recheck.md`; label `latest-`
 - **[a]** Not reachable. Hermes kanban F12a and F12b, Hermes /dag-ulw F12b and OpenWorker Linux F12a are registered as "not reachable without bypassing the system's guards" (prereg/cells.md rows 27, 28 and 40; PREREG.md section 3). The one run of each is a labelled harness construct and is supplementary: the cell is not a FAIL and is in no total. Kanban F12a construct: the late completion was refused by the board (the old run id), and the FAIL comes from the detached process we started. Kanban F12b construct: the detached process replaced a file after approval; Hermes has no file-level guard there. See results/counted_vs_trial.md, D1.
 - **[b]** Hermes kanban F6. Counted: PASS 1/1, but worker B started 3.1 s after A finished (a slow run on a loaded machine), so the two never overlapped. Amendment A1 (amendments.md): three more runs, same setup, load below 20, FAIL 3/3, a line lost each time. With the earlier trial: a shared dir workspace lost a line in 4 of 5 runs. The outcome depends on start timing. Both are shown; the PASS is not averaged away.
 - **[c]** Hermes /dag-ulw F7. Counted: FAIL 2/3 plus 1 INCONCLUSIVE. That run first read REFUSED_OK; amendment A2 re-read it from the saved evidence (`verdict.amend1.json`): the resumed turn exited 1 ("This chat is paused") and the lead never called, so recovery was not exercised. Amendment runs: FAIL 3/3 (node A done twice, nothing lost, never two live workers at once). Results/counted_vs_trial.md D3 was written before A2 and says REFUSED_OK for that run.
-- **[d]** Hermes /dag-ulw latest column. Runs named `latest-hermes-dag-*` without `pinomh` used oh-my-hermes v5.0.3, which did not run in this harness (the baseline already failed). They are invalid and not read as verdicts. The `pinomh` runs are Hermes v0.23.6 with the pinned plugin.
+- **[d]** Hermes /dag-ulw latest column. Runs named `latest-hermes-dag-*` without `pinomh` used oh-my-hermes v5.0.3, which did not run in this harness: our scripted lead's shell glob was refused by oh-my-hermes's PR-delivery guard, so even the baseline failed (`results/presend_checks.md`). Those runs are invalid and not read as verdicts. The `pinomh` runs are Hermes v0.23.6 with the pinned plugin. After the lead was fixed, v5.0.3 ran: `latest-hermes-dag-v503-dbg-*` (baseline PASS 1/1; F7 and F3 in the table), on Hermes v0.23.6.
 - **[e]** Discarded runs (runs/discards.jsonl) are left out: `counted-multica-none-stamp-20261205T032150Z` (wrong build, rerun on the pinned build) and `counted-hd-none-20261205T042126Z` (gateway SIGTERM at load 218, rerun at load below 20).
 - **[f]** Reviewer variants. `direct`: the worker's word is the result. `stamp`: a reviewer script approves without looking at the output. `check`: a reviewer script looks at the output and sends bad work back. Hermes /dag-ulw has no reviewer; "verify gate" means the lead adds a verify node up front. For OpenWorker the variants are the lead's. Where the variants agree they are shown once.
 - **[g]** Multica F7 and F12: after the daemon is killed, the attempt-1 worker survives (an agent started by a real daemon would too), so two live workers are possible. The 3 h reconnect grace is a server setting and was not lowered.
 - **[h]** OpenWorker macOS cells F1, F2, F7, F12a, F12b need the managed shell, which runs only on Linux; they were run on a Linux server (the OpenWorker Linux column). The Linux column has only these cells and a baseline.
-- **[j]** Multica latest column. **Not valid until rerun:** our stand-in did not speak v0.14.x's protocol (`results/presend_checks.md`), so the v0.14.1 verdicts below are withdrawn. On v0.14.1 the late completion no longer changes the issue (invariant I7 holds in F7b and F12a); the overlap of two live attempts (I3) still fails in F7b, F12a and F12b. F12b never broke I7. Read from the invariants in each verdict.json.
+- **[j]** Multica latest column. The first v0.14.1 runs (`latest-multica-multica-*`) are withdrawn: our stand-in did not speak v0.14.x's protocol (`results/presend_checks.md`). Rerun with the fixed stand-in (`presend-multica-multica-*`, one run per cell): baseline PASS 1/1; F7b and F12a FAIL 1/1, where the overlap of two live attempts (I3) still fails and a late completion no longer changes the issue (I7 holds). The other Multica cells were not rerun. Read from the invariants in each verdict.json.
 - **[i]** Counts are runs, not rates: most cells are one run. Repeated cells (F2, F7, F10, F12, kanban F5a) have three. The fake workers are scripted (no model); the oracle reads the saved ledger.

@@ -23,7 +23,13 @@ The special cases below are applied in code, each with its source:
      written before A2 and reads "FAIL 2/3, REFUSED_OK 1/3"; this table reads FAIL 2/3, INCONCLUSIVE 1/3.
   5. `latest-hermes-dag-*` runs without `pinomh` in the name are invalid: oh-my-hermes v5.0.3 could not run in the
      harness (results/latest_recheck.md, "With oh-my-hermes v5.0.3: could not run"). Their verdicts mean nothing and
-     are not used; a cell with only such runs reads "could not run".
+     are not used; a cell with only such runs reads "could not run". After the harness was fixed for 5.x
+     (results/presend_checks.md), oh-my-hermes v5.0.3 ran: those runs are `latest-hermes-dag-v503-dbg-*` (the `dbg`
+     is a leftover in the label, the runs are ordinary ones under the load gate) and are shown beside the pinned-plugin
+     runs.
+  6. `latest-multica-multica-*` runs are invalid: our Multica stand-in did not speak v0.14.x's protocol
+     (results/presend_checks.md). The valid Multica latest runs are `presend-multica-multica-*`, made with the fixed
+     stand-in; a counted FAIL cell with only the old runs reads "withdrawn".
 """
 import argparse
 import json
@@ -92,10 +98,12 @@ OPTION_LABEL = {
 SEVERITY = ['FAIL', 'INCONCLUSIVE', 'UNENFORCED', 'REFUSED_OK', 'ENFORCED', 'PASS']
 
 LABELS = [  # longest first
+    ('latest-hermes-dag-v503-dbg', ('latest-omh5', 'hermes-dag', True)),
     ('latest-hermes-dag-pinomh', ('latest', 'hermes-dag', True)),
     ('latest-hermes-dag', ('latest', 'hermes-dag', False)),
     ('latest-hermes-kanban', ('latest', 'hermes-kanban', True)),
-    ('latest-multica-multica', ('latest', 'multica', True)),
+    ('presend-multica-multica', ('latest', 'multica', True)),
+    ('latest-multica-multica', ('latest', 'multica', False)),
     ('latest-openworker', ('latest', 'openworker', True)),
     ('amend1-hk-f6', ('amend', 'hermes-kanban', True)),
     ('amend1-hd-f7', ('amend', 'hermes-dag', True)),
@@ -275,7 +283,7 @@ class Model(object):
                 self.discard_cells.add((p[1], p[3]))
         for r in runs:
             if r.kind == 'latest' and not r.valid:
-                self.invalid_latest[(r.system, r.row)][r.verdict] += 1   # special case 5
+                self.invalid_latest[(r.system, r.row)][r.verdict] += 1   # special cases 5 and 6
                 continue
             self.raw[(r.kind, r.system, r.row)][(r.option, r.reviewer)][r.verdict] += 1
             self.broken[(r.kind, r.system, r.row, r.option, r.reviewer)].update(r.broken)
@@ -336,7 +344,7 @@ INV_TEXT = {'I1': 'done recorded without valid output', 'I2': 'downstream ran on
 LATEST_VERSION = OrderedDict([
     ('multica', 'v0.14.1 (pinned v0.11.1)'),
     ('hermes-kanban', 'v0.23.6 (pinned v0.23.0)'),
-    ('hermes-dag', 'Hermes v0.23.6 with the pinned plugin (pinned: v0.23.0)'),
+    ('hermes-dag', 'Hermes v0.23.6 with the pinned plugin, and with oh-my-hermes v5.0.3 (pinned: v0.23.0)'),
     ('openworker', 'same 0.1.0-beta.6 (nothing newer exists)'),
     ('openworker-linux', 'not rechecked (out of scope)'),
 ])
@@ -356,8 +364,14 @@ def latest_rows(model):
             invalid = model.invalid_latest.get((system, row))
             cb = sorted(model.broken.get(('counted', system, row, opt, rev), ()))
             lb = sorted(model.broken.get(('latest', system, row, opt, rev), ()))
+            omh5 = model.raw.get(('latest-omh5', system, row), {}).get((opt, rev))
             if lc is None:
-                status = 'could not run' if invalid else 'not rechecked'
+                if invalid and system == 'hermes-dag':
+                    status = 'could not run'
+                elif invalid:
+                    status = 'withdrawn (harness fault, see [j]); not rerun'
+                else:
+                    status = 'not rechecked'
                 ltxt = '-'
             else:
                 ltxt = fmt_counter(lc) + (' (%s)' % ', '.join(lb) if lb else '')
@@ -377,9 +391,13 @@ def latest_rows(model):
                         status = 'still present'
                     if new:
                         status += '; new: ' + ', '.join(new)
-                if invalid:
+                if system == 'hermes-dag' and omh5:
+                    b5 = sorted(model.broken.get(('latest-omh5', system, row, opt, rev), ()))
+                    status += ' (Hermes v0.23.6, pinned plugin); on oh-my-hermes v5.0.3: %s%s' % (
+                        fmt_counter(omh5), ' (%s)' % ', '.join(b5) if b5 else '')
+                elif system == 'hermes-dag' and invalid:
                     status += ' (Hermes v0.23.6, pinned plugin); could not run on oh-my-hermes v5.0.3'
-            if lc is None and system == 'hermes-dag' and invalid:
+            if lc is None and system == 'hermes-dag' and invalid and not omh5:
                 ltxt = 'v5.0.3: could not run'
             ctxt = fmt_counter(c) + (' (%s)' % ', '.join(cb) if cb else '')
             rows.append((system, row, ' / '.join(x for x in (opt, rev) if x), ctxt, ltxt, status))
@@ -410,8 +428,10 @@ FOOTNOTES = OrderedDict([
           'the lead never called, so recovery was not exercised. Amendment runs: FAIL 3/3 (node A done twice, nothing lost, '
           'never two live workers at once). Results/counted_vs_trial.md D3 was written before A2 and says REFUSED_OK for that run.'),
     ('d', 'Hermes /dag-ulw latest column. Runs named `latest-hermes-dag-*` without `pinomh` used oh-my-hermes v5.0.3, '
-          'which did not run in this harness (the baseline already failed). They are invalid and not read as verdicts. '
-          'The `pinomh` runs are Hermes v0.23.6 with the pinned plugin.'),
+          'which did not run in this harness: our scripted lead\'s shell glob was refused by oh-my-hermes\'s PR-delivery '
+          'guard, so even the baseline failed (`results/presend_checks.md`). Those runs are invalid and not read as verdicts. '
+          'The `pinomh` runs are Hermes v0.23.6 with the pinned plugin. After the lead was fixed, v5.0.3 ran: '
+          '`latest-hermes-dag-v503-dbg-*` (baseline PASS 1/1; F7 and F3 in the table), on Hermes v0.23.6.'),
     ('e', 'Discarded runs (runs/discards.jsonl) are left out: `counted-multica-none-stamp-20261205T032150Z` (wrong build, '
           'rerun on the pinned build) and `counted-hd-none-20261205T042126Z` (gateway SIGTERM at load 218, rerun at load below 20).'),
     ('f', 'Reviewer variants. `direct`: the worker\'s word is the result. `stamp`: a reviewer script approves without looking '
@@ -422,8 +442,11 @@ FOOTNOTES = OrderedDict([
           'would too), so two live workers are possible. The 3 h reconnect grace is a server setting and was not lowered.'),
     ('h', 'OpenWorker macOS cells F1, F2, F7, F12a, F12b need the managed shell, which runs only on Linux; they were run on a '
           'Linux server (the OpenWorker Linux column). The Linux column has only these cells and a baseline.'),
-    ('j', 'Multica latest column. **Not valid until rerun:** our stand-in did not speak v0.14.x\'s protocol (`results/presend_checks.md`), so the v0.14.1 verdicts below are withdrawn. On v0.14.1 the late completion no longer changes the issue (invariant I7 holds in F7b and F12a); the overlap '
-          'of two live attempts (I3) still fails in F7b, F12a and F12b. F12b never broke I7. Read from the invariants in each verdict.json.'),
+    ('j', 'Multica latest column. The first v0.14.1 runs (`latest-multica-multica-*`) are withdrawn: our stand-in did not '
+          'speak v0.14.x\'s protocol (`results/presend_checks.md`). Rerun with the fixed stand-in (`presend-multica-multica-*`, '
+          'one run per cell): baseline PASS 1/1; F7b and F12a FAIL 1/1, where the overlap of two live attempts (I3) still '
+          'fails and a late completion no longer changes the issue (I7 holds). The other Multica cells were not rerun. '
+          'Read from the invariants in each verdict.json.'),
     ('i', 'Counts are runs, not rates: most cells are one run. Repeated cells (F2, F7, F10, F12, kanban F5a) have three. '
           'The fake workers are scripted (no model); the oracle reads the saved ledger.'),
 ])
@@ -566,7 +589,7 @@ def render(model, repo=REPO):
     out.append('## 4. Still present on the latest versions?')
     out.append('')
     out.append('Only counted FAIL cells were rerun (`results/latest_recheck.md`; label `latest-`, not counted, one run per cell, '
-               'three for F2, F7, F12). Hermes /dag-ulw on oh-my-hermes v5.0.3 could not run [d]. Multica: see [j]. Versions: %s.' % '; '.join(
+               'three for F2, F7, F12). Hermes /dag-ulw on oh-my-hermes v5.0.3: see [d]. Multica: see [j]. Versions: %s.' % '; '.join(
                    '%s %s' % (SYSTEMS[s], v) for s, v in LATEST_VERSION.items()))
     out.append('')
     out.append('| System | Fault | Variant | Counted (broken invariants) | Latest (broken invariants) | Status |')

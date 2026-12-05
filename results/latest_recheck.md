@@ -12,6 +12,17 @@ release notes, why the `/dag-ulw` harness does not work with oh-my-hermes v5.0.3
 
 > **Correction, 2026-12-05 (see `results/presend_checks.md`):** the Multica v0.14.1 rows below are not valid results. Our stand-in did not send the `command_lifecycle` events v0.14.x expects, so Multica dropped every result and retried; the retries may cause part of the overlap. The stand-in is fixed (`61571a7`); the cells will be rerun. The oh-my-hermes v5.0.3 failure was our scripted lead's shell glob refused by the plugin's PR-delivery guard, not a changed result format; fixed in `6eebe8a`, rerun pending.
 
+> **Rerun, 2026-12-05 (same day, after the fixes above; not counted, each cell under the load gate):**
+> - oh-my-hermes v5.0.3 on Hermes v0.23.6 (`runs/latest-hermes-dag-v503-dbg-*`; `dbg` is a leftover in the label, the
+>   runs are ordinary): baseline **PASS 1/1**; F7 **FAIL 3/3**, each time node A, accepted before the stop, was started
+>   again after it (I3); F3 **FAIL 1/1**, node B recorded done without valid output (I1) and C started before B was truly
+>   finished (I2). Both failures are as on the pinned plugin. F4a, F4b, F6 and F9 were not run on v5.0.3.
+> - Multica v0.14.1 with the fixed stand-in (`runs/presend-multica-multica-*`, one run per cell): baseline **PASS 1/1**;
+>   F7b and F12a **FAIL 1/1** each: attempt 2 of task B started while attempt 1 was still live (I3); the late completion
+>   of B changed nothing (I7 holds). So the earlier reading "I7 fixed, I3 still present" stands for these two cells, now
+>   on one clean run each. The other Multica v0.14.1 rows below stay withdrawn; `results/RESULTS.md` section 4 shows them
+>   as "withdrawn".
+
 ## Versions
 
 | System | Pinned (counted) | Latest, rerun here | How it was made |

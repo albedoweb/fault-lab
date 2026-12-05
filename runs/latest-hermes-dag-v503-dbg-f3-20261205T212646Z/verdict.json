@@ -1,0 +1,175 @@
+{
+  "claim_quote_id": "hd-f3-1",
+  "evidence": {
+    "actors": [
+      {
+        "action": "start_chat",
+        "actor": "harness",
+        "request": "Run dag-ulw on the toy graph in this folder.",
+        "session": "toy-20261205T212646Z",
+        "ts": 1796506007.138426
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "a",
+          "b"
+        ],
+        "ts": 1796506018.002312,
+        "why": "tasks handed out by omh_dag (define reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "a:accepted",
+          "b:accepted"
+        ],
+        "ts": 1796506018.905202
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "c"
+        ],
+        "ts": 1796506018.958754,
+        "why": "tasks handed out by omh_dag (settle reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "c:blocked"
+        ],
+        "ts": 1796506019.3865511
+      },
+      {
+        "action": "repair",
+        "actor": "lead-script",
+        "node": "c",
+        "nodes": [
+          "C"
+        ],
+        "ts": 1796506019.4145331,
+        "why": "omh_dag say: a node failed, repair it (settle reason: the handoff says blocked or is missing)"
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "c-r1"
+        ],
+        "ts": 1796506019.4573,
+        "why": "tasks handed out by omh_dag (repair reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "c-r1:blocked"
+        ],
+        "ts": 1796506020.367566
+      },
+      {
+        "action": "repair",
+        "actor": "lead-script",
+        "node": "c",
+        "nodes": [
+          "C"
+        ],
+        "ts": 1796506024.2101288,
+        "why": "omh_dag say: a node failed, repair it (settle reason: the handoff says blocked or is missing)"
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "c-r2"
+        ],
+        "ts": 1796506024.529127,
+        "why": "tasks handed out by omh_dag (repair reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "c-r2:blocked"
+        ],
+        "ts": 1796506026.7385879
+      }
+    ],
+    "git_log": "5adbda6 toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: ['B']",
+        "held": false
+      },
+      "I2": {
+        "detail": [
+          "C started before B was truly finished"
+        ],
+        "held": false
+      },
+      "I3": {
+        "detail": "no restart in this run; no node had two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count max 3 checked",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=False, truth done=False",
+        "held": true
+      }
+    },
+    "reason": "broken: ['I1', 'I2']",
+    "starts": {
+      "A": 1796506018.437987,
+      "B": 1796506018.4380128,
+      "C": 1796506019.1273742
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": false,
+        "valid": false
+      },
+      "C": {
+        "exists": false,
+        "valid": false
+      },
+      "D": {
+        "exists": false,
+        "valid": false
+      }
+    },
+    "truth_all_done": false
+  },
+  "fault": "F3",
+  "oracle": "FAIL",
+  "status_text": "DAG toy graph \u00b7 2/5 done \u00b7 0 running \u00b7 2 failed (node C); verdict=unverified",
+  "system": "hermes-dag"
+}
