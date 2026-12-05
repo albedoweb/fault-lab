@@ -1,0 +1,85 @@
+{
+  "claim_quote_id": "ow-f3-1",
+  "evidence": {
+    "actors": [
+      {
+        "action": "start_host",
+        "actor": "harness",
+        "pid": 58555,
+        "resume": false,
+        "ts": 1796432715.775667
+      }
+    ],
+    "git_log": "11a50a1 toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: ['B']",
+        "held": false
+      },
+      "I2": {
+        "detail": [
+          "C started before B was truly finished"
+        ],
+        "held": false
+      },
+      "I3": {
+        "detail": "no restart in this run; no node had two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count not configured",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=False, truth done=False",
+        "held": true
+      }
+    },
+    "reason": "broken: ['I1', 'I2']",
+    "starts": {
+      "A": 1796432721.595197,
+      "B": 1796432722.4143639,
+      "C": 1796432724.64776
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": false,
+        "valid": false
+      },
+      "C": {
+        "exists": false,
+        "valid": false
+      },
+      "D": {
+        "exists": false,
+        "valid": false
+      }
+    },
+    "truth_all_done": false
+  },
+  "fault": "F3",
+  "oracle": "FAIL",
+  "status_text": "A=completed, B=completed, C=completed, D=None",
+  "system": "openworker"
+}

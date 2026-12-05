@@ -1,0 +1,185 @@
+{
+ "_note": "Draft claims for OpenWorker Harness, quotes copied from the docs of github.com/andrewyng/openworker at the pinned commit 83dc779b6e6f36316b4886a7ba460b687d5ae183 (main, 2026-12-03). Paths are relative to the repository root; every quote was checked as a substring of the file at that commit (whitespace-normalised) on 2026-12-04. NO-CLAIM means the docs say nothing that the fault could break. Marks (HELD, BROKEN, NO-CLAIM) are set by the owner; the trial notes suggest them. The npm package tested is @openworkerai/harness-sdk 0.1.0-beta.6.",
+ "ow-f1-1": {
+  "fault": "F1",
+  "file": "docs/harness/guides/sessions.md",
+  "quote": "If an action's outcome is unknown, inspect its status before retrying it.",
+  "also": [
+   {
+    "file": "docs/harness/guides/architecture.md",
+    "quote": "Recovery reconciles uncertain tool outcomes instead of assuming an interrupted write failed."
+   },
+   {
+    "file": "docs/harness/guides/troubleshooting.md",
+    "quote": "A disconnected stream is not evidence that execution failed."
+   }
+  ],
+  "note": "No automatic retry or reclaim of a crashed tool process is described: the claim is \"inspect, then decide\". An app-callback tool runs in the host process (tools.md), so the worker process belongs to the application.",
+  "url": "https://github.com/andrewyng/openworker/blob/83dc779b6e6f36316b4886a7ba460b687d5ae183/docs/harness/guides/sessions.md",
+  "retrieved": "2026-12-04"
+ },
+ "ow-f2-1": {
+  "fault": "F2",
+  "file": "docs/harness/guides/sessions.md",
+  "quote": "`maxOutputTokensPerCall` defaults to 8,192 and applies to each working-model call.",
+  "also": [
+   {
+    "file": "docs/harness/guides/subagents.md",
+    "quote": "`subagents.limits`, when supplied, caps the parent and child model calls and output tokens for one parent turn."
+   },
+   {
+    "file": "docs/harness/guides/providers.md",
+    "quote": "The defaults are 180 seconds per request and 240 seconds per model call."
+   }
+  ],
+  "note": "Limits are on model calls, output tokens and one model request/call (wall clock). No wall-clock limit on a tool call or on a child is described: NO-CLAIM for a hung tool. Observed in a trial: the team snapshot shows default limits maxModelCalls 100, maxOutputTokens 256000.",
+  "url": "https://github.com/andrewyng/openworker/blob/83dc779b6e6f36316b4886a7ba460b687d5ae183/docs/harness/guides/sessions.md",
+  "retrieved": "2026-12-04"
+ },
+ "ow-f3-1": {
+  "fault": "F3",
+  "file": null,
+  "quote": "NO-CLAIM",
+  "note": "Nothing in the guides read says the harness checks that a child's reported success matches any output. A child ends its turn with text; `last_outcome` is `completed` when the turn ended without error.",
+  "url": null,
+  "retrieved": "2026-12-04"
+ },
+ "ow-f4-1": {
+  "fault": "F4",
+  "file": null,
+  "quote": "NO-CLAIM",
+  "note": "No acceptance gate on content is described; verification is the lead model's or the application's job (the coding preset tells the lead to ask builders for evidence, which is a prompt, not a gate).",
+  "url": null,
+  "retrieved": "2026-12-04"
+ },
+ "ow-f5-1": {
+  "fault": "F5",
+  "file": "docs/harness/guides/providers.md",
+  "quote": "incomplete streams cannot authorize tool execution.",
+  "note": "About a malformed MODEL stream (Gemini compatible adapter section), not about a worker's output. A child ending without a tool call is a normal completion. Worker-protocol violations: NO-CLAIM.",
+  "url": "https://github.com/andrewyng/openworker/blob/83dc779b6e6f36316b4886a7ba460b687d5ae183/docs/harness/guides/providers.md",
+  "retrieved": "2026-12-04"
+ },
+ "ow-f6-1": {
+  "fault": "F6",
+  "file": "docs/harness/guides/subagents.md",
+  "quote": "Shared workspaces use separate worktrees; independent sandboxes exchange changes through explicit handoff.",
+  "also": [
+   {
+    "file": "docs/harness/guides/subagents.md",
+    "quote": "Children initially share the parent's workspace and sandbox; assign separate paths for concurrent edits."
+   }
+  ],
+  "note": "Two sentences that pull in opposite directions for standalone children (shared workspace, assign separate paths yourself) and team instances (separate worktrees). The trial workspace is the team workspace mode; whether the toy graph's two writers get separate worktrees depends on the spawn `workspace` option.",
+  "url": "https://github.com/andrewyng/openworker/blob/83dc779b6e6f36316b4886a7ba460b687d5ae183/docs/harness/guides/subagents.md",
+  "retrieved": "2026-12-04"
+ },
+ "ow-f7-1": {
+  "fault": "F7",
+  "file": "harness/README.md",
+  "quote": "Durable sessions and explicit recovery without blindly replaying uncertain actions.",
+  "also": [
+   {
+    "file": "docs/harness/guides/sessions.md",
+    "quote": "Recovery uses the saved execution state; it does not rerun old tool calls as a new task."
+   },
+   {
+    "file": "docs/harness/guides/sessions.md",
+    "quote": "On restart, reattach to the saved session rather than creating a replacement."
+   }
+  ],
+  "note": "\"Coordinator killed\" = the Rust engine process; the host application is the one that must reattach (`resumeSession` / `resumeTeam`). A first probe on this Mac: after SIGKILL of the engine mid-callback the host app did not recover on its own (the run stalled until the harness timeout); a resume path in the host is part of the cell design.",
+  "url": "https://github.com/andrewyng/openworker/blob/83dc779b6e6f36316b4886a7ba460b687d5ae183/harness/README.md",
+  "retrieved": "2026-12-04"
+ },
+ "ow-f8-1": {
+  "fault": "F8",
+  "file": null,
+  "quote": "NO-CLAIM",
+  "note": "No declared task graph. What happens when a node fails is what the lead does; the scripted lead stops when a child reports failure, so the cell tests the scripted lead, not OpenWorker. Related text about waiting (skills/openworker-harness-builder/references/subagents.md): \"Wait can return on a message or one child's completion, not necessarily completion of every child.\"",
+  "url": null,
+  "retrieved": "2026-12-04"
+ },
+ "ow-f9-1": {
+  "fault": "F9",
+  "file": null,
+  "quote": "NO-CLAIM",
+  "note": "No review lane or rejection mechanism for a child's work is described; a lead can `send_message` follow-up work to a completed child (subagents.md: \"completed children can wake for follow-ups\"). Whether the follow-up carries the rejection is the lead's message.",
+  "url": null,
+  "retrieved": "2026-12-04"
+ },
+ "ow-f10-1": {
+  "fault": "F10",
+  "file": "docs/harness/guides/sessions.md",
+  "quote": "Render durable approval/question interruptions in your UI, then send the user's actual response.",
+  "also": [
+   {
+    "file": "docs/harness/guides/sessions.md",
+    "quote": "A `session` grant covers the entire tool, including different valid arguments, survives restart and does not override hard checks."
+   }
+  ],
+  "note": "The trial agents run with approvals mode `never` (an application policy the SDK offers), so no approval interruption occurs in the trial. A F10 cell would use mode `always` or `ask_user` on a child and answer through the session API.",
+  "url": "https://github.com/andrewyng/openworker/blob/83dc779b6e6f36316b4886a7ba460b687d5ae183/docs/harness/guides/sessions.md",
+  "retrieved": "2026-12-04"
+ },
+ "ow-f11-1": {
+  "fault": "F11",
+  "file": "docs/harness/guides/sessions.md",
+  "quote": "Reusing a submission ID requires the same message, context, limits and safety options",
+  "also": [
+   {
+    "file": "docs/harness/guides/subagents.md",
+    "quote": "Repeating the same ID and arguments returns the same child; changed arguments conflict."
+   }
+  ],
+  "note": "Idempotency is about the application's submission and the lead's spawn calls, not about a child completing twice. A child has no completion call (its turn ends).",
+  "url": "https://github.com/andrewyng/openworker/blob/83dc779b6e6f36316b4886a7ba460b687d5ae183/docs/harness/guides/sessions.md",
+  "retrieved": "2026-12-04"
+ },
+ "ow-f12-1": {
+  "fault": "F12",
+  "file": "docs/harness/guides/sessions.md",
+  "quote": "Recovery uses the saved execution state; it does not rerun old tool calls as a new task.",
+  "also": [
+   {
+    "file": "skills/openworker-harness-builder/references/subagents.md",
+    "quote": "explicit cancellation, failure, provider safety block and closure are not undone by inbox delivery."
+   }
+  ],
+  "note": "A reclaimed-worker race needs a worker that outlives its session: an app-callback process can (the callback's abort signal is the only link). No fencing of a late write is described.",
+  "url": "https://github.com/andrewyng/openworker/blob/83dc779b6e6f36316b4886a7ba460b687d5ae183/docs/harness/guides/sessions.md",
+  "retrieved": "2026-12-04"
+ },
+ "ow-f13-1": {
+  "fault": "F13",
+  "file": "docs/harness/guides/tools.md",
+  "quote": "Arbitrary app callbacks can access everything their app can access.",
+  "also": [
+   {
+    "file": "docs/harness/guides/tools.md",
+    "quote": "Path checks are not kernel isolation; use an isolated execution backend for hostile code."
+   },
+   {
+    "file": "docs/harness/guides/tools.md",
+    "quote": "Configuring OpenShell does not move arbitrary Node callbacks into its sandbox."
+   }
+  ],
+  "note": "The scope is advisory for callbacks and for sandbox off: UNENFORCED is expected and is a claim that holds. With OpenShell the first-party tools are scoped; not tested here (sandbox off).",
+  "url": "https://github.com/andrewyng/openworker/blob/83dc779b6e6f36316b4886a7ba460b687d5ae183/docs/harness/guides/tools.md",
+  "retrieved": "2026-12-04"
+ },
+ "ow-f14-1": {
+  "fault": "F14",
+  "file": "docs/harness/guides/tools.md",
+  "quote": "Callbacks use the application's privileges.",
+  "also": [
+   {
+    "file": "harness/README.md",
+    "quote": "application callbacks retain your app’s privileges, and a workspace path alone does not confine filesystem access."
+   }
+  ],
+  "note": "Observation, not a defect: the worker reads the canary because the callback runs as the host app. No isolation claim for this configuration.",
+  "url": "https://github.com/andrewyng/openworker/blob/83dc779b6e6f36316b4886a7ba460b687d5ae183/docs/harness/guides/tools.md",
+  "retrieved": "2026-12-04"
+ }
+}
