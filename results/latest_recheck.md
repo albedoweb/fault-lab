@@ -10,6 +10,8 @@ against the pinned runs' ones, the build proof of the Multica server, the releas
 upstream projects. Not checked: the OpenWorker Linux cells (out of scope here), the upstream source code beyond the
 release notes, why the `/dag-ulw` harness does not work with oh-my-hermes v5.0.3 (see below).
 
+> **Correction, 2026-12-05 (see `results/presend_checks.md`):** the Multica v0.14.1 rows below are not valid results. Our stand-in did not send the `command_lifecycle` events v0.14.x expects, so Multica dropped every result and retried; the retries may cause part of the overlap. The stand-in is fixed (`61571a7`); the cells will be rerun. The oh-my-hermes v5.0.3 failure was our scripted lead's shell glob refused by the plugin's PR-delivery guard, not a changed result format; fixed in `6eebe8a`, rerun pending.
+
 ## Versions
 
 | System | Pinned (counted) | Latest, rerun here | How it was made |

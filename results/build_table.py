@@ -422,7 +422,7 @@ FOOTNOTES = OrderedDict([
           'would too), so two live workers are possible. The 3 h reconnect grace is a server setting and was not lowered.'),
     ('h', 'OpenWorker macOS cells F1, F2, F7, F12a, F12b need the managed shell, which runs only on Linux; they were run on a '
           'Linux server (the OpenWorker Linux column). The Linux column has only these cells and a baseline.'),
-    ('j', 'Multica latest column. On v0.14.1 the late completion no longer changes the issue (invariant I7 holds in F7b and F12a); the overlap '
+    ('j', 'Multica latest column. **Not valid until rerun:** our stand-in did not speak v0.14.x\'s protocol (`results/presend_checks.md`), so the v0.14.1 verdicts below are withdrawn. On v0.14.1 the late completion no longer changes the issue (invariant I7 holds in F7b and F12a); the overlap '
           'of two live attempts (I3) still fails in F7b, F12a and F12b. F12b never broke I7. Read from the invariants in each verdict.json.'),
     ('i', 'Counts are runs, not rates: most cells are one run. Repeated cells (F2, F7, F10, F12, kanban F5a) have three. '
           'The fake workers are scripted (no model); the oracle reads the saved ledger.'),
