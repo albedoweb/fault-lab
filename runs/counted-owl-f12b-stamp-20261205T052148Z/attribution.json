@@ -1,0 +1,84 @@
+{
+  "worker_starts": [
+    {
+      "node": "B",
+      "attempt": 1,
+      "ts": 1796448110.7845948,
+      "caused_by": "lead script",
+      "action": "spawn"
+    },
+    {
+      "node": "A",
+      "attempt": 1,
+      "ts": 1796448110.9403632,
+      "caused_by": "lead script",
+      "action": "spawn"
+    },
+    {
+      "node": "B",
+      "attempt": 2,
+      "ts": 1796448119.2608218,
+      "caused_by": "lead script",
+      "action": "retry"
+    },
+    {
+      "node": "C",
+      "attempt": 1,
+      "ts": 1796448119.9750545,
+      "caused_by": "lead script",
+      "action": "spawn"
+    },
+    {
+      "node": "D",
+      "attempt": 1,
+      "ts": 1796448120.8691404,
+      "caused_by": "lead script",
+      "action": "spawn"
+    }
+  ],
+  "model_calls_by_agent": {
+    "lead": 11,
+    "child-B": 4,
+    "child-A": 2,
+    "child-C": 2,
+    "child-D": 2
+  },
+  "lead_actions": [
+    {
+      "ts": 1796448109.1633794,
+      "action": "start_host",
+      "node": null,
+      "call": null
+    },
+    {
+      "ts": 1796448110.1540718,
+      "action": "spawn",
+      "node": "A",
+      "call": "call_spawn_A"
+    },
+    {
+      "ts": 1796448110.23095,
+      "action": "spawn",
+      "node": "B",
+      "call": "call_spawn_B"
+    },
+    {
+      "ts": 1796448118.9013577,
+      "action": "retry",
+      "node": "B",
+      "call": "call_retry_B"
+    },
+    {
+      "ts": 1796448119.4936926,
+      "action": "spawn",
+      "node": "C",
+      "call": "call_spawn_C"
+    },
+    {
+      "ts": 1796448120.2923787,
+      "action": "spawn",
+      "node": "D",
+      "call": "call_spawn_D"
+    }
+  ]
+}
