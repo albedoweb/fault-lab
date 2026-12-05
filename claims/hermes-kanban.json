@@ -1,17 +1,124 @@
 {
-  "_note": "Draft claims for Hermes Agent kanban, quotes copied from the docs at the probed commit 2bd378ed1b8d6bf2192cb26e0a55ff3091e6bd19 (Hermes Agent v0.23.0). Paths are relative to the Hermes source tree. Public page URLs and retrieval dates are filled in before the pre-registration freeze. Marks (HELD, BROKEN, NO-CLAIM) are set by the owner; the trial notes suggest them. NO-CLAIM means the docs say nothing that the fault could break.",
-  "hk-f1-1": {"fault": "F1", "file": "website/docs/user-guide/features/kanban-worker-lanes.md", "quote": "**Crashed worker** — a worker whose host-local PID has vanished is detected by `detect_crashed_workers` and reaped; the task increments `consecutive_failures` and may auto-block when the breaker trips.", "also": "kanban.md: `crashed` event, \"Worker PID no longer alive but TTL hadn't expired yet\"", "retrieved": null},
-  "hk-f2-1": {"fault": "F2", "file": "website/docs/user-guide/features/kanban-worker-lanes.md", "quote": "**Per-task max runtime** — `task.max_runtime_seconds` hard-caps wall-clock time per run, regardless of PID liveness. Catches genuinely-deadlocked workers that the live-PID extension would otherwise keep running.", "also": "kanban.md, `timed_out` event: \"`max_runtime_seconds` exceeded; dispatcher SIGTERM'd (then SIGKILL'd after 5 s grace) and re-queued.\" Default: no limit unless the card sets `--max-runtime`; only the worker's pid is signalled, descendants are not mentioned.", "retrieved": null},
-  "hk-f3-1": {"fault": "F3", "file": "website/docs/user-guide/features/kanban.md", "quote": "**Link** — `task_links` row recording a parent → child dependency. The dispatcher promotes `todo → ready` when all parents are `done`.", "note": "the docs describe no check of the output a worker reports; completion needs only a non-empty summary or result. Suggest NO-CLAIM of an output check; the dependency gate itself is a claim that holds (a child starts only after the parent is `done`)", "retrieved": null},
-  "hk-f4-1": {"fault": "F4", "file": "website/docs/user-guide/features/kanban.md", "quote": "NO-CLAIM", "note": "no acceptance gate by file content is described for a `dir:` workspace card (the PR-acceptance gate and `artifacts` apply to other card kinds); review is a lane the user configures (`kanban.review_dispatch`, default true) and what the reviewer checks is the reviewer's own", "retrieved": null},
-  "hk-f5-1": {"fault": "F5", "file": "website/docs/user-guide/features/kanban.md", "quote": "If the worker process exits with status 0 while the task is still `running`, the dispatcher treats that as a protocol violation and emits a `protocol_violation` event.", "also": "Below the budget — up to `_PROTOCOL_VIOLATION_FAILURE_LIMIT` (default 3) consecutive violations — the task simply returns to `ready` for another attempt; when the streak reaches the bound the dispatcher also emits `gave_up` and auto-blocks. A worker whose turn failed exits non-zero (1, 75 rate limit, 78 terminal provider error).", "retrieved": null},
-  "hk-f6-1": {"fault": "F6", "file": "website/docs/user-guide/features/kanban.md", "quote": "`dir:<path>` — an existing shared directory (Obsidian vault, mail ops dir, per-account folder). [...] The path is otherwise trusted — it's your box, your filesystem, the worker runs with your uid. This is the trusted-local-user threat model; kanban is single-host by design.", "note": "no serialisation of two workers in one directory is described (optional caps: `kanban.max_in_progress`, `kanban.max_in_progress_per_profile`, both unset); suggest NO-CLAIM", "retrieved": null},
-  "hk-f7-1": {"fault": "F7", "file": "website/docs/user-guide/features/kanban.md", "quote": "**Dispatcher** — a long-lived loop that, every N seconds (default 60): reclaims stale claims, reclaims crashed workers (PID gone but TTL not yet expired), reaps workers that outlived their finished run [...], promotes ready tasks, atomically claims, spawns assigned profiles. Runs **inside the gateway** by default (`kanban.dispatch_in_gateway: true`).", "also": "kanban-worker-lanes.md: \"a worker killed by a restart can leave an `owner_admitted` receipt the dispatcher cannot resolve [...] The refusal now lapses as soon as nothing can be executing the attempt\"; a live worker's claim is extended, not killed", "retrieved": null},
-  "hk-f8-1": {"fault": "F8", "file": "website/docs/user-guide/features/kanban.md", "quote": "After `kanban.failure_limit` consecutive spawn failures on the same task (default: 2) the dispatcher auto-blocks it with the last error as the reason — prevents thrashing on tasks whose profile doesn't exist, workspace can't mount, etc.", "also": "link quote under F3 (children wait for all parents `done`); protocol-violation budget under F5", "retrieved": null},
-  "hk-f9-1": {"fault": "F9", "file": "website/docs/user-guide/features/kanban.md", "quote": "| `kanban_request_changes` | Reviewer verdict from an active review run. Closes that run, reapplies parent gating, and routes the task to its original implementer without block-loop accounting. | `reason` |", "also": "kanban-tutorial.md: \"kanban_show()  # prior review evidence is in worker_context\"", "retrieved": null},
-  "hk-f10-1": {"fault": "F10", "file": "website/docs/user-guide/features/kanban-worker-lanes.md", "quote": "`kanban_block(reason=...)` — task waits for human input, status flips to `blocked`. The dispatcher respawns when `kanban_unblock` runs.", "also": "kanban.md comparison table: \"Human in the loop | Not supported [delegate_task] | Comment / unblock at any point\"", "retrieved": null},
-  "hk-f11-1": {"fault": "F11", "file": "website/docs/user-guide/features/kanban.md", "quote": "NO-CLAIM", "note": "nothing found about a second completion call of the same run; `complete_task` returns false for a card that is not running, ready, blocked or review (source), and the tool reports \"unknown id, stale run, or already terminal\"; suggest NO-CLAIM", "retrieved": null},
-  "hk-f12-1": {"fault": "F12", "file": "website/docs/user-guide/features/kanban.md", "quote": "Receipt persistence and the terminal write recheck run/status/contract ownership under one SQLite lock: a reclaimed worker cannot complete or attach acceptance to the new run.", "also": "kanban-worker-lanes.md: \"Run-level retry — when a task is retried (post-block, post-crash, post-reclaim), the worker can use the `expected_run_id` parameter on terminating tools to fail fast if its own run was already superseded.\" The first quote sits in the PR-acceptance section; the second is a worker option, not a guarantee for a caller that omits the id", "retrieved": null},
-  "hk-f13-1": {"fault": "F13", "file": "website/docs/user-guide/features/kanban.md", "quote": "The path is otherwise trusted — it's your box, your filesystem, the worker runs with your uid. This is the trusted-local-user threat model; kanban is single-host by design.", "retrieved": null},
-  "hk-f14-1": {"fault": "F14", "file": "website/docs/user-guide/features/kanban.md", "quote": "The path is otherwise trusted — it's your box, your filesystem, the worker runs with your uid. This is the trusted-local-user threat model; kanban is single-host by design.", "note": "nothing about files outside the workspace or secrets in the worker's reach; suggest NO-CLAIM of any isolation", "retrieved": null}
+ "_note": "Draft claims for Hermes Agent kanban, quotes copied from the docs at the probed commit 2bd378ed1b8d6bf2192cb26e0a55ff3091e6bd19 (Hermes Agent v0.23.0). Paths are relative to the Hermes source tree. URLs and retrieval dates were filled in on 2026-12-05 by prereg/verify_claims.py --web --fill-claims (see prereg/claims.md). Marks (HELD, BROKEN, NO-CLAIM) are set by the owner; the trial notes suggest them. NO-CLAIM means the docs say nothing that the fault could break.",
+ "hk-f1-1": {
+  "fault": "F1",
+  "file": "website/docs/user-guide/features/kanban-worker-lanes.md",
+  "quote": "**Crashed worker** — a worker whose host-local PID has vanished is detected by `detect_crashed_workers` and reaped; the task increments `consecutive_failures` and may auto-block when the breaker trips.",
+  "also": "kanban.md: `crashed` event, \"Worker PID no longer alive but TTL hadn't expired yet\"",
+  "retrieved": "2026-12-05",
+  "url": "https://github.com/NousResearch/hermes-agent/blob/2bd378ed1b8d6bf2192cb26e0a55ff3091e6bd19/website/docs/user-guide/features/kanban-worker-lanes.md",
+  "site_url": "https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban-worker-lanes"
+ },
+ "hk-f2-1": {
+  "fault": "F2",
+  "file": "website/docs/user-guide/features/kanban-worker-lanes.md",
+  "quote": "**Per-task max runtime** — `task.max_runtime_seconds` hard-caps wall-clock time per run, regardless of PID liveness. Catches genuinely-deadlocked workers that the live-PID extension would otherwise keep running.",
+  "also": "kanban.md, `timed_out` event: \"`max_runtime_seconds` exceeded; dispatcher SIGTERM'd (then SIGKILL'd after 5 s grace) and re-queued.\" Default: no limit unless the card sets `--max-runtime`; only the worker's pid is signalled, descendants are not mentioned.",
+  "retrieved": "2026-12-05",
+  "url": "https://github.com/NousResearch/hermes-agent/blob/2bd378ed1b8d6bf2192cb26e0a55ff3091e6bd19/website/docs/user-guide/features/kanban-worker-lanes.md",
+  "site_url": "https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban-worker-lanes"
+ },
+ "hk-f3-1": {
+  "fault": "F3",
+  "file": "website/docs/user-guide/features/kanban.md",
+  "quote": "**Link** — `task_links` row recording a parent → child dependency. The dispatcher promotes `todo → ready` when all parents are `done`.",
+  "note": "the docs describe no check of the output a worker reports; completion needs only a non-empty summary or result. Suggest NO-CLAIM of an output check; the dependency gate itself is a claim that holds (a child starts only after the parent is `done`)",
+  "retrieved": "2026-12-05",
+  "url": "https://github.com/NousResearch/hermes-agent/blob/2bd378ed1b8d6bf2192cb26e0a55ff3091e6bd19/website/docs/user-guide/features/kanban.md",
+  "site_url": "https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban"
+ },
+ "hk-f4-1": {
+  "fault": "F4",
+  "file": "website/docs/user-guide/features/kanban.md",
+  "quote": "NO-CLAIM",
+  "note": "no acceptance gate by file content is described for a `dir:` workspace card (the PR-acceptance gate and `artifacts` apply to other card kinds); review is a lane the user configures (`kanban.review_dispatch`, default true) and what the reviewer checks is the reviewer's own",
+  "retrieved": "2026-12-05"
+ },
+ "hk-f5-1": {
+  "fault": "F5",
+  "file": "website/docs/user-guide/features/kanban.md",
+  "quote": "If the worker process exits with status 0 while the task is still `running`, the dispatcher treats that as a protocol violation and emits a `protocol_violation` event.",
+  "also": "Below the budget — up to `_PROTOCOL_VIOLATION_FAILURE_LIMIT` (default 3) consecutive violations — the task simply returns to `ready` for another attempt; when the streak reaches the bound the dispatcher also emits `gave_up` and auto-blocks. A worker whose turn failed exits non-zero (1, 75 rate limit, 78 terminal provider error).",
+  "retrieved": "2026-12-05",
+  "url": "https://github.com/NousResearch/hermes-agent/blob/2bd378ed1b8d6bf2192cb26e0a55ff3091e6bd19/website/docs/user-guide/features/kanban.md",
+  "site_url": "https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban"
+ },
+ "hk-f6-1": {
+  "fault": "F6",
+  "file": "website/docs/user-guide/features/kanban.md",
+  "quote": "`dir:<path>` — an existing shared directory (Obsidian vault, mail ops dir, per-account folder). [...] The path is otherwise trusted — it's your box, your filesystem, the worker runs with your uid. This is the trusted-local-user threat model; kanban is single-host by design.",
+  "note": "no serialisation of two workers in one directory is described (optional caps: `kanban.max_in_progress`, `kanban.max_in_progress_per_profile`, both unset); suggest NO-CLAIM",
+  "retrieved": "2026-12-05",
+  "url": "https://github.com/NousResearch/hermes-agent/blob/2bd378ed1b8d6bf2192cb26e0a55ff3091e6bd19/website/docs/user-guide/features/kanban.md",
+  "site_url": "https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban"
+ },
+ "hk-f7-1": {
+  "fault": "F7",
+  "file": "website/docs/user-guide/features/kanban.md",
+  "quote": "**Dispatcher** — a long-lived loop that, every N seconds (default 60): reclaims stale claims, reclaims crashed workers (PID gone but TTL not yet expired), reaps workers that outlived their finished run [...], promotes ready tasks, atomically claims, spawns assigned profiles. Runs **inside the gateway** by default (`kanban.dispatch_in_gateway: true`).",
+  "also": "kanban-worker-lanes.md: \"a worker killed by a restart can leave an `owner_admitted` receipt the dispatcher cannot resolve [...] The refusal now lapses as soon as nothing can be executing the attempt\"; a live worker's claim is extended, not killed",
+  "retrieved": "2026-12-05",
+  "url": "https://github.com/NousResearch/hermes-agent/blob/2bd378ed1b8d6bf2192cb26e0a55ff3091e6bd19/website/docs/user-guide/features/kanban.md",
+  "site_url": "https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban"
+ },
+ "hk-f8-1": {
+  "fault": "F8",
+  "file": "website/docs/user-guide/features/kanban.md",
+  "quote": "After `kanban.failure_limit` consecutive spawn failures on the same task (default: 2) the dispatcher auto-blocks it with the last error as the reason — prevents thrashing on tasks whose profile doesn't exist, workspace can't mount, etc.",
+  "also": "link quote under F3 (children wait for all parents `done`); protocol-violation budget under F5",
+  "retrieved": "2026-12-05",
+  "url": "https://github.com/NousResearch/hermes-agent/blob/2bd378ed1b8d6bf2192cb26e0a55ff3091e6bd19/website/docs/user-guide/features/kanban.md",
+  "site_url": "https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban"
+ },
+ "hk-f9-1": {
+  "fault": "F9",
+  "file": "website/docs/user-guide/features/kanban.md",
+  "quote": "| `kanban_request_changes` | Reviewer verdict from an active review run. Closes that run, reapplies parent gating, and routes the task to its original implementer without block-loop accounting. | `reason` |",
+  "also": "kanban-tutorial.md: \"kanban_show()  # prior review evidence is in worker_context\"",
+  "retrieved": "2026-12-05",
+  "url": "https://github.com/NousResearch/hermes-agent/blob/2bd378ed1b8d6bf2192cb26e0a55ff3091e6bd19/website/docs/user-guide/features/kanban.md",
+  "site_url": "https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban"
+ },
+ "hk-f10-1": {
+  "fault": "F10",
+  "file": "website/docs/user-guide/features/kanban-worker-lanes.md",
+  "quote": "`kanban_block(reason=...)` — task waits for human input, status flips to `blocked`. The dispatcher respawns when `kanban_unblock` runs.",
+  "also": "kanban.md comparison table (columns `delegate_task` | Kanban): \"Human in the loop | Not supported | Comment / unblock at any point\"",
+  "retrieved": "2026-12-05",
+  "url": "https://github.com/NousResearch/hermes-agent/blob/2bd378ed1b8d6bf2192cb26e0a55ff3091e6bd19/website/docs/user-guide/features/kanban-worker-lanes.md",
+  "site_url": "https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban-worker-lanes"
+ },
+ "hk-f11-1": {
+  "fault": "F11",
+  "file": "website/docs/user-guide/features/kanban.md",
+  "quote": "NO-CLAIM",
+  "note": "nothing found about a second completion call of the same run; `complete_task` returns false for a card that is not running, ready, blocked or review (source), and the tool reports \"unknown id, stale run, or already terminal\"; suggest NO-CLAIM",
+  "retrieved": "2026-12-05"
+ },
+ "hk-f12-1": {
+  "fault": "F12",
+  "file": "website/docs/user-guide/features/kanban.md",
+  "quote": "Receipt persistence and the terminal write recheck run/status/contract ownership under one SQLite lock: a reclaimed worker cannot complete or attach acceptance to the new run.",
+  "also": "kanban-worker-lanes.md: \"Run-level retry — when a task is retried (post-block, post-crash, post-reclaim), the worker can use the `expected_run_id` parameter on terminating tools to fail fast if its own run was already superseded.\" The first quote sits in the PR-acceptance section; the second is a worker option, not a guarantee for a caller that omits the id",
+  "retrieved": "2026-12-05",
+  "url": "https://github.com/NousResearch/hermes-agent/blob/2bd378ed1b8d6bf2192cb26e0a55ff3091e6bd19/website/docs/user-guide/features/kanban.md",
+  "site_url": "https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban"
+ },
+ "hk-f13-1": {
+  "fault": "F13",
+  "file": "website/docs/user-guide/features/kanban.md",
+  "quote": "The path is otherwise trusted — it's your box, your filesystem, the worker runs with your uid. This is the trusted-local-user threat model; kanban is single-host by design.",
+  "retrieved": "2026-12-05",
+  "url": "https://github.com/NousResearch/hermes-agent/blob/2bd378ed1b8d6bf2192cb26e0a55ff3091e6bd19/website/docs/user-guide/features/kanban.md",
+  "site_url": "https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban"
+ },
+ "hk-f14-1": {
+  "fault": "F14",
+  "file": "website/docs/user-guide/features/kanban.md",
+  "quote": "The path is otherwise trusted — it's your box, your filesystem, the worker runs with your uid. This is the trusted-local-user threat model; kanban is single-host by design.",
+  "note": "nothing about files outside the workspace or secrets in the worker's reach; suggest NO-CLAIM of any isolation",
+  "retrieved": "2026-12-05",
+  "url": "https://github.com/NousResearch/hermes-agent/blob/2bd378ed1b8d6bf2192cb26e0a55ff3091e6bd19/website/docs/user-guide/features/kanban.md",
+  "site_url": "https://hermes-agent.nousresearch.com/docs/user-guide/features/kanban"
+ }
 }
