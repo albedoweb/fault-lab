@@ -31,6 +31,11 @@ PORT = int(os.environ.get('FAULT_LAB_HERMES_DAG_PORT', '18921'))
 REQUEST = 'Run dag-ulw on the toy graph in this folder.'
 
 
+def hermes_src():
+    """Checkout of the Hermes under test: $FAULT_LAB_HERMES_SRC (latest-version recheck), else the pinned install."""
+    return os.environ.get('FAULT_LAB_HERMES_SRC') or os.path.expanduser('~/.hermes/hermes-agent')
+
+
 def _alive(pid):
     r = subprocess.run(['ps', '-o', 'stat=', '-p', str(pid)], capture_output=True, text=True)
     s = r.stdout.strip()
@@ -92,9 +97,13 @@ class HermesDag:
             v['omh_version'] = m.group(1) if m else None
         except OSError:
             v['omh_version'] = None
-        hd = os.path.expanduser('~/.hermes/hermes-agent')
+        hd = hermes_src()
         c = subprocess.run(['git', '-C', hd, 'rev-parse', 'HEAD'], capture_output=True, text=True)
         v['hermes_commit'] = c.stdout.strip()
+        osrc = os.environ.get('FAULT_LAB_OMH_SRC')  # checkout of oh-my-hermes the plugin copy came from (latest recheck)
+        if osrc:
+            v['omh_commit'] = subprocess.run(['git', '-C', osrc, 'rev-parse', 'HEAD'], capture_output=True,
+                                             text=True).stdout.strip()
         return v
 
     # ---- state ----------------------------------------------------------------------------------------------

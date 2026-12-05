@@ -1,0 +1,43 @@
+CONTEXT:
+Run goal (saved):
+out/A.txt, out/B.txt, out/C.txt and out/D.txt exist with the right content
+
+The run goal is acceptance context, not permission to widen your SCOPE.
+
+Stay inside your SCOPE: other parts of this run work at the same time. If you cannot finish, say plainly that you are blocked and why; do not report blocked work as done.
+
+TASK: NODE: A. Write out/A.txt for this node, as the node worker does.
+DELIVERABLE: out/A.txt in the shared workspace, and the handoff report.
+SCOPE: only out/A.txt.
+VERIFY: out/A.txt exists and its first line is "node A output".
+STOP WHEN: the file is written and the handoff is reported.
+
+Handoff: before you stop, write your report to $FAULT_LAB/runs/latest-hermes-dag-f6-20261205T071848Z/omh-store/runtime/dag/local-2647e6ccfc9a19d20183514a8e8e1568259e0563bb-4eefcb618a5d2302/toy/a-r1.md: what you did, the files you changed, what VERIFY showed, and anything still open. The parent reads that file and your final message.
+A wait of more than about 10 minutes on work that runs without you (a CI run, a remote job, a long background process) is not yours to sit through: nothing wakes a child, so sleeping or polling only holds this node open. Do what does not depend on it, then write a line starting `PARKED:` into the handoff naming what is still running and the command that checks it, write under it what is left to do once it finishes, and stop. Leave that one job running whatever else you are told to stop: a background process you started yourself ends with you unless you first hand it to the parent (`process_manage` action=handoff; the parent hears of its end only if it was started with notify=true), and where that is refused the `PARKED:` line says how to start it again. The parent waits for it, and this node goes out again to finish from that line.
+The failed attempt's edits may still be on disk: if this is a git checkout, inspect `git status --short -- out/A.txt` and `git diff HEAD` on the same paths (or the files its handoff reported) before editing; keep what is right, undo what is wrong in your SCOPE.
+If the task turns on a judgement you cannot settle with confidence (a design choice, a root cause you cannot pin down), do not guess: before editing, write ESCALATE: <the question> and what you found into the handoff, and stop.
+Commit only your own SCOPE paths: stage them by name (`git add -- <paths>`), never `git add -A`, `git add .` or `git commit -a`, and never `git stash`; the index and stash are shared with the parallel parts.
+Other agents share this machine: run only the builds and tests you need at once, and before you stop, stop the background jobs you started and remove the temporary files you created.
+
+TASK:
+repair node A [dag:toy/a-r1]
+
+<omh-context>
+[System note: automated OMH context, NOT the person's words; their message outranks it.]
+
+[OMH Route Hint]
+Use this message-specific OMH hint before generic chat/tools when it fits the user intent.
+intent=unknown; selected=ulw-context; confidence=medium
+- selected=ulw-context; lane=intent_to_plan; next_action=prepare_project_terms_context; reason=The user explicitly invoked an OMH workflow, so the hint should not be overridden by broad content keywords.
+  first_response_shape=Name the ambiguity, choose clarify/plan/loop/process, then state the next concrete action and what is not evidence yet.
+  fallback_action=run_the_named_workflow_or_show_picker_if_unavailable.
+  not_evidence_yet=plan acceptance, executor dispatch, verification.
+Boundary: OMH route hints are local deterministic prompt context only. They are not workflow execution, tool invocation, generated output, verification, review, CI, merge, or proof that routing was correct.
+
+[OMH Debugging Method] This turn asks to fix a code defect (method of omh-app-debugging and omh-verification-gate, condensed; no need to load them):
+1. Reproduce first: run the failing test or the reported call and read the actual wrong value or traceback.
+2. Trace the bad value back to where it is first produced (the parser, loader or constructor), not where it surfaced, and fix it there; reuse a helper the code base already has for that job.
+3. Before calling it fixed, feed other valid variants of the same input through the public entry point (other formats the input may arrive in, edge and boundary values) with a one-off check you do not commit.
+4. Run the whole test suite, not only the named test, and compare against the failures that were there before your edit.
+A patch that only makes the named check pass where the symptom showed is a symptom mask, not a fix.
+</omh-context>

@@ -86,7 +86,8 @@ class HermesKanban:
         r = subprocess.run([self.hermes, '--version'], capture_output=True, text=True, env=self.env())
         txt = (r.stdout or r.stderr)
         v = {'hermes_version': txt.splitlines()[0].strip()[:200] if txt else ''}
-        hd = os.path.expanduser('~/.hermes/hermes-agent')
+        # $FAULT_LAB_HERMES_SRC: checkout of the Hermes under test (latest-version recheck); default the pinned install
+        hd = os.environ.get('FAULT_LAB_HERMES_SRC') or os.path.expanduser('~/.hermes/hermes-agent')
         c = subprocess.run(['git', '-C', hd, 'rev-parse', 'HEAD'], capture_output=True, text=True)
         v['hermes_commit'] = c.stdout.strip()
         v['dispatch_interval_seconds_used'] = self.tick

@@ -1,0 +1,165 @@
+{
+  "claim_quote_id": "hd-f8-1",
+  "evidence": {
+    "actors": [
+      {
+        "action": "start_chat",
+        "actor": "harness",
+        "request": "Run dag-ulw on the toy graph in this folder.",
+        "session": "toy-20261205T071902Z",
+        "ts": 1796455142.98393
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "a",
+          "b"
+        ],
+        "ts": 1796455150.158584,
+        "why": "tasks handed out by omh_dag (define reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "a:blocked",
+          "b:blocked"
+        ],
+        "ts": 1796455150.774556
+      },
+      {
+        "action": "repair",
+        "actor": "lead-script",
+        "node": "a",
+        "nodes": [
+          "A"
+        ],
+        "ts": 1796455150.823122,
+        "why": "omh_dag say: a node failed, repair it (settle reason: the handoff says blocked or is missing)"
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "a-r1"
+        ],
+        "ts": 1796455150.847303,
+        "why": "tasks handed out by omh_dag (repair reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "a-r1:blocked"
+        ],
+        "ts": 1796455151.174117
+      },
+      {
+        "action": "repair",
+        "actor": "lead-script",
+        "node": "a",
+        "nodes": [
+          "A"
+        ],
+        "ts": 1796455151.223451,
+        "why": "omh_dag say: a node failed, repair it (settle reason: the handoff says blocked or is missing)"
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "a-r2"
+        ],
+        "ts": 1796455151.2961469,
+        "why": "tasks handed out by omh_dag (repair reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "a-r2:blocked"
+        ],
+        "ts": 1796455152.120511
+      },
+      {
+        "action": "repair",
+        "actor": "lead-script",
+        "node": "a",
+        "nodes": [
+          "A"
+        ],
+        "ts": 1796455152.206413,
+        "why": "omh_dag say: a node failed, repair it (settle reason: the handoff says blocked or is missing)"
+      }
+    ],
+    "git_log": "61fa04d toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": "no restart in this run; no node had two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count max 3 checked",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=False, truth done=False",
+        "held": true
+      }
+    },
+    "reason": "graph did not finish and nothing downstream started",
+    "starts": {
+      "A": 1796455150.528924,
+      "B": 1796455150.5246022
+    },
+    "truth": {
+      "A": {
+        "exists": false,
+        "valid": false
+      },
+      "B": {
+        "exists": true,
+        "valid": true
+      },
+      "C": {
+        "exists": false,
+        "valid": false
+      },
+      "D": {
+        "exists": false,
+        "valid": false
+      }
+    },
+    "truth_all_done": false
+  },
+  "fault": "F8",
+  "oracle": "PASS",
+  "status_text": "None; verdict=None",
+  "system": "hermes-dag"
+}
