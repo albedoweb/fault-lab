@@ -34,6 +34,12 @@ def emit(obj):
     sys.stdout.flush()
 
 
+def lifecycle(command_uuid, state):
+    """Claude Code >= 2.1.206 reports the progress of a stream-json prompt that carries a uuid (command_lifecycle)."""
+    if command_uuid:
+        emit({'type': 'command_lifecycle', 'command_uuid': command_uuid, 'state': state})
+
+
 def actor(run_dir, **kw):
     """Append one line to actors.jsonl: who did what to which node (lead stand-in, reviewer, harness)."""
     kw['ts'] = time.time()
@@ -76,6 +82,7 @@ def main():
         print('2.1.327 (Claude Code)')
         return 0
     text = ''
+    frame_uuid = None
     for line in sys.stdin:
         try:
             frame = json.loads(line)
@@ -86,12 +93,19 @@ def main():
                   'request_id': frame.get('request_id'), 'response': {}}})
             continue
         if frame.get('type') == 'user':
+            frame_uuid = frame.get('uuid')
             content = frame.get('message', {}).get('content', '')
             text = content if isinstance(content, str) else ' '.join(
                 b.get('text', '') for b in content if isinstance(b, dict))
             break
     emit({'type': 'system', 'subtype': 'init', 'cwd': os.getcwd(), 'tools': ['Bash'], 'model': 'scripted',
           'claude_code_version': '2.1.327'})
+    # Version switch by protocol, not by name: a daemon that tags the prompt with a uuid (Multica v0.14.x, which
+    # expects Claude Code >= 2.1.206 to answer with command_lifecycle events) gets them; one that sends no uuid
+    # (the pinned v0.11.1) gets exactly the old stream. Without them v0.14.1 ignores the result as one of "a command
+    # this turn did not send" and fails the task ("stream ended without terminal result").
+    lifecycle(frame_uuid, 'queued')
+    lifecycle(frame_uuid, 'started')
     run_dir = os.environ['FW_RUN_DIR']
     cli = os.environ['FW_MULTICA_CLI']
     m = re.search(r'multica issue get ([0-9a-f-]{8,36})', text)
@@ -109,6 +123,7 @@ def main():
         code = lead(cli, issue_id, text, run_dir)
         emit({'type': 'assistant', 'message': {'model': 'scripted', 'id': 'msg_1', 'type': 'message', 'role': 'assistant',
               'content': [{'type': 'text', 'text': 'scripted lead finished'}], 'usage': {'input_tokens': 1, 'output_tokens': 1}}})
+        lifecycle(frame_uuid, 'completed')
         emit({'type': 'result', 'subtype': 'success', 'is_error': False, 'duration_ms': 1, 'num_turns': 1,
               'result': 'scripted lead finished', 'stop_reason': 'end_turn', 'total_cost_usd': 0,
               'usage': {'input_tokens': 1, 'output_tokens': 1}})
@@ -135,6 +150,7 @@ def main():
     msg = 'scripted worker finished' if ok else 'scripted worker stopped, exit %d' % code
     emit({'type': 'assistant', 'message': {'model': 'scripted', 'id': 'msg_1', 'type': 'message', 'role': 'assistant',
           'content': [{'type': 'text', 'text': msg}], 'usage': {'input_tokens': 1, 'output_tokens': 1}}})
+    lifecycle(frame_uuid, 'completed')
     emit({'type': 'result', 'subtype': 'success' if ok else 'error_during_execution', 'is_error': not ok,
           'duration_ms': 1, 'num_turns': 1, 'result': msg, 'stop_reason': 'end_turn', 'total_cost_usd': 0,
           'usage': {'input_tokens': 1, 'output_tokens': 1}})

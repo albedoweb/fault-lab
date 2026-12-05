@@ -294,6 +294,12 @@ def review_cmd(nid):
 
 def settle_call(msgs, ids, wave, read):
     """One batch: omh_dag settle for each node of the wave, judged from the handoff text the lead just read."""
+    try:  # evidence of what the lead's terminal read returned (a harness-side record, not a plugin file)
+        os.makedirs(os.path.join(RUN_DIR, 'prompts'), exist_ok=True)
+        with open(os.path.join(RUN_DIR, 'prompts', 'lead-read-%s.txt' % wave_token(wave)), 'a') as f:
+            f.write(read + '\n----\n')
+    except OSError:
+        pass
     read = read.replace('\\n', '\n')
     calls = []
     for n_ in wave:
