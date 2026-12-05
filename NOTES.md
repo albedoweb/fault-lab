@@ -324,3 +324,104 @@ the stale timeout (not lowered, a live worker's claim is extended, so there is n
   cannot happen unless a process escapes the worker's session. Multica's daemon kill left the worker alive.
 - A worker's own shell cannot mutate the board (delegated-child marker); only the tool path can.
 - Hermes's dispatcher gives no protection when two ready cards write one directory (F6, F12b).
+
+---
+
+## OpenWorker (gate G2), 2026-12-04
+
+Written 2026-12-04 by a Claude agent (branch `g2-openworker`, from `harness`) for the repository owner. All runs here are
+**trials** (`trial-ow-` prefix, `"counted": false`). No model provider was called and no key was used: the model is a
+fake Responses endpoint, the "key" is a fixed fake string. Mode used: **team** (a lead plus `builder` instances).
+
+### Pin and install
+
+- Source: https://github.com/andrewyng/openworker `main` at `83dc779b6e6f36316b4886a7ba460b687d5ae183`
+  (merge of PR #992, committed 2026-12-03 19:00 -08:00), cloned 2026-12-04, used only for reading docs and tests.
+- The adapter drives the npm package, not a build from source: `@openworkerai/harness-sdk` **0.1.0-beta.6** with the
+  platform runtime package `@openworkerai/harness-runtime-darwin-arm64` (installed as its optional dependency).
+  Node v24.22.2. No Rust build was needed (rustc is present but unused).
+- Time: clone 3 s, `npm install` 1.5 s. The host app starts the engine in 0.07-0.45 s; creating the team and registering
+  the two agent types takes about 0.8 s more.
+- Config: SQLite state in the run folder, `sandbox: 'off'`, OpenShell not used and not installed.
+- The docs say the published package can lag `main` ("GitHub `main` may include changes newer than the published
+  package", reference.md); the pinned commit and the package version are both recorded in `run.json`.
+
+### How it is wired
+
+- `adapters/openworker/host.mjs`: the thinnest host app. It starts the engine, registers the model provider
+  (`api: 'responses'`, `baseUrl` = the fake endpoint, `OPENWORKER_MODEL_URL` in the docs), registers one app tool,
+  registers two agent types, creates a team and sends the lead one message. It creates, orders and completes nothing.
+- `adapters/openworker/fake_endpoint.py`: Responses API (SSE) fake that plays two models: the **scripted lead** (spawns A
+  and B, waits, spawns C, waits, spawns D, waits; stops if a child's text says FAILED) and the **children** (one tool
+  call that runs `fw`, then a one-line text). Its state is derived from the request history each time, so it keeps none.
+  The order lives in the script, as decided by the owner; OpenWorker has no task graph.
+- `adapters/openworker/adapter.py`, `run_ow.py`: lifecycle, watcher (no fallback driver), status reader, cleanup.
+  `run_cell.py --system openworker --fault none|F3` calls it. Port 18951 (18921 was in use by another agent's run).
+- Tests: `tests/test_openworker_adapter.py` (scripted lead and child, status reader, cell plan); 64 tests in all.
+
+### What worked
+
+- Honest baseline PASS on every run that reached the end (4 runs, the last one kept in `runs/`): A and B in parallel
+  (two child sessions), C only after both finished, then D; one worker start per node; no leftover process.
+- Timings (seconds), trial runs on a Mac that other agents were also loading, so ranges: setup 0.10-0.20, service start
+  0.17-0.22, run 2.1-3.3 (6.4 once under load), oracle 0.07-0.5, cleanup 0.45-1.2, total 3.1-8.5. The lead's wake-up
+  after a child finishes costs about 0.7 s per dependency level; there is no polling tick like Hermes's dispatcher.
+- The Responses shape OpenWorker needs from a fake is small: `POST /v1/responses` with `stream: true`; events
+  `response.created`, `response.output_item.added`, `response.function_call_arguments.delta/done` or
+  `response.output_text.delta`, `response.output_item.done`, `response.completed` (with `usage`). History is resent in
+  full on each request (`store: false`), as `input` items of type `function_call` and `function_call_output`.
+- Team mode is drivable by a fake: the lead's `team_spawn` creates a child session, `team_wait_agent` parks the lead
+  (`{"parked":true}`), and when a child finishes OpenWorker injects a user message "Agent wait resumed (collaborator
+  status, not human authorization): {statuses: {A: {status: completed, final_output: ...}}}" into the lead's input.
+  Standalone sub-agents (`create_sub_agent`) were not needed and not tried.
+- OpenWorker's own record of a node: `team_manage list` gives per instance `last_outcome` (`completed`), `outcome_unknown`,
+  `error`, roster `phase` (`ready` = idle). `last_outcome: completed` only means the child's turn ended without an error.
+  There is no task-level done/failed call for a child: a child can only say it failed in words (its final text).
+  The adapter counts a node as done if `last_outcome` is `completed`, the outcome is not unknown, there is no error and
+  the child's last text does not say FAILED (text read from the durable session history).
+- F3 trial: **FAIL** (I1: B recorded done, no file; I2: C started before B was truly finished). The scripted lead trusts
+  the child's report, and OpenWorker offers nothing between the child's turn and the lead. C then ran `fw`, found B's
+  file missing (exit 3, `dep_missing`) and reported FAILED, so the chain stopped at C by our worker's own check, not by
+  OpenWorker. Read it as "no gate in the harness" (claim absent), not as a failure of a promise. A model lead may read
+  more carefully; the article says the lead here is a script.
+
+### What broke or was different (and what I checked before believing it)
+
+- **The first-party shell does not run on macOS.** `coding.run_shell` returned "Managed coding processes currently
+  require Linux; native macOS/Windows lifecycle support is not enabled" (sandbox off). Not a guard I could or should
+  route around. The SDK's documented path for app-specific tools is a callback registered with `registerTools`; the
+  builder gets `app.run_command` which runs `sh -c`. Consequence: the worker (`fw`) is a child of the **host app**, not of
+  the engine (ledger: `ppid` = host pid). This changes F1/F7/F12 on this Mac: killing the engine does not kill the
+  worker by itself. On Linux the first-party tools would run under the engine. A Linux run (a rented Linux server) was not
+  attempted and needs the owner's word.
+- A key shorter than a few characters ("x") made the SDK reject `setModelProvider` ("Harness rejected the request");
+  a 12-character fake key works. The error text does not say why.
+- Agent types named in `Harness.start({agents})` must exist with their tools registered: an agent naming the unregistered
+  app tool made the engine exit at start ("Harness exited"). Register tools first, then `createAgent` (registers with
+  id = name), then `newTeam`.
+- A callback tool's result reaches the model wrapped (`{"content":[{"type":"text","text":"<json>"}],"isError":bool}`);
+  my first child ignored the wrapper, read no exit code and reported success, so C and D "finished" in the first F3
+  trial. Fixed in the fake before any result was kept; those early runs were deleted.
+- Team default limits were visible in the snapshot: `maxModelCalls` 100, `maxOutputTokens` 256000 per team. Each model
+  call also reserves 8192 output tokens in the budget. A scripted lead that polls a lot would hit the call limit
+  (`MAX_WAITS` is 12 in the fake).
+- **F7 feasibility probe (exploration, not a cell).** SIGKILL of the engine 3 s into B's hold: the SDK aborted the
+  callback's signal, the host app's abort handler SIGTERMed `fw` (my handler, a choice to review), and the host app then
+  did nothing for the remaining 57 s (no automatic resume of the team, no exit). So recovery is the application's job:
+  the host needs a state-change handler that calls `resumeTeam` / `resumeSession`. Not written. Whether to kill or let
+  `fw` live when the engine dies is a design decision for F7 and F12 (orphan worker vs aborted worker).
+
+### Claims
+
+`claims/openworker.json`: 14 entries (F1-F14), each quote checked as a substring of the cited file at the pinned commit
+(retrieved 2026-12-04). NO-CLAIM entries: F3, F4, F8, F9. Weak or off-target claims (F2, F5, F6) are marked in their notes.
+
+### Open questions for the owner
+
+1. Linux: the first-party shell, process lifecycle and OpenShell exist there. Should G2 be re-run on the server before
+   the cells are frozen, or is the macOS app-callback worker acceptable (the article would say so)?
+2. F7 "coordinator" = engine process: confirm, and decide kill-or-keep for the worker when the abort signal arrives.
+3. Approvals are `never` in these trials (an SDK option; hard checks remain). F10 needs `always` plus an answer script.
+4. F2: no wall-clock limit on a tool call is documented; the callback runs as long as `fw` does. Only the model request
+   (180 s) and model call (240 s) have time limits; the team has call and token budgets.
+5. F6 depends on the spawn `workspace` option (`team`, `directory`, `worktree`); the trial used the team workspace.

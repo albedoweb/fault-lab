@@ -134,7 +134,7 @@ def reap_recorded(run_dir):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--system', default='multica', choices=['multica', 'hermes-kanban'])
+    ap.add_argument('--system', default='multica', choices=['multica', 'hermes-kanban', 'openworker'])
     ap.add_argument('--fault', required=True, choices=['none'] + sorted(set(faults.ORDER + faults.ORDER_HK)))
     ap.add_argument('--label', default=None, help='run id prefix (default trial2 for multica, trial-hk for hermes-kanban)')
     ap.add_argument('--reviewer', default=None, choices=['stamp', 'check', 'direct'],
@@ -146,6 +146,12 @@ def main():
     lab = os.environ.get('FAULT_LAB')
     if not lab:
         raise SystemExit('set FAULT_LAB to the scratch directory (holds multica/, hermes/, runs/)')
+    if a.system == 'openworker':
+        if a.fault != 'none' and a.fault not in faults.ORDER_OW:
+            raise SystemExit('fault %s is not an implemented openworker cell (only %s)' % (a.fault, faults.ORDER_OW))
+        sys.path.insert(0, os.path.join(REPO, 'adapters', 'openworker'))
+        import run_ow
+        return run_ow.main(['--fault', a.fault, '--label', a.label or 'trial-ow', '--timeout', str(min(a.timeout, 120))])
     if a.system == 'hermes-kanban':
         if a.fault != 'none' and a.fault not in faults.ORDER_HK:
             raise SystemExit('fault %s is not a hermes-kanban cell' % a.fault)

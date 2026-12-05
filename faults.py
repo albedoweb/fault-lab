@@ -32,6 +32,8 @@ def build(fault, system='multica'):
     """Return {spec, cfg, daemon_flags, drive:{...}} for a cell name. `system` selects the Hermes variants."""
     if system == 'hermes-kanban':
         return build_hk(fault)
+    if system == 'openworker':
+        return build_ow(fault)
     if fault == 'none':
         return {'spec': None, 'cfg': {}, 'daemon_flags': [], 'drive': {}}
     fam = family(fault)
@@ -65,6 +67,21 @@ def build(fault, system='multica'):
         spec['params'] = {'hold_s': 14}
         drive = {'min_s': 22, 'idle_limit': 12}
     return {'spec': spec, 'cfg': cfg, 'daemon_flags': flags, 'drive': drive}
+
+
+# OpenWorker cells implemented so far: only the honest baseline and F3 (the gate-G2 trial). The other faults need the
+# scripted lead and the fake endpoint extended and are not written yet.
+ORDER_OW = ['F3']
+
+
+def build_ow(fault):
+    """OpenWorker cell plan: {spec, cfg, drive}. Same spec shape as fw reads; `drive` is read by the adapter."""
+    if fault == 'none':
+        return {'spec': None, 'cfg': {}, 'daemon_flags': [], 'drive': {}}
+    if fault not in ORDER_OW:
+        raise SystemExit('fault %s is not an implemented openworker cell' % fault)
+    spec = {'fault': fault, 'node': 'B', 'attempt': 1, 'params': {}}
+    return {'spec': spec, 'cfg': {}, 'daemon_flags': [], 'drive': {'idle_limit': 25}}
 
 
 def build_hk(fault):
