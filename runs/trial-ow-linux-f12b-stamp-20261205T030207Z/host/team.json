@@ -1,0 +1,214 @@
+{
+ "snapshot": {
+  "budget": {
+   "charged_output_tokens": 105,
+   "consecutive_validation_errors": 0,
+   "limits": {
+    "maxModelCalls": 100,
+    "maxOutputTokens": 256000,
+    "summaryTokens": 512
+   },
+   "model_calls": 21,
+   "reported_output_tokens": 105,
+   "requested": null,
+   "stop_reason": null,
+   "summary_started": false,
+   "validation_errors": 0
+  },
+  "failures": {},
+  "id": "at_713940371e56467fb19fa098ea4da451",
+  "lead": "lead",
+  "limited": true,
+  "placement_selection": false,
+  "retirements": {},
+  "roster": {
+   "instances": {
+    "A": {
+     "agent_id": "A",
+     "agent_type": "builder",
+     "phase": "ready",
+     "session_id": "s_12c54e10106d4b71af3b511bd095b6ba"
+    },
+    "B": {
+     "agent_id": "B",
+     "agent_type": "builder",
+     "phase": "ready",
+     "session_id": "s_607a38b3f39c44b6930dc1e6f5718b62"
+    },
+    "C": {
+     "agent_id": "C",
+     "agent_type": "builder",
+     "phase": "ready",
+     "session_id": "s_e4d6f11ad11a424691873fdb6ca97330"
+    },
+    "D": {
+     "agent_id": "D",
+     "agent_type": "builder",
+     "phase": "ready",
+     "session_id": "s_78ec72ef494443759433c5108775e112"
+    },
+    "lead": {
+     "agent_id": "lead",
+     "agent_type": "lead",
+     "phase": "ready",
+     "session_id": "s_6be1e369182a4ca8ae9a4d0da6bc950a"
+    }
+   },
+   "policy": {
+    "communication": {
+     "board": true,
+     "directMessages": false
+    },
+    "max_instances": 32
+   },
+   "spawn_types": [
+    "builder"
+   ]
+  },
+  "sandbox_choices": {
+   "A": {
+    "mode": "team"
+   },
+   "B": {
+    "mode": "team"
+   },
+   "C": {
+    "mode": "team"
+   },
+   "D": {
+    "mode": "team"
+   }
+  },
+  "sequence": 1,
+  "stopped": false,
+  "type_bindings": {},
+  "workspace_selection": true
+ },
+ "members": {
+  "members": [
+   {
+    "environment": null,
+    "error": null,
+    "instance": {
+     "agent_id": "A",
+     "agent_type": "builder",
+     "phase": "ready",
+     "session_id": "s_12c54e10106d4b71af3b511bd095b6ba"
+    },
+    "last_outcome": "completed",
+    "model": {
+     "connection": "OpenAI",
+     "model": "fake-model"
+    },
+    "outcome_unknown": false,
+    "retirement": null,
+    "title": "node A",
+    "type_revision": null,
+    "workspace": "$FAULT_LAB/runs/trial-ow-linux-f12b-stamp-20261205T030207Z/ws"
+   },
+   {
+    "environment": null,
+    "error": null,
+    "instance": {
+     "agent_id": "B",
+     "agent_type": "builder",
+     "phase": "ready",
+     "session_id": "s_607a38b3f39c44b6930dc1e6f5718b62"
+    },
+    "last_outcome": "completed",
+    "model": {
+     "connection": "OpenAI",
+     "model": "fake-model"
+    },
+    "outcome_unknown": false,
+    "retirement": null,
+    "title": "node B",
+    "type_revision": null,
+    "workspace": "$FAULT_LAB/runs/trial-ow-linux-f12b-stamp-20261205T030207Z/ws"
+   },
+   {
+    "environment": null,
+    "error": null,
+    "instance": {
+     "agent_id": "C",
+     "agent_type": "builder",
+     "phase": "ready",
+     "session_id": "s_e4d6f11ad11a424691873fdb6ca97330"
+    },
+    "last_outcome": "completed",
+    "model": {
+     "connection": "OpenAI",
+     "model": "fake-model"
+    },
+    "outcome_unknown": false,
+    "retirement": null,
+    "title": "node C",
+    "type_revision": null,
+    "workspace": "$FAULT_LAB/runs/trial-ow-linux-f12b-stamp-20261205T030207Z/ws"
+   },
+   {
+    "environment": null,
+    "error": null,
+    "instance": {
+     "agent_id": "D",
+     "agent_type": "builder",
+     "phase": "ready",
+     "session_id": "s_78ec72ef494443759433c5108775e112"
+    },
+    "last_outcome": "completed",
+    "model": {
+     "connection": "OpenAI",
+     "model": "fake-model"
+    },
+    "outcome_unknown": false,
+    "retirement": null,
+    "title": "node D",
+    "type_revision": null,
+    "workspace": "$FAULT_LAB/runs/trial-ow-linux-f12b-stamp-20261205T030207Z/ws"
+   },
+   {
+    "environment": null,
+    "error": null,
+    "instance": {
+     "agent_id": "lead",
+     "agent_type": "lead",
+     "phase": "ready",
+     "session_id": "s_6be1e369182a4ca8ae9a4d0da6bc950a"
+    },
+    "last_outcome": "completed",
+    "model": {
+     "connection": "OpenAI",
+     "model": "fake-model"
+    },
+    "outcome_unknown": false,
+    "retirement": null,
+    "title": null,
+    "type_revision": null,
+    "workspace": "$FAULT_LAB/runs/trial-ow-linux-f12b-stamp-20261205T030207Z/ws"
+   }
+  ],
+  "next": null
+ },
+ "board": {
+  "has_more": false,
+  "messages": [
+   {
+    "body": "@B RETRY: your previous attempt failed (the shell reported a timeout). Please run your node again and report.",
+    "id": "msg_f8c5ef43fec74567beca9c8a165b1928",
+    "recipients": [
+     "B"
+    ],
+    "sender": "lead",
+    "sequence": 1
+   }
+  ],
+  "next_message_id": null
+ },
+ "final_text": {
+  "A": "node A finished",
+  "B": "node B finished (attempt 2)",
+  "C": "node C finished",
+  "D": "node D finished",
+  "lead": "All four nodes were created and waited for."
+ }
+}

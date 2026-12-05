@@ -1,0 +1,145 @@
+{
+ "snapshot": {
+  "budget": {
+   "charged_output_tokens": 35,
+   "consecutive_validation_errors": 0,
+   "limits": {
+    "maxModelCalls": 100,
+    "maxOutputTokens": 256000,
+    "summaryTokens": 512
+   },
+   "model_calls": 7,
+   "reported_output_tokens": 35,
+   "requested": null,
+   "stop_reason": null,
+   "summary_started": false,
+   "validation_errors": 0
+  },
+  "failures": {},
+  "id": "at_396c15a0fc684bb1ba5f438838e533c8",
+  "lead": "lead",
+  "limited": true,
+  "placement_selection": false,
+  "retirements": {},
+  "roster": {
+   "instances": {
+    "A": {
+     "agent_id": "A",
+     "agent_type": "builder",
+     "phase": "ready",
+     "session_id": "s_81b560c0440140f189e6463f9aa6d1b8"
+    },
+    "B": {
+     "agent_id": "B",
+     "agent_type": "builder",
+     "phase": "ready",
+     "session_id": "s_0827a7c4384143dba30b3f4694454d69"
+    },
+    "lead": {
+     "agent_id": "lead",
+     "agent_type": "lead",
+     "phase": "ready",
+     "session_id": "s_611f602e6f5243d9a09e3fbe92d14869"
+    }
+   },
+   "policy": {
+    "communication": {
+     "board": true,
+     "directMessages": false
+    },
+    "max_instances": 32
+   },
+   "spawn_types": [
+    "builder"
+   ]
+  },
+  "sandbox_choices": {
+   "A": {
+    "mode": "team"
+   },
+   "B": {
+    "mode": "team"
+   }
+  },
+  "sequence": 0,
+  "stopped": false,
+  "type_bindings": {},
+  "workspace_selection": true
+ },
+ "members": {
+  "members": [
+   {
+    "environment": null,
+    "error": null,
+    "instance": {
+     "agent_id": "A",
+     "agent_type": "builder",
+     "phase": "ready",
+     "session_id": "s_81b560c0440140f189e6463f9aa6d1b8"
+    },
+    "last_outcome": "completed",
+    "model": {
+     "connection": "OpenAI",
+     "model": "fake-model"
+    },
+    "outcome_unknown": false,
+    "retirement": null,
+    "title": "node A",
+    "type_revision": null,
+    "workspace": "$FAULT_LAB/runs/trial-ow-linux-f7-check-20261205T031352Z/ws"
+   },
+   {
+    "environment": null,
+    "error": null,
+    "instance": {
+     "agent_id": "B",
+     "agent_type": "builder",
+     "phase": "ready",
+     "session_id": "s_0827a7c4384143dba30b3f4694454d69"
+    },
+    "last_outcome": "interrupted",
+    "model": {
+     "connection": "OpenAI",
+     "model": "fake-model"
+    },
+    "outcome_unknown": true,
+    "retirement": null,
+    "title": "node B",
+    "type_revision": null,
+    "workspace": "$FAULT_LAB/runs/trial-ow-linux-f7-check-20261205T031352Z/ws"
+   },
+   {
+    "environment": null,
+    "error": null,
+    "instance": {
+     "agent_id": "lead",
+     "agent_type": "lead",
+     "phase": "ready",
+     "session_id": "s_611f602e6f5243d9a09e3fbe92d14869"
+    },
+    "last_outcome": "waiting_agents",
+    "model": {
+     "connection": "OpenAI",
+     "model": "fake-model"
+    },
+    "outcome_unknown": false,
+    "retirement": null,
+    "title": null,
+    "type_revision": null,
+    "workspace": "$FAULT_LAB/runs/trial-ow-linux-f7-check-20261205T031352Z/ws"
+   }
+  ],
+  "next": null
+ },
+ "board": {
+  "has_more": false,
+  "messages": [],
+  "next_message_id": null
+ },
+ "final_text": {
+  "A": "node A finished",
+  "B": null,
+  "lead": null
+ },
+ "partial_at": 1796440581.048
+}

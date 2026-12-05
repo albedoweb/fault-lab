@@ -283,6 +283,9 @@ class PlanTests(unittest.TestCase):
                              'sdk_package': '@openworkerai/harness-sdk@' + pins['openworker']['sdk_version'],
                              'runtime_package': '@openworkerai/harness-runtime-linux-arm64@0.1.0-beta.6', 'machine_class': 'Linux aarch64'}}
         self.assertEqual(cr.check_record(c, good, pins), [])
+        as_recorded = json.loads(json.dumps(good))      # the adapter writes the folder name, without the npm scope
+        as_recorded['versions']['runtime_package'] = 'harness-runtime-linux-arm64@0.1.0-beta.6'
+        self.assertEqual(cr.check_record(c, as_recorded, pins), [])
         bad = json.loads(json.dumps(good))
         bad['versions']['runtime_package'] = '@openworkerai/harness-runtime-darwin-arm64@0.1.0-beta.6'
         self.assertTrue(cr.check_record(c, bad, pins))
@@ -295,13 +298,13 @@ class SanitizerAndAdapterTests(unittest.TestCase):
     def test_host_name_is_replaced_as_a_whole_word_only(self):
         import socket
         orig = socket.gethostname
-        socket.gethostname = lambda: 'demo'
+        socket.gethostname = lambda: 'buildhost1'
         try:
-            t = run_ow.sanitize('ssh demo failed; the demo-app and demos stay; /srv/lab/runs/r', '/srv/lab')
+            t = run_ow.sanitize('ssh buildhost1 failed; the buildhost1-app and buildhost12 stay; /srv/lab/runs/r', '/srv/lab')
         finally:
             socket.gethostname = orig
         self.assertIn('ssh HOST failed', t)
-        self.assertIn('demo-app and demos', t)
+        self.assertIn('buildhost1-app and buildhost12', t)
         self.assertIn('$FAULT_LAB/runs/r', t)
 
     def test_port_check_sees_a_listener_and_a_free_port(self):

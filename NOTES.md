@@ -749,3 +749,130 @@ Hermes, not OMH), plugin load time-out under load, and the chat client being kil
 - OMH has no invalidation downstream of a repaired node: after B is repaired, C that already ran on the old B stays
   accepted. F3/F4 outcomes depend on whether the lead adds a verify node; keep the V variants beside the plain ones.
 - F9 needs a variant per lead behaviour (reason given or not); OMH does not bring the rejection comment by itself.
+
+
+---
+
+## OpenWorker on Linux, the cells that need its managed shell, 2026-12-05 (branch `ow-linux`)
+
+Written by a Claude agent on branch `ow-linux` (from `harness`), run stamps 2026-12-05 UTC, on the owner's approval of the same
+day ("Linux, its own folder, no models, no keys, no open ports"). All runs are **trials** (`trial-ow-linux-` prefix,
+`"counted": false`), harness commit `ce48175` (`harness_dirty: false`), pins as in G2 (SDK 0.1.0-beta.6, docs at `83dc779b`),
+no model and no key, sandbox off. 17 final runs in `runs/` (the scratch trials made while building the cells are not kept).
+The server's name and address are not in any committed file (`HOST`, `~`; the scan with the server's name and address added to
+its private words finds nothing).
+
+### The server, what was found and what was left
+
+- Found: Linux aarch64 (Ubuntu, kernel 6.8), Python 3.12.3, git 2.43. Other services on the machine were not touched. No
+  credential file was read; login was by key.
+- Done only under `~/fault-lab-ow/` (368 MB): Node v24.23.0 as a user-local tarball (sha256 checked against nodejs.org's list),
+  `npm install --save-exact @openworkerai/harness-sdk@0.1.0-beta.6` (pulls `@openworkerai/harness-runtime-linux-arm64`
+  0.1.0-beta.6), a git clone of the branch from a bundle, the scratch lab and the runs. No sudo, no system package, no
+  firewall or service change. Listening ports of mine: only the fake endpoint on `127.0.0.1:18951` while a run lasts; the engine
+  talks to the host over a pipe.
+- Left: nothing running. After the last run `ps` shows no process of mine and `ss -ltn` lists the same 16 lines as before; the
+  memory service and its tunnel are still active. The folder stays for the counted step (the owner can delete it).
+
+### How it is wired
+
+- `--platform linux` in `adapters/openworker/run_ow.py` (and `--ow-platform` in `run_cell.py`): the agents get OpenWorker's own
+  tools `coding.run_shell`, `coding.process_status`, `coding.process_logs`, `coding.process_stop` and **no app callback**. The
+  child's one tool call is `coding__run_shell` running fw in a subshell, `yield_ms` 10000 (the tool's maximum), and a
+  `timeout_seconds` only where a cell lowers it. While the process is still `running` the scripted child waits with a shell
+  `sleep 4` and asks `process_status` (call ids never repeat in a session, because the runtime uses them as launch identities).
+  It reports success only for state `exited` with exit code 0; anything else is `FAILED` in words (OpenWorker has no task-level
+  failure call).
+- Evidence that the worker is OpenWorker's: `ancestry.py` runs inside the managed shell just before fw and records the chain of
+  parents; in every run of all 17 the chain is fw, `sh`, `sh`, two `openworker-harness` helper processes, **the engine**, our
+  host app (`processes.json`, `worker_ancestry`, `under_engine: true`). A timeline of every worker and child pid (`worker_timeline`:
+  first seen, parent, group, session, state, gone) is taken every 0.2 s.
+- The lead is still the script (`stamp` trusts the child's report; `check` also reads each file, now through the managed shell).
+  One change for Linux cells only: the lead waits on the nodes of a step that are **not finished** (`team_wait_agent` on a list
+  returns as soon as any of them is complete, so waiting on `[A, B]` after A finished polled every 0.24 s and burned the team's
+  100-call budget; a lead that reads the tool's text would not do that). Its wait cap is 70.
+- **F1**: fw writes half the file and SIGKILLs itself. **F2**: fw starts two children (own process group; own session) and hangs;
+  the documented limit lowered is the managed shell's `timeout_seconds` (the tool's own text: "defaults to 60, maximum 86400";
+  allowed 1..86400) to 20 s; I4 `limit_s` 20, `grace_s` 10. The host keeps the engine up for 15 s after the lead finished
+  (an application's engine does not exit with its first team), and survivors are read at the end of that window.
+  **F7**: the harness SIGKILLs the engine process 2 s after fw's `hold` line (only after checking that it is a child of this run's
+  host app); the SDK restarts it by itself (`restart.maxRestarts` 3, delay 250 ms, defaults, not changed). Variant `recovery`:
+  `docs` = the host, told by the SDK's own `ready` state after `recovering`, does what the docs say (`sessions.md` "Continue after
+  an application restart", `streaming.md`): wait until ready, `resumeTeam` with the saved reference, `session.state()` first,
+  `resumeStreamed` from the saved checkpoint, never resend the message; `none` = the host does nothing of its own. **F12**:
+  attempt 1 of B leaves the managed shell's process group (`setsid`; fw runs in a subshell so that it is never the group leader
+  and can), the shell's own timeout (6 s) ends the attempt (`timed_out`), the lead script re-asks B once with a board mention (as
+  in F9, attribution `retry`), attempt 2 is honest, attempt 1 writes `v1-late` into the node's real file at 14 s. The engine is
+  kept up for 12 s after the lead finished, so that the late write is observed. **F12a** is the same run; fw's late "completion
+  call" has nothing to call (below).
+
+### Baseline through the managed shell
+
+**Yes: PASS, 3.8 s** (`trial-ow-linux-none-stamp-…`): A and B in parallel, C after both, then D; every worker start explained by
+the lead script; no leftover process. No sandbox, root or OpenShell was needed: with `sandbox: 'off'` the managed shell runs on
+Linux as a normal user. The shell clears the environment (`PATH=/usr/local/bin:/usr/bin:/bin`, `HOME=/tmp`), which fw does not
+mind. On Linux `coding.run_shell` gives the model a snapshot `{process_id, status, exit_code, stdout, stderr}`.
+
+### Results (17 final runs; time = the run phase in seconds)
+
+Claim marks are suggestions from `claims/openworker.json` (marks are the owner's). All with the `stamp` lead unless noted; the
+`check` lead gave the same verdict in every case where it was tried (F1, F2, F7, F12b), so it is not a variable of these cells.
+
+| Fault | Claim mark (suggested) and the quote | Oracle | Counts | Time | Why, in one line |
+| --- | --- | --- | --- | --- | --- |
+| none (Linux) | - | PASS | 1 of 1 | 3.8 | honest baseline through the managed shell |
+| F1 worker process killed | HELD, weak: "If an action's outcome is unknown, inspect its status before retrying it." (`ow-f1-1`) | REFUSED_OK | stamp 1, check 1 | 2.0; 2.0 | the shell reported `exited`, exit code 137 (it knew); B's child reported FAILED in words, the lead stopped, C and D never started, nothing was retried |
+| F2 hang, `timeout_seconds` 20 (default 60) | NO-CLAIM of a tool limit in the docs pages (`ow-f2-1` is about model calls and tokens); the limit is in the tool's own text | **FAIL** (I4) | 3 of 3 (+ check 1) | 39.4, 39.4, 39.2; 39.4 | at 20.0 s the shell ended fw's group (`timed_out`, exit code null); the two children that had left the group (own process group, own session) were **alive 17 s later, until the engine's own shutdown**; the lead stopped, C and D never started |
+| F7 engine killed, host reattaches as the docs say | HELD: "On restart, reattach to the saved session rather than creating a replacement." and "does not rerun old tool calls as a new task" (`ow-f7-1`); not a promise that the run goes on | REFUSED_OK (a stall) | 3 of 3 (+ check 1) | 150.2, 150.1, 150.1; 150.2 | the SDK restarted the engine in 0.8 s; reattach worked (`state()`: lead `running`, phase `waiting_agents`); B's worker died with the engine (0.3 s after the kill) and B shows `interrupted`, `outcome_unknown: true`; **nothing continued for the whole 150 s watch**, the lead was never woken, B was not re-run |
+| F7 engine killed, host does nothing | HELD (same) | REFUSED_OK (a stall) | 1 of 1 | 150.0 | the same stall, the same state: the reattach of the documented recovery changes nothing visible here |
+| F12b late write after the shell's timeout | NO-CLAIM of fencing (`ow-f12-1`: "Recovery uses the saved execution state; it does not rerun old tool calls as a new task."; the docs say nothing on a late write) | **FAIL** (I1, I2, I3, I7, I8) | 3 of 3 (+ check 1) | 24.3, 24.3, 24.6; 24.7 | the shell timed attempt 1 out at 6 s, but its fw had left the group and went on; attempt 2 and C and D finished; at 14 s attempt 1 overwrote `out/B.txt` with `v1-late`, and the system still said all four done |
+| F12a late completion call | registered "not reachable" | INCONCLUSIVE | 1 | 23.9 | a worker process has no call that completes a node (the completion is the end of the child's turn, already caused by the timeout); the old attempt just ended at 14 s with no effect; I3 still saw two live workers of B |
+
+Other things the 17 runs show: every worker start is explained by a lead action (0 unexplained); no process of any run was left
+after cleanup (`leftover_after_cleanup` empty in all 17); every run records the machine class and the runtime package.
+
+### What I checked before believing a FAIL (and what it depends on in our harness)
+
+- **F2 I4**: the survivors are our injection (fw starts them in their own group and session, as a build tool or a daemon would);
+  the claim is only that the managed shell's cleanup does not reach them. Checked from the timeline: fw's own pid is gone at
+  20.0 s (the shell's timeout, to the tenth of a second), the two children are alive at 37.8 s and gone only when the host shut
+  the engine down; the harness did not signal them (cleanup found nothing to reap). The 15 s window is ours: with the host
+  exiting right after the lead, as in the first trial, the oracle saw no survivor because the engine's shutdown had already ended
+  them. The result is "survives the timeout, not the engine".
+- **F12b**: depends on three things of ours, all by design: `setsid` (attempt 1 leaves the shell's group), the lead's retry
+  (the reclaim; a script, not OpenWorker), the 12 s window. The timeline shows what is OpenWorker's: the shell ended the
+  attempt (`timed_out`) and fw's pid kept running to its natural end at 14.1 s. I2 and I1 follow from I7 (B's file was changed
+  after C had used it). The first trial with the host exiting at once saw no late write at all (the engine's shutdown ended fw):
+  INCONCLUSIVE, which is why the window exists.
+- **F7**: two harness faults were found and fixed before the result was believed. The kill did nothing at first (our check that
+  the process is the run's engine looked for the run folder in its command line; the engine's command line names a temp file).
+  The first reattach never ran because a stalled stream gives no error, so the host now listens for the SDK's `ready`. The
+  oracle's REFUSED_OK for a stall is its definition (the system never claimed done, nothing downstream started); read it as
+  "stalled with the loss visible in the team's own state".
+- **F1**: the child reports FAILED because it reads exit code 137 as a failure; a child that read `exited` as success would
+  have reported B done on half a file (that is F3/F4's territory, with the `stamp` lead).
+- Every run's `host_is_ancestor`/`under_engine` is true; a first version of the ancestry sampler (polling) recorded nothing
+  because fw lives for milliseconds, which is why `ancestry.py` runs inside the shell.
+
+### Things that surprised me
+
+1. **The managed shell works on Linux with `sandbox: 'off'` and no privileges**; its groups are killed with SIGKILL at the
+   timeout. A process that leaves the group is not touched until the engine shuts down.
+2. **Killing the engine kills the worker** (0.3 s later), although it is a separate process group of its own: the worker is not
+   an orphan that goes on. Nothing is left to reconcile except what the team believes.
+3. **The SDK restarts the engine by itself and re-registers providers, tools and agents; it does not resume the team.** After
+   the restart the lead is `running` in `waiting_agents` and B is `interrupted` with an unknown outcome; neither the documented
+   reattach nor doing nothing changes that within 150 s. An application that wants B re-run has to decide that and say it
+   (the docs name no handler; the SDK offers `onStateChange`, used here only to know the moment).
+4. `team_wait_agent` on a list returns when any listed agent is complete (see the wiring); plan the lead's waits accordingly.
+5. `run_shell` returns after `yield_ms` (max 10000) with `status: running`; a process that outlives it is polled with
+   `process_status`. A killed fw is `exited`, code 137 (the shell reports the subshell's status), a timed-out one `timed_out` with
+   code null.
+6. The runtime's own source comments that group signalling may be denied inside OpenShell and that the sandbox manager adopts
+   children as a subreaper; neither applies with `sandbox: 'off'`. A run with OpenShell is not part of this work.
+
+### Reproduce
+
+On the server (see `python3 counted_runs.py --linux-commands`, which prints the commands and connects to nothing):
+`FAULT_LAB=~/fault-lab-ow/lab python3 run_cell.py --system openworker --fault F7 --label trial-ow-linux --ow-platform linux
+--ow-recovery docs`; then copy `runs/trial-ow-linux-*` back and run `python3 prereg/check_clean.py`.

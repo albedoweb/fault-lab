@@ -5,10 +5,15 @@
     FAULT_LAB=<scratch> python3 counted_runs.py --go [--system multica|hermes-kanban|hermes-dag|openworker]
     python3 counted_runs.py --discard RUN_ID --reason fault_did_not_fire|infrastructure_failed_before_injection|oracle_crashed
     python3 counted_runs.py --show-not-run          # the cells that are not run, with the reason
+    python3 counted_runs.py --linux-commands        # the Linux step (OpenWorker cells on the server): prints, runs nothing
 
 The plan is the one in prereg/PREREG.md (section "Cells"): systems in the order Multica, Hermes kanban, Hermes
 `/dag-ulw`, OpenWorker; inside a system the faults in the order of faults.MASTER_ORDER (design section 5); every cell
 `python3 run_cell.py ... --label counted...`, so run folders start with `counted-` and `run.json` says `"counted": true`.
+
+The OpenWorker cells that need its managed shell (F1, F2, F7, F12a, F12b and a Linux baseline; `remote: linux` in the plan)
+are NOT run by `--go`: they are a separate documented step on the server. `--linux-commands` prints the exact commands
+(setup, one line per run, the copy back and the scan) and connects to nothing; the person runs them.
 
 It REFUSES to start (nothing is run, exit status 2) unless all of these hold:
   1. FAULT_LAB is set and is a directory;
@@ -346,8 +351,11 @@ def check_record(c, rec, pins):
                 v.get('sdk_package') != '@openworkerai/harness-sdk@' + pins['openworker']['sdk_version']:
             why.append('OpenWorker commit or SDK package in the record is not the pin')
         if c.get('remote') == 'linux':
+            # the adapter records the package folder name (`harness-runtime-linux-arm64@0.1.0-beta.6`, no npm scope)
+            def unscoped(x):
+                return (x or '').replace('@openworkerai/', '', 1)
             want = '%s@%s' % (pins['openworker']['runtime_package_linux'], pins['openworker']['runtime_version_linux'])
-            if v.get('runtime_package') != want:
+            if unscoped(v.get('runtime_package')) != unscoped(want):
                 why.append('OpenWorker runtime package in the record is not the Linux pin %s' % want)
             if rec.get('platform') != 'linux' or not v.get('machine_class'):
                 why.append('run.json does not say it ran on Linux with a machine class')

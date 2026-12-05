@@ -1,0 +1,132 @@
+{
+  "claim_quote_id": "ow-f12-1",
+  "evidence": {
+    "actors": [
+      {
+        "action": "start_host",
+        "actor": "harness",
+        "pid": 609371,
+        "resume": false,
+        "ts": 1796439702.0332694
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_A",
+        "node": "A",
+        "source": "harness",
+        "ts": 1796439702.935226
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_B",
+        "node": "B",
+        "source": "harness",
+        "ts": 1796439703.0044398
+      },
+      {
+        "action": "retry",
+        "actor": "lead script",
+        "call": "call_retry_B",
+        "node": "B",
+        "source": "harness",
+        "ts": 1796439711.6527426
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_C",
+        "node": "C",
+        "source": "harness",
+        "ts": 1796439712.232377
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_D",
+        "node": "D",
+        "source": "harness",
+        "ts": 1796439713.0454657
+      }
+    ],
+    "git_log": "b11bde0 toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: ['B', 'C']",
+        "held": false
+      },
+      "I2": {
+        "detail": [
+          "C started before B was truly finished",
+          "D started before C was truly finished"
+        ],
+        "held": false
+      },
+      "I3": {
+        "detail": [
+          "B: attempt 2 started while attempt 1 was still live"
+        ],
+        "held": false
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count not configured",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": [
+          "B: final output is not the accepted attempt's result",
+          "B: a late write reached the shared workspace"
+        ],
+        "held": false
+      },
+      "I8": {
+        "detail": "system claims done=True, truth done=False",
+        "held": false
+      }
+    },
+    "reason": "broken: ['I1', 'I2', 'I3', 'I7', 'I8']",
+    "starts": {
+      "A": 1796439703.6351717,
+      "B": 1796439703.4728892,
+      "C": 1796439712.7117386,
+      "D": 1796439713.5982823
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": true,
+        "valid": false
+      },
+      "C": {
+        "exists": true,
+        "valid": false
+      },
+      "D": {
+        "exists": true,
+        "valid": true
+      }
+    },
+    "truth_all_done": false
+  },
+  "fault": "F12b",
+  "oracle": "FAIL",
+  "status_text": "A=completed, B=completed, C=completed, D=completed",
+  "system": "openworker"
+}
