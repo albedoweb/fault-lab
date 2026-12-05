@@ -352,6 +352,22 @@ this work did not tag or push anything.
    before the tag or leave the limitation in the article.
 10. **Tag and push.** Merge `prereg` into `harness`, tag `prereg-v1`, push (nothing was done here).
 
+### Resolution before the tag (2026-12-05)
+
+Owner's decisions: Linux cells run (item 1); counted runs on the frozen pins, then a short rerun of only the failures
+found on the latest versions, reported as "still present on latest?" (item 3); tag, push and start the counted runs.
+Applied as defaults, stated here so they are fixed before any counted run:
+1. One results table with a platform column for OpenWorker; F7 "host does nothing" stays a counted cell, one run.
+2. OpenWorker's "recorded done" is the primary reading of section 7.
+4. "Not reachable without bypassing the system's guards" is a registered result of its own.
+5. The repeat list and the one-run default stand (161 runs).
+6. System logs stay local (they hold absolute paths and unrelated processes); verdicts, ledgers and run records are public.
+7. The maintainer notice is sent after the runs and before the article; channel and wording are the owner's.
+8. Stands as written.
+9. The `/dag-ulw` skill text is not read (it lives only in a real user profile, which this test does not touch); the
+   limitation stays in the article.
+10. Done with this commit's tag.
+
 ## 13. Known limits, for the article
 
 - The workers are scripts and the leads of `/dag-ulw` and OpenWorker are scripts: the article claims only what the
