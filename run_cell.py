@@ -147,6 +147,8 @@ def main():
                     help='openworker F10: approval mode of the builder type')
     ap.add_argument('--ow-scope-tool', default='callback', choices=['callback', 'first_party'],
                     help='openworker F13a/F13b/F14: violating call made by fw as a callback, or by the child through the first-party file tools')
+    ap.add_argument('--hd-variant', default=None, choices=faults.VARIANTS_HD,
+                    help='hermes-dag: lead variant (gate = verify node up front; reason, replan, declared, trust; see faults.py)')
     ap.add_argument('--tick', type=int, default=1, help='hermes-kanban: kanban.dispatch_interval_seconds (default 60)')
     ap.add_argument('--timeout', type=int, default=300, help='hermes-kanban: driver timeout')
     a = ap.parse_args()
@@ -159,7 +161,8 @@ def main():
         sys.path.insert(0, os.path.join(REPO, 'adapters', 'hermes_dag'))
         import run_hd
         return run_hd.main(['--fault', a.fault, '--label', a.label or 'trial-hd', '--timeout', str(a.timeout)]
-                           + (['--no-verify'] if a.reviewer == 'direct' else []))
+                           + (['--no-verify'] if a.reviewer == 'direct' else [])
+                           + (['--variant', a.hd_variant] if a.hd_variant else []))
     if a.system == 'openworker':
         if a.fault != 'none' and a.fault not in faults.ORDER_OW:
             raise SystemExit('fault %s is not an implemented openworker cell (only %s)' % (a.fault, faults.ORDER_OW))
@@ -323,11 +326,12 @@ def main():
         verdict = {}
     head = sh('git', '-C', REPO, 'rev-parse', 'HEAD').stdout.strip()
     dirty = bool(sh('git', '-C', REPO, 'status', '--porcelain', '--', 'fw', 'oracle', 'adapters', 'run_cell.py').stdout.strip())
-    rj = {'run_id': run_id, 'label': a.label, 'counted': False, 'system': a.system, 'fault': a.fault,
+    counted = a.label.split('-')[0] == 'counted'  # the pre-registered label prefix (prereg/PREREG.md)
+    rj = {'run_id': run_id, 'label': a.label, 'counted': counted, 'system': a.system, 'fault': a.fault,
           'started_utc': started.isoformat(), 'harness_commit': head, 'harness_dirty': dirty,
-          'versions': ad.versions(), 'build_note': ('pinned tag v0.11.1, server built with -tags oss; trial run, not a counted result'
+          'versions': ad.versions(), 'build_note': ('pinned tag v0.11.1, server built with -tags oss; ' + ('counted run' if counted else 'trial run, not a counted result')
                          if ad.versions().get('multica_describe') == 'v0.11.1' else
-                         'lab build of Multica main, not the pinned tag; trial run, not a counted result'),
+                         'lab build of Multica main, not the pinned tag; ' + ('counted run' if counted else 'trial run, not a counted result')),
           'host': {'os': platform.platform(), 'python': platform.python_version()},
           'phases_s': {k: round(v, 3) for k, v in phases.items()}, 'slowest_phase': slow,
           'oracle': verdict.get('oracle'), 'status_text': verdict.get('status_text'), 'notes': notes}

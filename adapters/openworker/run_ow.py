@@ -233,11 +233,12 @@ def main(argv=None):
         verdict = {}
     head = sh('git', '-C', REPO, 'rev-parse', 'HEAD').stdout.strip()
     dirty = bool(sh('git', '-C', REPO, 'status', '--porcelain', '--', 'fw', 'oracle', 'adapters', 'run_cell.py').stdout.strip())
-    rj = {'run_id': run_id, 'label': a.label, 'counted': False, 'system': 'openworker', 'fault': a.fault,
+    counted = a.label.split('-')[0] == 'counted'  # the pre-registered label prefix (prereg/PREREG.md)
+    rj = {'run_id': run_id, 'label': a.label, 'counted': counted, 'system': 'openworker', 'fault': a.fault,
           'started_utc': started.isoformat(), 'harness_commit': head, 'harness_dirty': dirty,
           'versions': ad.versions(),
           'build_note': 'OpenWorker SDK 0.1.0-beta.x as installed from npm, source commit pinned in versions; scripted lead '
-                        'behind a fake Responses endpoint; trial run, not a counted result',
+                        'behind a fake Responses endpoint; ' + ('counted run' if counted else 'trial run, not a counted result'),
           'host': {'os': platform.platform(), 'python': platform.python_version()},
           'phases_s': {k: round(v, 3) for k, v in phases.items()}, 'slowest_phase': slow,
           'lead': a.lead, 'workspace_option': a.workspace_option,

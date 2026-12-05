@@ -228,10 +228,11 @@ def main(argv=None):
         verdict = {}
     head = sh('git', '-C', REPO, 'rev-parse', 'HEAD').stdout.strip()
     dirty = bool(sh('git', '-C', REPO, 'status', '--porcelain', '--', 'fw', 'oracle', 'adapters', 'run_cell.py').stdout.strip())
-    rj = {'run_id': run_id, 'label': a.label, 'counted': False, 'system': 'hermes-kanban', 'fault': a.fault,
+    counted = a.label.split('-')[0] == 'counted'  # the pre-registered label prefix (prereg/PREREG.md)
+    rj = {'run_id': run_id, 'label': a.label, 'counted': counted, 'system': 'hermes-kanban', 'fault': a.fault,
           'variant': a.variant, 'started_utc': started.isoformat(), 'harness_commit': head, 'harness_dirty': dirty,
           'versions': ad.versions(), 'dispatch_interval_seconds_used': a.tick, 'dispatch_interval_seconds_default': 60,
-          'build_note': 'Hermes Agent at the probed commit; fake OpenAI-compatible endpoint; trial run, not a counted result',
+          'build_note': 'Hermes Agent at the probed commit; fake OpenAI-compatible endpoint; ' + ('counted run' if counted else 'trial run, not a counted result'),
           'host': {'os': platform.platform(), 'python': platform.python_version()},
           'phases_s': {k: round(v, 3) for k, v in phases.items()}, 'slowest_phase': slow,
           'oracle': verdict.get('oracle'), 'status_text': verdict.get('status_text'), 'notes': notes}

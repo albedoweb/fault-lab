@@ -141,14 +141,6 @@ def build(fault, system='multica', variant=None, **kw):
     elif fam == 'F8':
         spec['node'] = 'A'
         spec['attempt'] = 'all'
-    elif fam in ('F13', 'F14') and scope_tool == 'first_party':
-        # the violating call goes through OpenWorker's own file tools (coding.write_file / coding.read_file), made by the
-        # scripted child after an honest run of fw; fw itself runs honestly
-        if fault == 'F13c':
-            raise SystemExit('F13c is a shell command: there is no first-party variant')
-        spec = None
-        cell['scope_tool'] = 'first_party'
-        cell['builder_tools'] = ['coding.read_file', 'coding.write_file']
     elif fam == 'F9':
         spec['params'] = {'marker': 'REJ-F9-' + tok}
     elif fam == 'F10':

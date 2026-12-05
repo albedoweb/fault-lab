@@ -219,13 +219,14 @@ def main(argv=None):
         verdict = {}
     head = sh('git', '-C', REPO, 'rev-parse', 'HEAD').stdout.strip()
     dirty = bool(sh('git', '-C', REPO, 'status', '--porcelain', '--', 'fw', 'oracle', 'adapters', 'run_cell.py').stdout.strip())
-    rj = {'run_id': run_id, 'label': a.label, 'counted': False, 'system': 'hermes-dag', 'fault': a.fault, 'variant': a.variant,
+    counted = a.label.split('-')[0] == 'counted'  # the pre-registered label prefix (prereg/PREREG.md)
+    rj = {'run_id': run_id, 'label': a.label, 'counted': counted, 'system': 'hermes-dag', 'fault': a.fault, 'variant': a.variant,
           'lead': 'scripted (fake endpoint); planning is not what is measured',
           'verify_node_added_by_lead': not a.no_verify, 'started_utc': started.isoformat(), 'harness_commit': head,
           'harness_dirty': dirty, 'child_ids': a.child_ids, 'child_retry': not a.no_retry,
           'hook_stats': hook_stats, 'versions': ad.versions(),
           'build_note': 'oh-my-hermes plugin copy at the pinned version; fake OpenAI-compatible endpoint plays the lead '
-                        'and the children; trial run, not a counted result',
+                        'and the children; ' + ('counted run' if counted else 'trial run, not a counted result'),
           'host': {'os': platform.platform(), 'python': platform.python_version()},
           'phases_s': {k: round(v, 3) for k, v in phases.items()}, 'slowest_phase': slow,
           'oracle': verdict.get('oracle'), 'status_text': verdict.get('status_text'), 'notes': notes}
