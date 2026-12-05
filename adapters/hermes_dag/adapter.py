@@ -36,6 +36,17 @@ def hermes_src():
     return os.environ.get('FAULT_LAB_HERMES_SRC') or os.path.expanduser('~/.hermes/hermes-agent')
 
 
+def omh_major(plugin_dir):
+    """Major version of the oh-my-hermes plugin copy (plugin.yaml `version:`); 0 when unreadable. The scripted lead's
+    handoff read depends on it (5.x refuses a shell glob near its store; see fake_endpoint.handoff_glob)."""
+    try:
+        with open(os.path.join(plugin_dir, 'plugin.yaml')) as f:
+            m = re.search(r'^version:\s*"?(\d+)', f.read(), re.M)
+        return int(m.group(1)) if m else 0
+    except OSError:
+        return 0
+
+
 def _alive(pid):
     r = subprocess.run(['ps', '-o', 'stat=', '-p', str(pid)], capture_output=True, text=True)
     s = r.stdout.strip()
@@ -133,7 +144,8 @@ class HermesDag:
                   FAKE_REVIEWER_PY=os.path.join(HERE, '..', 'hermes_kanban', 'reviewer.py'),
                   FAKE_VERIFY='1' if self.verify else '0', FAKE_STORE=self.store,
                   FAKE_LEAD=json.dumps(self.plan.get('lead') or {}), FAKE_CHILD_IDS=self.child_ids,
-                  FAKE_CHILD_RETRY='1' if self.child_retry else '0')
+                  FAKE_CHILD_RETRY='1' if self.child_retry else '0',
+                  FAKE_HANDOFF_EXPLICIT='1' if omh_major(os.path.join(self.home, 'plugins', 'omh')) >= 5 else '0')
         elog = open(os.path.join(self.run_dir, 'endpoint.out'), 'w')
         p = subprocess.Popen([sys.executable, os.path.join(HERE, 'fake_endpoint.py'), str(PORT)], env=fe,
                              stdout=elog, stderr=elog, start_new_session=True)

@@ -243,7 +243,16 @@ def uid(kind, ids, wave):
 
 
 def handoff_glob(node):
-    return '%s/runtime/dag/*/%s/%s.md' % (STORE, RUN, node)
+    """Path the lead reads a node's handoff from. Pinned plugin (4.x): a glob over the session folder. oh-my-hermes 5.x
+    refuses a shell command that has a glob near its store ("PR delivery" grant guard, `pr_delivery_gate`), so the
+    lead then names the one existing path (FAKE_HANDOFF_EXPLICIT=1, set by the adapter for plugin major >= 5)."""
+    pat = '%s/runtime/dag/*/%s/%s.md' % (STORE, RUN, node)
+    if E.get('FAKE_HANDOFF_EXPLICIT') == '1':
+        import glob
+        found = glob.glob(pat)
+        if len(found) == 1:
+            return found[0]
+    return pat
 
 
 def lead_reply(body):
