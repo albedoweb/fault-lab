@@ -1,0 +1,48 @@
+{
+  "_note": "The pins of the pre-registration (prereg/PREREG.md section 1). counted_runs.py reads this file: the Multica binary version, the oh-my-hermes plugin tree hash and every counted run.json are checked against it.",
+  "multica": {
+    "repo": "https://github.com/multica-ai/multica",
+    "tag": "v0.11.1",
+    "commit": "e1fe10d6694848e35dd1aa00e08cd11d93e545ac",
+    "build": "server: go build -tags oss ./cmd/server (Go 1.27.3); CLI and migrate: go build with -ldflags setting main.version=v0.11.1 and main.commit to the commit above, ./cmd/multica ./cmd/migrate",
+    "server_build_tags": "oss",
+    "server_links_commercial_ee": false,
+    "official_image_is_oss": false,
+    "database": "PostgreSQL 17.12, fresh data directory from the tag's migrations, restored per run",
+    "latest_release_when_frozen": "v0.14.1 (2026-12-04)"
+  },
+  "hermes": {
+    "repo": "https://github.com/NousResearch/hermes-agent",
+    "tag": "v0.23.0",
+    "commit": "2bd378ed1b8d6bf2192cb26e0a55ff3091e6bd19",
+    "tag_dereferences_to_commit": true,
+    "latest_release_when_frozen": "v0.23.6 (2026-12-02)"
+  },
+  "hermes_dag": {
+    "repo": "https://github.com/rlaope/oh-my-hermes",
+    "version": "4.0.7",
+    "commit": "41dff0f4029fd50f62041b74ce55ad598fde2ee1",
+    "plugin_tree_sha256": "2e0c8f162494870e83a5ff38f02d600690022171df9121d3d51423b7f62b6c96",
+    "plugin_tree_hash_rule": "sha256 over the lines `<path>NUL<sha256 of the file>LF`, paths relative to the plugin directory src/plugin_bundle/omh/, sorted, without __pycache__ and without .omh-plugin-manifest.json (written by the installer)",
+    "plugin_files": 226,
+    "note": "plugin.yaml says 4.0.7 at this commit. The tag v4.0.7 is the commit fe8dc37b14c63b4eccb642e9219a6ab0414a76b4, 106 commits earlier; dag_run.py and tools/dag_tool.py differ between the two. The commit is the pin, not the tag.",
+    "latest_release_when_frozen": "v5.0.3 (2026-12-04)"
+  },
+  "openworker": {
+    "repo": "https://github.com/andrewyng/openworker",
+    "branch": "main",
+    "commit": "83dc779b6e6f36316b4886a7ba460b687d5ae183",
+    "sdk_package": "@openworkerai/harness-sdk",
+    "sdk_version": "0.1.0-beta.6",
+    "runtime_package": "@openworkerai/harness-runtime-darwin-arm64",
+    "runtime_version": "0.1.0-beta.6",
+    "note": "the adapter drives the npm package; the docs quoted in claims/openworker.json are those of the commit. npm latest and beta were both 0.1.0-beta.6 and main was still this commit when frozen"
+  },
+  "environment": {
+    "os": "macOS 26.7 arm64",
+    "python": "3.15.2",
+    "node": "v24.22.2",
+    "go": "go1.27.3",
+    "postgres": "17.12"
+  }
+}
