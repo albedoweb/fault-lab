@@ -113,3 +113,7 @@ made after the node was first written. One run, one 0.08 s window. A similar pat
 `counted-hk-f12b-check-20261205T040911Z` (verdicts of all four nodes `approve`, B overwritten late by the detached process).
 
 The verdict word UNENFORCED hides these in the matrix; the invariants are in each `verdict.json`.
+
+## Update, December 6, 2026: what was fixed forward
+
+No counted verdict file was changed. For new runs, I4 now measures a killed attempt (b) and the verdict word STALLED covers a stall with no reported reason (c); the table marks the broken-end-state runs of (e) as UNENFORCED*, and both F12b constructs of (d) carry one note. Read-only re-readings of the counted runs: `results/reverdict_i4.md` (3 `/dag-ulw` F2 runs would change, PASS to FAIL) and `results/liveness_scan.md` (the 4 OpenWorker Linux F7 runs would read STALLED). See `amendments.md`, "Oracle fixes after the counted pass".

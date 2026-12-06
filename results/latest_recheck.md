@@ -136,7 +136,7 @@ other entry mentions these behaviours.
   resumable_subagents (read-only) for a dag child that a restart ended or that stopped on a failure. A child promised an
   automatic resume ... is waiting_resume: its node stays running, is not offered again or named stuck, settle refuses with
   child_resume_pending". It covers children Hermes promised to resume, not a finished-but-unsettled node, and it needs
-  Hermes' table; it is not in the pinned plugin and could not be tested here (v5.0.3 does not run in this harness). Relevant
+  Hermes' table; it is not in the pinned plugin; v5.0.3, which contains it, was later run in this harness (rerun note at the top) and F7 still failed 3/3. Relevant
   to F3/F4 and verify: [5578fb6](https://github.com/rlaope/oh-my-hermes/commit/5578fb671) ("settle reads how the child
   ended", refuses `accepted` for a child that stopped on `max_iterations`), `1fc217a` (opt-in fast path, "the parent
   settles its verify node itself"), `ca0be4b` ("define now refuses carry_forward ... when the graph has no node with role

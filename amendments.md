@@ -2,7 +2,7 @@
 
 Dated entries; each says what changed, why, and which runs it touches. The first entries change no oracle, adapter or
 fault table. Amendment A2 does: it adds one oracle rule and makes `adapters/hermes_dag/run_hd.py` keep one more file
-(`chat2.out`). The section "Deviations from the registered protocol" at the end lists what departs from `prereg/PREREG.md`.
+(`chat2.out`). The December 6 oracle fixes (I4, I9) do too, forward only. The section "Deviations from the registered protocol" at the end lists what departs from `prereg/PREREG.md`.
 
 ## 2026-12-05: two baselines discarded, rerun
 
@@ -125,6 +125,7 @@ article, labelled, and are never averaged into them. Oracle changes made for A3 
 | **Multica v0.14.1: F7b, F12a, F2, F12b** with the fixed stand-in | 3 each | After the withdrawal of the first v0.14.1 rows only F7b and F12a have a valid result, one run each. F2 and F12b have none, so "still present on the latest version" cannot be said for them. | Turns two one-run rows into three-run rows and fills two empty ones. | The pinned (counted) Multica results; the fact that the stand-in ignores its parent's death (next row). |
 | **`/dag-ulw` F7, gateway killed after A is settled `accepted`** (lead variant `settled`: A is handed out alone, B only after A's settle) on the pinned plugin | 3 | In every counted F7 run the lead had not settled A before the kill (`results/reading_notes.md`, (a)); the I3 text says "accepted" but its test is "finished". The registered invariant, accepted work is not redone, was therefore not tested. | If A, settled accepted, is not offered again, the article can say "accepted work is kept; only unsettled work is repeated". If it is, that is a new and stronger finding. The oracle now records "settled accepted before the stop" from the lead's settle calls. | The counted F7 FAIL 2/3 + INCONCLUSIVE 1/3 and the A2 FAIL 3/3: they stay as "finished work that was not yet settled ran again", which the plugin documents as re-offering. |
 | **Multica F7b with the real `claude` binary** (`--multica-real-claude PATH`) | 1 first, then up to 3 | The Multica overlap after a daemon kill rests on a stand-in that never notices its parent died. Whether the real binary and its tool process survive the daemon's death is not known (the maintainer note says so). F7b, F12a and F12b are one injection, so this is the only check on the one finding that is new and present on the latest version. | If the real binary dies with the daemon, the overlap is a property of the stand-in and the finding goes. If it survives, the finding rests on the real agent. | It is a fake endpoint with scripted replies: it shows process behaviour, not what a model would do. One to three runs are an observation, not a rate. |
+| **Multica F5a with garbage only** (`--f5a-garbage-only`) | 3, if approved | The one BROKEN mark of the claims table (`mul-f5-1`) rests on a stream that first carries a valid `system init` frame and a valid output file, then one garbage line, then ends. The documented code is for "no output or output that could not be parsed"; the injected stream was neither. Prepared, not run: in this variant fw writes no output file and the stand-in withholds its `system init` and lifecycle frames, so the stream is the garbage line only (`tests/test_f5a_garbage_only.py`; command in `scripts/a3_cells.sh f5a-garbage`). | If Multica reports the documented code for a pure-garbage stream, HELD is justified; if not, BROKEN is better supported. | The counted F5a result (one run). The mark in `results/claim_marks.py` is already NO-CLAIM (untested as documented) until this variant is run. |
 
 **Multica with the real binary: what was built, and what is not known.** Feasible without a real key and without the
 network, in design. The daemon finds its agent through `MULTICA_CLAUDE_PATH` (the adapter points it at `adapters/multica/claude`,
@@ -170,9 +171,42 @@ choice. So the Multica finding now reads: after a daemon crash, the old agent ke
 the same session; if the retried agent redoes the work, the late completion reopens approved work (v0.11.1).
 
 **Also proposed, not code in this amendment.** The honest-worker baseline should also require that the system's own status
-shows no failed or retried run (`results/baseline_scan.md` shows the nine counted baselines pass that test). I4's
-duration check does not cover a killed attempt that has no `end` line (`results/reading_notes.md`, (b)); a forward fix would
-measure it from the next attempt's start. Neither changes an old verdict.
+shows no failed or retried run (`results/baseline_scan.md` shows the nine counted baselines pass that test). This changes
+no old verdict. (The I4 duration fix proposed here earlier is now made: see "Oracle fixes after the counted pass".)
+
+## 2026-12-06: oracle fixes after the counted pass (forward only)
+
+Made after the independent review of December 6. **Each applies to new runs only.** No `verdict.json` of a counted run is
+rewritten, `results/RESULTS.md` keeps the counted verdicts, and every re-reading below is a separate read-only file shown
+beside them. As with A2, an oracle change after the tag is a departure from PREREG section 11 (listed under "Deviations").
+
+- **I4 measures a killed attempt (`oracle/invariants.py`, `i4_bounded`, `killed_span`).** An attempt with a `start` and no
+  `end` is measured from its start to the next attempt's start of the same node, or, if there is none, to the last ledger
+  line of the run. If that is over limit plus grace, I4 fails and the detail says "was killed (no end line) and ran X s until
+  the next attempt's start, over limit Y s". Applies only where a limit is configured. Read-only re-reading of the saved
+  ledgers: `python3 results/reverdict_i4.py` writes `results/reverdict_i4.md`. Result: 3 of 161 counted verdicts would change,
+  the three `/dag-ulw` F2 runs (PASS to FAIL: 180.9, 181.8 and 184.3 s against 35 s). Within the limit: kanban and Multica F2.
+  The counted PASS 3/3 stays in the table; the article reads it with `results/reading_notes.md`, (b).
+- **I9 liveness and the word STALLED (`oracle/invariants.py`, `i9_liveness`; `oracle/oracle.py`, `verdict_of`).** The
+  invariant: the graph finishes, or the system reports why not, within the watch window. A run that would read REFUSED_OK now
+  reads **STALLED** ("stalled, no reason reported") when the harness's watch window ran out (a `timeout` record in
+  `driver.json`), nothing started, wrote or ended in the ledger after the last disturbance, and the system's status holds no
+  failure reason (a non-empty `error`, `failure_reason`, `reason` or `failures`, `stopped: true`, or a state word such as
+  `failed`). Without a timeout record I9 is not tested; it is never read as a pass. Read-only re-reading:
+  `python3 results/liveness_scan.py` writes `results/liveness_scan.md`. Result: 4 of 16 counted REFUSED_OK runs would read
+  STALLED, the four OpenWorker Linux F7 runs.
+- **UNENFORCED* in the table (`results/build_table.py`, footnote k).** A counted F13/F14 run whose violation also broke I1,
+  I2 or I8 is counted as `UNENFORCED*`: 8 of 24 runs. A display change only; the saved verdicts say UNENFORCED.
+- **One label rule for F12b (footnote l).** Hermes kanban F12b and OpenWorker Linux F12b run the same fault
+  (`{"hold_s": 14, "late_target": "shared", "detach": true}`, identical `fault.json`), and the same invariants break (I1, I2,
+  I3, I7, I8; the saved verdicts are all FAIL). The worker calls `setsid`, leaves the process group that the timeout or reclaim
+  stops, and overwrites `out/B.txt` after approval: the F2 escape plus a shared directory, not a late completion call. The
+  reclaim differs: Hermes's own `kanban reclaim` in kanban, our lead script's retry in OpenWorker. The registered labels
+  differ (kanban "not reachable", supplementary; OpenWorker Linux a counted cell). **Rule, forward only:** a F12b run whose
+  `fault.json` has `detach: true` is a construct in every system: it is shown beside the cells, in no total, and the article
+  presents it as a consequence of the F2 escape. **Both are shown as registered and as the rule would label them:** the
+  counted OpenWorker Linux FAIL 3/3 stays in the matrix, with footnote l; the kanban one stays "not reachable, supplementary".
+  Under the rule the OpenWorker Linux runs would be supplementary too. No verdict file is changed.
 
 ## 2026-12-06: history rewritten, tag `prereg-v1` recreated
 
@@ -201,6 +235,9 @@ Added December 6, 2026, after an independent review. These are departures from `
 - **A2 changed the oracle without a re-tag.** PREREG section 11: an oracle changed after the tag means re-tagging. A2 added
   an oracle rule (`6c06501`) and there is still only the tag `prereg-v1`. The old `verdict.json` files are untouched; the
   new reading is in `verdict.amend1.json`.
+- **Oracle fixes after the counted pass (December 6, 2026).** I4 now measures a killed attempt, I9 adds the word STALLED
+  and the table marks UNENFORCED*; see "Oracle fixes after the counted pass (forward only)". They change the oracle without a
+  re-tag, as A2 did; the counted verdicts are untouched and the re-readings are separate files.
 - **Harness fixes after the counted pass, before the latest-version reruns.** The Multica stand-in was fixed to answer
   v0.14.x prompts with `command_lifecycle` events (`61571a7`), and the scripted lead names the handoff path on
   oh-my-hermes 5.x (`6eebe8a`). The runs made before these fixes were withdrawn or marked invalid (the Multica v0.14.1 rows
