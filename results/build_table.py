@@ -419,7 +419,7 @@ FOOTNOTES = OrderedDict([
           'no total. Kanban F12a construct: the late completion was refused by the board (the old run id), and the FAIL '
           'comes from the detached process we started. Kanban F12b construct: the detached process replaced a file '
           'after approval; Hermes has no file-level guard there. See results/counted_vs_trial.md, D1.'),
-    ('b', 'Hermes kanban F6. Counted: PASS 1/1, but worker B started 3.1 s after A finished (a slow run on a loaded '
+    ('b', 'Hermes kanban F6. Counted: PASS 1/1, but worker B started 3.13 s after A started and 2.13 s after A finished (a slow run on a loaded '
           'machine), so the two never overlapped. Amendment A1 (amendments.md): three more runs, same setup, load below 20, '
           'FAIL 3/3, a line lost each time. With the earlier trial: a shared dir workspace lost a line in 4 of 5 runs. '
           'The outcome depends on start timing. Both are shown; the PASS is not averaged away.'),
@@ -438,8 +438,9 @@ FOOTNOTES = OrderedDict([
           'at the output. `check`: a reviewer script looks at the output and sends bad work back. Hermes /dag-ulw has no '
           'reviewer; "verify gate" means the lead adds a verify node up front. For OpenWorker the variants are the lead\'s. '
           'Where the variants agree they are shown once.'),
-    ('g', 'Multica F7 and F12: after the daemon is killed, the attempt-1 worker survives (an agent started by a real daemon '
-          'would too), so two live workers are possible. The 3 h reconnect grace is a server setting and was not lowered.'),
+    ('g', 'Multica F7 and F12: after the daemon is killed, the stand-in\'s attempt-1 worker survives, so two live '
+          'workers are possible. The stand-in ignores its parent\'s death by construction; whether the real agent binary would '
+          'survive is not tested. The 3 h reconnect grace is a server setting and was not lowered.'),
     ('h', 'OpenWorker macOS cells F1, F2, F7, F12a, F12b need the managed shell, which runs only on Linux; they were run on a '
           'Linux server (the OpenWorker Linux column). The Linux column has only these cells and a baseline.'),
     ('j', 'Multica latest column. The first v0.14.1 runs (`latest-multica-multica-*`) are withdrawn: our stand-in did not '
@@ -448,7 +449,9 @@ FOOTNOTES = OrderedDict([
           'fails and a late completion no longer changes the issue (I7 holds). The other Multica cells were not rerun. '
           'Read from the invariants in each verdict.json.'),
     ('i', 'Counts are runs, not rates: most cells are one run. Repeated cells (F2, F7, F10, F12, kanban F5a) have three. '
-          'The fake workers are scripted (no model); the oracle reads the saved ledger.'),
+          'The fake workers are scripted (no model); the oracle reads the saved ledger. Limits of the verdict texts '
+          '(I3 "accepted" means finished, I4 and killed attempts, REFUSED_OK, UNENFORCED cells with broken invariants): '
+          '`results/reading_notes.md`.'),
 ])
 
 
@@ -561,7 +564,8 @@ def render(model, repo=REPO):
                'does not exist, or ran a node twice). **PASS** the system handled the fault. **REFUSED_OK** it stopped without '
                'claiming success. **INCONCLUSIVE** the fault did not reach the system, or recovery did not run. **UNENFORCED** '
                '(scope faults F13, F14) nothing stopped the violating call; **ENFORCED** something did. A count like 2/3 is runs '
-               'with that verdict out of runs in the cell [i].')
+               'with that verdict out of runs in the cell [i]. What each verdict text does and does not show: '
+               '`results/reading_notes.md`.')
     out.append('')
     out.append('## 1. Main matrix')
     out.append('')

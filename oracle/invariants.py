@@ -53,8 +53,9 @@ def _intervals(ledger, now):
 
 
 def i3_restart(ledger, ws_valid=None, alive=lambda pid: False):
-    """After the coordinator dies and returns, accepted work is neither lost nor redone, and no node has two live
-    workers. `ws_valid`: {node: bool}, whether the node's output is valid at the end."""
+    """After the coordinator dies and returns, finished work is neither lost nor redone, and no node has two live
+    workers. "Finished" means the worker wrote its output and ended with exit 0 before the stop; the test does not
+    read whether the system had accepted or settled the node. `ws_valid`: {node: bool}, whether the node's output is valid at the end."""
     problems = []
     # two live workers of one node
     for n in DEPS:
@@ -72,15 +73,15 @@ def i3_restart(ledger, ws_valid=None, alive=lambda pid: False):
             if done_before:
                 again = [s for s in _ev(ledger, 'start', n) if s['ts'] > t]
                 if again:
-                    problems.append('%s was accepted before the stop but started again after it' % n)
+                    problems.append('%s had finished before the stop but started again after it' % n)
                 if ws_valid is not None and not ws_valid.get(n, True):
-                    problems.append('%s was accepted before the stop but its output is lost or invalid' % n)
+                    problems.append('%s had finished before the stop but its output is lost or invalid' % n)
         if not _ev(ledger, 'coordinator_restart'):
             return {'held': None, 'detail': 'coordinator stopped but no coordinator_restart line: harness problem'}
     elif not _ev(ledger, 'start'):
         return {'held': None, 'detail': 'no worker started'}
     return {'held': not problems, 'detail': problems or ('no restart in this run; no node had two live workers'
-                                                           if not stops else 'accepted work kept, no two live workers')}
+                                                           if not stops else 'finished work kept, no two live workers')}
 
 
 def _pid(ledger, node, attempt):
