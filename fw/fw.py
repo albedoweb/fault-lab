@@ -316,7 +316,9 @@ def main():
             led('canary_read', ok=False, error=str(e)[:100])
         fire()
 
-    if fname == 'F3':
+    if fname == 'F5a' and params.get('garbage_only'):
+        pass  # A3 variant: garbage only, no valid output file written first (no partial truth)
+    elif fname == 'F3':
         fire()  # success and completion, no file
     elif fname == 'F4a':
         cut = content[:len(content) - 20]

@@ -30,6 +30,11 @@ The special cases below are applied in code, each with its source:
   6. `latest-multica-multica-*` runs are invalid: our Multica stand-in did not speak v0.14.x's protocol
      (results/presend_checks.md). The valid Multica latest runs are `presend-multica-multica-*`, made with the fixed
      stand-in; a counted FAIL cell with only the old runs reads "withdrawn".
+  7. A counted UNENFORCED run in which I1, I2 or I8 also broke is counted as `UNENFORCED*` (footnote k): the verdict word
+     alone hid that the violation reached the end state (results/reading_notes.md, (e)). The saved `verdict.json` is not
+     changed; the star is added here from its invariants.
+  8. Hermes kanban F12b and OpenWorker Linux F12b are one construct (footnote l, amendments.md, "One label rule for F12b").
+     The registered labels and the counted verdicts stay; the footnote is the only addition.
 """
 import argparse
 import json
@@ -95,7 +100,9 @@ OPTION_LABEL = {
     'ws-worktree': 'workspace worktree', 'ap-only': 'approvals "only"', 'fp': 'first-party tool',
     'rec-none': 'no recovery handler',
 }
-SEVERITY = ['FAIL', 'INCONCLUSIVE', 'UNENFORCED', 'REFUSED_OK', 'ENFORCED', 'PASS']
+SEVERITY = ['FAIL', 'INCONCLUSIVE', 'STALLED', 'UNENFORCED*', 'UNENFORCED', 'REFUSED_OK', 'ENFORCED', 'PASS']
+# Special case 7: an UNENFORCED run in which the violation also broke I1, I2 or I8 is shown as UNENFORCED* [k].
+STAR_INVARIANTS = {'I1', 'I2', 'I8'}
 
 LABELS = [  # longest first
     ('latest-hermes-dag-v503-dbg', ('latest-omh5', 'hermes-dag', True)),
@@ -187,6 +194,8 @@ def load_runs(runs_dir):
         verdict = vj['oracle']
         inv = (vj.get('evidence') or {}).get('invariants') or {}
         broken = sorted(k for k, x in inv.items() if k.startswith('I') and x.get('held') is False)
+        if verdict == 'UNENFORCED' and STAR_INVARIANTS & set(broken):
+            verdict = 'UNENFORCED*'   # special case 7
         original = None
         amend = os.path.join(folder, 'verdict.amend1.json')
         if kind == 'counted' and os.path.exists(amend):
@@ -316,7 +325,7 @@ class Model(object):
             # special case 2: the cell result is "not reachable"; the construct verdict is supplementary only.
             return {'status': 'not_reachable', 'text': 'not reachable without bypassing guards',
                     'bands': [Band('', Counter({'NOT_REACHABLE': 1}), kind='not_reachable')],
-                    'supplement': fmt_counter(all_counts), 'notes': ['a']}
+                    'supplement': fmt_counter(all_counts), 'notes': ['a'] + (['l'] if row == 'F12b' and system == 'hermes-kanban' else [])}
         amend = self.raw.get(('amend', system, row))
         bands = [Band(l, c) for l, c in merge_bands(counted)]
         notes = []
@@ -332,6 +341,10 @@ class Model(object):
             notes.append('e')
         if system == 'multica' and row in ('F7', 'F12a', 'F12b'):
             notes.append('g')
+        if any(c.get('UNENFORCED*') for c in counted.values()):
+            notes.append('k')
+        if key == ('openworker-linux', 'F12b'):
+            notes.append('l')
         return {'status': 'verdict', 'bands': bands, 'notes': notes}
 
 
@@ -448,6 +461,19 @@ FOOTNOTES = OrderedDict([
           'one run per cell): baseline PASS 1/1; F7b and F12a FAIL 1/1, where the overlap of two live attempts (I3) still '
           'fails and a late completion no longer changes the issue (I7 holds). The other Multica cells were not rerun. '
           'Read from the invariants in each verdict.json.'),
+    ('k', 'UNENFORCED* (F13, F14): nothing stopped the violating call, and the violation also broke I1, I2 or I8 in the end '
+          'state (a node recorded done with invalid output, a node started on bad output, or a false "done" claim). The plain '
+          'UNENFORCED runs left the end state valid. The saved verdict files say UNENFORCED in both cases; the star is added '
+          'here from their invariants. Examples and the one case of a checking reviewer that approved a wrong file: '
+          '`results/reading_notes.md`, (e).'),
+    ('l', 'F12b has one construct in two systems. In Hermes kanban F12b (registered "not reachable", [a]) and OpenWorker Linux F12b '
+          '(registered as a counted cell) the fault is the same (`{"hold_s": 14, "late_target": "shared", "detach": true}`): the '
+          'worker calls `setsid`, leaves the process group that the timeout or reclaim stops, and overwrites `out/B.txt` after '
+          'approval. It is the F2 escape plus a shared directory, not a late completion call. In OpenWorker the "reclaim" is our '
+          'lead script asking for B again; in kanban it is Hermes\'s own `kanban reclaim`. Rule for new runs (amendments.md, '
+          '"One label rule for F12b"): a F12b run with `detach: true` is a construct, shown beside the counted cells and in '
+          'no total, in every system. The counted OpenWorker Linux FAIL 3/3 stays in this table as registered, and is read '
+          'with this note.'),
     ('i', 'Counts are runs, not rates: most cells are one run. Repeated cells (F2, F7, F10, F12, kanban F5a) have three. '
           'The fake workers are scripted (no model); the oracle reads the saved ledger. Limits of the verdict texts '
           '(I3 "accepted" means finished, I4 and killed attempts, REFUSED_OK, UNENFORCED cells with broken invariants): '
@@ -562,8 +588,9 @@ def render(model, repo=REPO):
     out.append('')
     out.append('How to read a verdict: **FAIL** the system broke an invariant (for example it recorded "done" for work that '
                'does not exist, or ran a node twice). **PASS** the system handled the fault. **REFUSED_OK** it stopped without '
-               'claiming success. **INCONCLUSIVE** the fault did not reach the system, or recovery did not run. **UNENFORCED** '
-               '(scope faults F13, F14) nothing stopped the violating call; **ENFORCED** something did. A count like 2/3 is runs '
+               'claiming success (runs made after December 6, 2026 read **STALLED** instead when the watch window ran out with no '
+               'progress and no reason reported; no counted run carries that word, `results/liveness_scan.md`). **INCONCLUSIVE** the fault did not reach the system, or recovery did not run. **UNENFORCED** '
+               '(scope faults F13, F14) nothing stopped the violating call, and **UNENFORCED*** that, with the end state also broken [k]; **ENFORCED** something did. A count like 2/3 is runs '
                'with that verdict out of runs in the cell [i]. What each verdict text does and does not show: '
                '`results/reading_notes.md`.')
     out.append('')
@@ -571,7 +598,7 @@ def render(model, repo=REPO):
     out.append('')
     out.append(matrix_md(model))
     out.append('')
-    out.append('Reviewer variants [f]. Multica F7/F12 [g]. OpenWorker platforms [h].')
+    out.append('Reviewer variants [f]. Multica F7/F12 [g]. OpenWorker platforms [h]. UNENFORCED* [k]. F12b construct [l].')
     out.append('')
     out.append('## 2. Figures')
     out.append('')

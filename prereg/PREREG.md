@@ -1,3 +1,12 @@
+> **Status block, added December 6, 2026 (not part of the registered text).** This plan was registered as the tag
+> `prereg-v1` (first tagged December 4/5, 2026; the tag was recreated on December 6, 2026 after the history was rewritten
+> to remove a passage unrelated to the test, see `amendments.md`). The counted pass was done on December 5, 2026. After the
+> tag there are the amendments A1 and A2 (done), A3 (one cell run, the rest prepared and not run) and the oracle fixes of
+> December 6; all are in `amendments.md`, with the places where this repository departs from the registered protocol.
+> **The text below this block is unchanged from the tag `prereg-v1`**; `git diff prereg-v1 -- prereg/PREREG.md` shows
+> only this block. The words "draft" and "Nothing here has been published, tagged" in the header below are the text as it
+> was frozen and are no longer true.
+
 # Pre-registration of the fault test (draft for tag `prereg-v1`)
 
 Written 2026-12-05 (machine clock, UTC) by a Claude agent (Sonnet 5.5) for the repository owner, on branch `prereg`

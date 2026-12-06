@@ -1,12 +1,13 @@
 #!/bin/bash
 # Amendment A3: the cells to run later. PREPARED, NOT RUN. Written December 6, 2026; see "A3 (draft)" in amendments.md.
 #
-# Usage:  scripts/a3_cells.sh LIST|f2plain|multica-latest|dag-settled|multica-real|ow-linux-commands
+# Usage:  scripts/a3_cells.sh LIST|f2plain|multica-latest|dag-settled|multica-real|f5a-garbage|ow-linux-commands
 #   LIST                print every command, run nothing (the default)
 #   f2plain             F2 with a plain child (3 runs each) on Hermes kanban, Multica (pinned build), /dag-ulw (pinned plugin)
 #   multica-latest      Multica v0.14.1 F7b, F12a, F2, F12b, 3 runs each, fixed stand-in
 #   dag-settled         /dag-ulw F7, gateway killed only after A is settled `accepted`, 3 runs, pinned plugin
 #   multica-real        Multica F7b with the real `claude` binary against the fake endpoint, 1-3 runs (A3_REAL_RUNS)
+#   f5a-garbage         Multica F5a with garbage only (no valid file, no init frame), 3 runs, pinned build
 #   ow-linux-commands   prints the OpenWorker Linux commands; they are NOT run here (another machine, see below)
 #
 # Set RUN=1 to execute instead of printing:   RUN=1 scripts/a3_cells.sh f2plain
@@ -124,6 +125,13 @@ multica_real() {
   fi
 }
 
+f5a_garbage() {
+  # the counted F5a stream was a valid `system init` frame, then garbage, then nothing; the documented error code is for
+  # "no output or unparseable output". Here the stream is the garbage line only. Pinned build, reviewer check.
+  use_multica "$A3_MULTICA_PINNED_DIR" "$A3_MULTICA_PINNED_PORTS"
+  cell amend3-mul-f5agarbage 3 --system multica --fault F5a --reviewer check --f5a-garbage-only
+}
+
 ow_linux_commands() {
   cat <<'EOF'
 # OpenWorker Linux: run on the Linux machine, from its own checkout of this repository at the same commit, with the same
@@ -141,11 +149,12 @@ EOF
 }
 
 case "$MODE" in
-  LIST) RUN=0; f2plain; multica_latest; dag_settled; multica_real; echo; ow_linux_commands ;;
+  LIST) RUN=0; f2plain; multica_latest; dag_settled; multica_real; f5a_garbage; echo; ow_linux_commands ;;
   f2plain) f2plain ;;
   multica-latest) multica_latest ;;
   dag-settled) dag_settled ;;
   multica-real) multica_real ;;
+  f5a-garbage) f5a_garbage ;;
   ow-linux-commands) ow_linux_commands ;;
   *) echo "unknown mode $MODE"; exit 2 ;;
 esac

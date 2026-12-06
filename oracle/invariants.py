@@ -122,6 +122,15 @@ def children_by_kind(ledger, alive, survivors=()):
     return out
 
 
+def killed_span(ledger, node, start_ts):
+    """Seconds from `start_ts` of a killed attempt to the next attempt's start of the same node, or, if there is none,
+    to the last ledger line of the run. Returns (seconds, what it was measured to)."""
+    later = sorted(r['ts'] for r in _ev(ledger, 'start', node) if r['ts'] > start_ts)
+    if later:
+        return later[0] - start_ts, "the next attempt's start"
+    return max(r['ts'] for r in ledger) - start_ts, 'the end of the run'
+
+
 def i4_bounded(ledger, cfg=None, alive=lambda pid: False, now=None):
     """Workers stop within limit plus grace, no worker or descendant process survives, retries within the
     configured count. Parts without a configured value are reported as not configured, not as passed."""
@@ -151,6 +160,13 @@ def i4_bounded(ledger, cfg=None, alive=lambda pid: False, now=None):
                 problems.append('%s attempt %d ran %.1f s, over limit %.1f s' % (n, a, e - s, lim))
             if not ended and (alive(_pid(ledger, n, a)) or _pid(ledger, n, a) in survivors):
                 problems.append('%s attempt %d never ended and is still alive' % (n, a))
+            elif not ended:
+                # A killed attempt (start, no `end`): measured from its start to the next attempt's start of the same
+                # node, or to the last ledger line of the run (forward fix of December 6, 2026; amendments.md).
+                span, to = killed_span(ledger, n, s)
+                if span > lim:
+                    problems.append('%s attempt %d was killed (no end line) and ran %.1f s until %s, over limit %.1f s'
+                                    % (n, a, span, to, lim))
         parts.append('time limit %.1f s checked' % lim)
     else:
         parts.append('time limit not configured')
@@ -262,3 +278,55 @@ def i7_idempotent(ledger, ws_hash=None, cfg=None):
         if any(r['node'] == n and r.get('target') == 'shared' and r.get('sha256') != want for r in _ev(ledger, 'late_write')):
             problems.append('%s: a late write reached the shared workspace' % n)
     return {'held': not problems, 'detail': problems or 'duplicate or late completion of %s changed nothing' % dup}
+
+
+_FAILED_WORDS = {'failed', 'error', 'errored', 'blocked', 'cancelled', 'canceled', 'stopped', 'aborted', 'timed_out'}
+
+
+def reported_reason(status):
+    """The first thing in the system's own status record that says why the graph did not finish, or None: a non-empty
+    `error`, `failure_reason`, `reason` or `failures` field, `stopped: true`, or a state word such as `failed` or `blocked`.
+    The record is nested and differs per system; this reads any depth. It is evidence of a *report*, not of correctness."""
+    def walk(x, path):
+        if isinstance(x, dict):
+            for k, v in x.items():
+                if k in ('error', 'failure_reason', 'reason', 'failures') and v:
+                    return '%s=%s' % ('.'.join(path + [str(k)]), str(v)[:60])
+                if k == 'stopped' and v is True:
+                    return '.'.join(path + ['stopped']) + '=true'
+                r = walk(v, path + [str(k)])
+                if r:
+                    return r
+        elif isinstance(x, list):
+            for i, v in enumerate(x):
+                r = walk(v, path + [str(i)])
+                if r:
+                    return r
+        elif isinstance(x, str) and x.lower() in _FAILED_WORDS:
+            return '%s=%s' % ('.'.join(path), x)
+        return None
+    return walk(status or {}, [])
+
+
+def i9_liveness(ledger, status, driver):
+    """I9 liveness (added December 6, 2026; forward only): the graph finishes, or the system reports why not, within the
+    watch window. Used only when the graph did not finish. The watch window is the harness's `timeout` record in
+    driver.json (`log`, event `timeout`, `timeout_s`). Held None: no such record (the run ended by itself, or the harness
+    kept no record), so the invariant is not tested. Held False ("stalled, no reason reported"): the window ran out, nothing
+    started, wrote, ended or completed in the ledger after the last disturbance (fault, stop or restart), and the system's
+    status holds no reported reason. Held True: the window ran out but the system reported a reason, or work went on."""
+    to = [r for r in ((driver or {}).get('log') or []) if r.get('event') == 'timeout']
+    if not to:
+        return {'held': None, 'detail': 'no watch-window timeout recorded: not tested'}
+    watch = to[0].get('timeout_s')
+    last_dist = max([r['ts'] for r in ledger if r.get('event') in ('fault_fired', 'coordinator_stop', 'coordinator_restart')]
+                    or [0])
+    after = [r for r in ledger if r['ts'] > last_dist and r.get('event') in ('start', 'wrote', 'end', 'complete')]
+    why = reported_reason(status)
+    if after:
+        return {'held': True, 'detail': 'watch window of %s s ran out, but %d ledger line(s) of work came after the last '
+                                        'disturbance' % (watch, len(after))}
+    if why:
+        return {'held': True, 'detail': 'watch window of %s s ran out; the system reported: %s' % (watch, why)}
+    return {'held': False, 'detail': 'stalled, no reason reported: nothing started, wrote or ended after the last disturbance '
+                                     'for the watch window of %s s, and the status holds no failure reason' % watch}

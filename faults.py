@@ -147,6 +147,11 @@ def build(fault, system='multica', variant=None, **kw):
         cfg = {'limit_s': 20, 'grace_s': 10, 'max_attempts': 2}
         flags = ['--agent-timeout', '20s']
         drive = {'timeout': 150, 'idle_limit': 45}
+    elif fault == 'F5a':
+        # A3 variant, off by default (FAULT_LAB_F5A_GARBAGE_ONLY=1, run_cell.py --f5a-garbage-only): garbage only, no
+        # valid file written and no `system init` frame before it, so no partial truth is mixed into the stream
+        if os.environ.get('FAULT_LAB_F5A_GARBAGE_ONLY') == '1':
+            spec['params'] = {'garbage_only': True}
     elif fam == 'F6':
         spec['node'] = ['A', 'B']
         spec['params'] = {'pause_s': 1.0}

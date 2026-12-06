@@ -10,7 +10,8 @@ evidence of correctness. The one thing the oracle takes from it is the normalise
 Usage: oracle.py --run-dir DIR --workspace DIR --fault F3|none --system multica [--claim-quote-id ID]
 Writes DIR/verdict.json: {fault, system, claim_quote_id, status_text, oracle, evidence}.
 
-Verdicts (design section 4): PASS, FAIL, REFUSED_OK, N/A, INCONCLUSIVE.
+Verdicts (design section 4): PASS, FAIL, REFUSED_OK, N/A, INCONCLUSIVE; STALLED (I9, runs made after December 6, 2026:
+what would have read REFUSED_OK, but the harness's watch window ran out with no progress and no reason reported).
 Invariants: I1, I2, I8 here; I3-I7 in invariants.py (held None = nothing in the run applies). Optional config.json
 in the run dir: limit_s, grace_s, max_attempts, final_sha256.
 """
@@ -236,6 +237,10 @@ def verdict_of(fault, ledger, inv, truth_done, status, actors=(), driver=None):
         why = resume_not_exercised(fault, actors, driver)
         if why:
             return 'INCONCLUSIVE', why
+        live = invariants.i9_liveness(ledger, status, driver)
+        inv['I9'] = live
+        if live.get('held') is False:
+            return 'STALLED', 'stalled, no reason reported (I9): %s' % live['detail']
         return 'REFUSED_OK', 'system stopped without claiming done and nothing downstream started early'
     return 'PASS', 'all evaluated invariants held'
 
