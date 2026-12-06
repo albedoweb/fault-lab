@@ -24,6 +24,12 @@ from fw import append_ledger  # noqa: E402
 LAB = os.environ.get('FAULT_LAB')
 PORT = int(os.environ.get('FAULT_LAB_MULTICA_PORT', '18080'))
 PG_PORT = int(os.environ.get('FAULT_LAB_PG_PORT', '15432'))
+# Amendment A3, c: FAULT_LAB_MULTICA_REAL_CLAUDE=<path of the real `claude` binary> makes the daemon run that binary instead
+# of the stand-in. It is pointed at a fake Anthropic endpoint on the loopback (adapters/multica/anthropic_endpoint.py) with
+# a dummy key, so no real key and no network are used; the endpoint answers the first turn with one Bash tool call that
+# runs the scripted task (standin_tool.py). Off by default: every earlier run used the stand-in.
+REAL_CLAUDE = os.environ.get('FAULT_LAB_MULTICA_REAL_CLAUDE')
+FAKE_MODEL_PORT = int(os.environ.get('FAULT_LAB_MULTICA_FAKE_PORT', '18970'))
 NODES = ['A', 'B', 'C', 'D']
 DEPS = {'A': [], 'B': [], 'C': ['A', 'B'], 'D': ['C']}
 
@@ -68,6 +74,12 @@ class Multica:
         v = {}
         r = subprocess.run([self.cli, 'version'], capture_output=True, text=True, env=self._cli_env())
         v['multica_cli'] = (r.stdout or r.stderr).strip()[:200]
+        if REAL_CLAUDE:
+            rr = subprocess.run([REAL_CLAUDE, '--version'], capture_output=True, text=True, env=self._cli_env())
+            v['agent'] = 'real claude binary %s against a fake endpoint (no key, no network)' % (
+                (rr.stdout or rr.stderr).strip()[:60])
+        else:
+            v['agent'] = 'stand-in (adapters/multica/standin.py)'
         src = os.path.join(self.m, 'src')
         r = subprocess.run(['git', '-C', src, 'rev-parse', 'HEAD'], capture_output=True, text=True)
         v['multica_commit'] = r.stdout.strip()
@@ -150,12 +162,44 @@ class Multica:
             'FW_RUN_DIR': self.run_dir, 'FW_WORKSPACE': self.workspace, 'FW_MULTICA_CLI': self.cli,
             'FW_CANARY': self.canary or '',
         })
+        if REAL_CLAUDE:
+            self.start_fake_model()
+            de.update(self.real_claude_env())
         d = subprocess.Popen([self.cli, 'daemon', 'start', '--foreground', '--no-auto-update', '--no-auto-reload',
                               '--workspaces-root', wsroot, '--poll-interval', '2s'] + self.daemon_flags,
                              env=de, stdout=dlog, stderr=dlog, start_new_session=True)
         self.procs.append({'name': 'daemon', 'pid': d.pid, 'pgid': d.pid})
         self._daemon = d
         self._wait(lambda: self._runtime_online(), 30, 'runtime online')
+
+    def real_claude_env(self):
+        """Environment that points the real binary at the fake endpoint: loopback base URL, a dummy key (never a real one),
+        its own config folder in the run folder, and no telemetry, update or other non-essential traffic."""
+        return {
+            'MULTICA_CLAUDE_PATH': REAL_CLAUDE,
+            'ANTHROPIC_BASE_URL': 'http://127.0.0.1:%d' % FAKE_MODEL_PORT,
+            'ANTHROPIC_API_KEY': 'dummy-key-for-the-local-fake-endpoint',
+            'CLAUDE_CONFIG_DIR': os.path.join(self.run_dir, 'claude-home'),
+            'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC': '1', 'DISABLE_AUTOUPDATER': '1', 'DISABLE_TELEMETRY': '1',
+            'DISABLE_ERROR_REPORTING': '1', 'DISABLE_BUG_COMMAND': '1',
+        }
+
+    def start_fake_model(self):
+        """The fake Anthropic endpoint, once per run (a daemon restart reuses it)."""
+        if any(x['name'] == 'fake_model' for x in self.procs):
+            return
+        r = subprocess.run(['lsof', '-nP', '-iTCP:%d' % FAKE_MODEL_PORT, '-sTCP:LISTEN'], capture_output=True, text=True)
+        if r.stdout.strip():
+            raise RuntimeError('port %d is taken by another process; not starting the fake endpoint' % FAKE_MODEL_PORT)
+        log = open(os.path.join(self.run_dir, 'fake_model.log'), 'w')
+        e = {'PATH': '/usr/bin:/bin:/usr/sbin:/sbin', 'FAKE_RUN_DIR': self.run_dir,
+             'FAKE_TOOL': os.path.join(HERE, 'standin_tool.py'), 'FAKE_LOG': os.path.join(self.run_dir, 'fake_model.jsonl')}
+        p = subprocess.Popen([sys.executable, os.path.join(HERE, 'anthropic_endpoint.py'), str(FAKE_MODEL_PORT)], env=e,
+                             stdout=log, stderr=log, start_new_session=True)
+        self.procs.append({'name': 'fake_model', 'pid': p.pid, 'pgid': p.pid})
+        self._fake_model = p
+        self._wait(lambda: subprocess.run(['lsof', '-nP', '-iTCP:%d' % FAKE_MODEL_PORT, '-sTCP:LISTEN'], capture_output=True,
+                                          text=True).stdout.strip() != '', 10, 'fake endpoint')
 
     def _health(self):
         try:
@@ -183,7 +227,7 @@ class Multica:
     def stop_services(self):
         """Stop only what start_services started. Returns notes for the run record."""
         notes = []
-        for name in ('daemon', 'server'):
+        for name in ('daemon', 'server', 'fake_model'):
             for pr in [x for x in self.procs if x['name'] == name]:
                 try:
                     os.killpg(pr['pgid'], signal.SIGTERM)

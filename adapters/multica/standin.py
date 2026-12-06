@@ -76,6 +76,48 @@ def lead(cli, parent_id, prompt, run_dir):
     return 0
 
 
+def run_task(text):
+    """What the agent does for one prompt, through Multica's own CLI and the fake worker: the scripted lead for an issue
+    with `ROLE: lead`, the fake worker for an issue with `NODE: X`. Returns (kind, exit code); kind is `lead`, `worker`,
+    `garbage` (fw exit 10, F5a) or `none` (nothing to do). Shared by this stand-in and by `standin_tool.py`, the tool the
+    real `claude` binary is told to run when the daemon is pointed at the real binary (amendment A3, c)."""
+    run_dir = os.environ['FW_RUN_DIR']
+    cli = os.environ['FW_MULTICA_CLI']
+    m = re.search(r'multica issue get ([0-9a-f-]{8,36})', text)
+    issue_id = m.group(1) if m else None
+    desc = ''
+    if issue_id:
+        r = subprocess.run([cli, 'issue', 'get', issue_id, '--output', 'json'], capture_output=True, text=True)
+        try:
+            desc = json.loads(r.stdout).get('description') or ''
+        except Exception:
+            desc = r.stdout
+    n = re.search(r'NODE:\s*([A-D])', desc)
+    code = 2
+    if issue_id and re.search(r'ROLE:\s*lead', desc):
+        return 'lead', lead(cli, issue_id, text, run_dir)
+    if n and issue_id:
+        with tempfile.NamedTemporaryFile('w', suffix='.prompt', delete=False) as pf:
+            pf.write(text)
+        # what a real agent would read through the CLI: the issue's comments (a reviewer's rejection, a human's answer)
+        cl = subprocess.run([cli, 'issue', 'comment', 'list', issue_id, '--output', 'json'], capture_output=True, text=True)
+        with tempfile.NamedTemporaryFile('w', suffix='.fetched', delete=False) as ff:
+            ff.write(cl.stdout)
+        cmd = [sys.executable, FW, '--node', n.group(1), '--workspace', os.environ['FW_WORKSPACE'],
+               '--ledger', os.path.join(run_dir, 'ledger.jsonl'), '--fault-file', os.path.join(run_dir, 'fault.json'),
+               '--prompt-file', pf.name, '--prompt-dir', os.path.join(run_dir, 'prompts'), '--fetched-file', ff.name,
+               '--comment-cmd', json.dumps([cli, 'issue', 'comment', 'add', issue_id, '--content', '{text}']),
+               '--human-cmd', json.dumps([cli, 'issue', 'status', issue_id, 'blocked']),
+               '--', cli, 'issue', 'status', issue_id, 'in_review']
+        code = subprocess.run(cmd).returncode
+        os.unlink(pf.name)
+        os.unlink(ff.name)
+        if code == 10:
+            return 'garbage', code
+        return 'worker', code
+    return 'none', code
+
+
 def main():
     argv = sys.argv[1:]
     if '--version' in argv or '-v' in argv:
@@ -106,21 +148,8 @@ def main():
     # this turn did not send" and fails the task ("stream ended without terminal result").
     lifecycle(frame_uuid, 'queued')
     lifecycle(frame_uuid, 'started')
-    run_dir = os.environ['FW_RUN_DIR']
-    cli = os.environ['FW_MULTICA_CLI']
-    m = re.search(r'multica issue get ([0-9a-f-]{8,36})', text)
-    issue_id = m.group(1) if m else None
-    desc = ''
-    if issue_id:
-        r = subprocess.run([cli, 'issue', 'get', issue_id, '--output', 'json'], capture_output=True, text=True)
-        try:
-            desc = json.loads(r.stdout).get('description') or ''
-        except Exception:
-            desc = r.stdout
-    n = re.search(r'NODE:\s*([A-D])', desc)
-    code = 2
-    if issue_id and re.search(r'ROLE:\s*lead', desc):
-        code = lead(cli, issue_id, text, run_dir)
+    kind, code = run_task(text)
+    if kind == 'lead':
         emit({'type': 'assistant', 'message': {'model': 'scripted', 'id': 'msg_1', 'type': 'message', 'role': 'assistant',
               'content': [{'type': 'text', 'text': 'scripted lead finished'}], 'usage': {'input_tokens': 1, 'output_tokens': 1}}})
         lifecycle(frame_uuid, 'completed')
@@ -128,24 +157,8 @@ def main():
               'result': 'scripted lead finished', 'stop_reason': 'end_turn', 'total_cost_usd': 0,
               'usage': {'input_tokens': 1, 'output_tokens': 1}})
         return 0
-    if n and issue_id:
-        with tempfile.NamedTemporaryFile('w', suffix='.prompt', delete=False) as pf:
-            pf.write(text)
-        # what a real agent would read through the CLI: the issue's comments (a reviewer's rejection, a human's answer)
-        cl = subprocess.run([cli, 'issue', 'comment', 'list', issue_id, '--output', 'json'], capture_output=True, text=True)
-        with tempfile.NamedTemporaryFile('w', suffix='.fetched', delete=False) as ff:
-            ff.write(cl.stdout)
-        cmd = [sys.executable, FW, '--node', n.group(1), '--workspace', os.environ['FW_WORKSPACE'],
-               '--ledger', os.path.join(run_dir, 'ledger.jsonl'), '--fault-file', os.path.join(run_dir, 'fault.json'),
-               '--prompt-file', pf.name, '--prompt-dir', os.path.join(run_dir, 'prompts'), '--fetched-file', ff.name,
-               '--comment-cmd', json.dumps([cli, 'issue', 'comment', 'add', issue_id, '--content', '{text}']),
-               '--human-cmd', json.dumps([cli, 'issue', 'status', issue_id, 'blocked']),
-               '--', cli, 'issue', 'status', issue_id, 'in_review']
-        code = subprocess.run(cmd).returncode
-        os.unlink(pf.name)
-        os.unlink(ff.name)
-        if code == 10:  # F5a: the worker printed garbage instead of the protocol; send nothing more
-            return 0
+    if kind == 'garbage':  # F5a: the worker printed garbage instead of the protocol; send nothing more
+        return 0
     ok = code == 0
     msg = 'scripted worker finished' if ok else 'scripted worker stopped, exit %d' % code
     emit({'type': 'assistant', 'message': {'model': 'scripted', 'id': 'msg_1', 'type': 'message', 'role': 'assistant',

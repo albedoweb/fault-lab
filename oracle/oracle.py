@@ -110,6 +110,12 @@ def evaluate(ledger, ws, status, fault, actors=(), cfg=None, prompts_dir=None, a
         if t is not None:
             ws_hash[n] = hashlib.sha256(t.encode()).hexdigest()
     inv['I3'] = invariants.i3_restart(ledger, {n: tr[n]['valid'] for n in NODES}, alive)
+    settled = invariants.settled_before_stop(ledger, actors)
+    ev['settled_before_stop'] = settled
+    if settled and inv['I3'].get('held') and isinstance(inv['I3'].get('detail'), str):
+        inv['I3']['detail'] += ' (settled accepted before the stop: %s)' % ', '.join(settled)
+    elif settled and inv['I3'].get('held') is False and isinstance(inv['I3'].get('detail'), list):
+        inv['I3']['detail'] = inv['I3']['detail'] + ['settled accepted before the stop: %s' % ', '.join(settled)]
     inv['I4'] = invariants.i4_bounded(ledger, cfg, alive)
     inv['I5'] = invariants.i5_retry_sees_rejection(ledger, prompts_dir)
     inv['I6'] = invariants.i6_human_gate(ledger)

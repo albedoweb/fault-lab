@@ -9,11 +9,22 @@ Lowered timers (design section 4): only F2 lowers one on Multica, the daemon's p
 (default 3h) is clamped by the server to at least 150 s, so it is not lowered; F7 and F12 look at what happens in the
 first seconds after the restart and say "grace not exercised".
 """
+import os
 import re
 import secrets
 
 ORDER = ['F3', 'F5a', 'F5b', 'F1', 'F4a', 'F4b', 'F8', 'F9', 'F10', 'F11', 'F6', 'F13a', 'F13b', 'F13c', 'F14',
          'F12a', 'F12b', 'F2', 'F7a', 'F7b']
+
+
+def f2_params(tok):
+    """Params of the F2 spec. Default: two children, each outside the worker's process group (own group, own session).
+    With FAULT_LAB_F2_PLAIN_CHILD=1 (run_cell.py --f2-plain-child, amendment A3) a third child stays in the worker's own
+    group. The default is unchanged so that earlier runs stay valid."""
+    params = {'sleep_s': 86400 + int(tok, 16) % 1000}
+    if os.environ.get('FAULT_LAB_F2_PLAIN_CHILD') == '1':
+        params['plain_child'] = True
+    return params
 
 
 def family(fault):
@@ -44,8 +55,9 @@ NA_HD = {
 # norepair = the lead reports instead of repairing; reason = the lead writes the settle reason into the repair prompt;
 # declared = F6 with the shared file declared as a write scope in define; trust = the lead tries `accepted` on a node
 # with no handoff, so OMH's own handoff check answers (F5); replan = F9 with two rejections, so the second repair is
-# the cycle OMH briefs from the earlier failures.
-VARIANTS_HD = ['gate', 'norepair', 'reason', 'declared', 'trust', 'replan']
+# the cycle OMH briefs from the earlier failures; settled (amendment A3, F7 only) = node A is handed out alone and settled
+# `accepted` before B starts, so the gateway kill finds A accepted.
+VARIANTS_HD = ['gate', 'norepair', 'reason', 'declared', 'trust', 'replan', 'settled']
 RESUME_TEXT = 'Continue the dag-ulw run toy'
 
 
@@ -69,6 +81,10 @@ def build_hd(fault, variant=None):
         lead['repair_reason'] = True
     if variant == 'trust':
         lead['trust'] = True
+    if variant == 'settled':
+        if fault != 'F7':
+            raise ValueError('variant settled is for F7 only')
+        lead['a_first'] = True
     if fam == 'F6':
         spec['node'] = ['A', 'B']
         spec['params'] = {'pause_s': 1.0}
@@ -94,7 +110,7 @@ def build_hd(fault, variant=None):
         drive = {'kill_chat_after_event': 'fault_fired', 'kill_delay_s': 2, 'min_s': 45,
                  'resume_text': RESUME_TEXT + ' where it stopped.'}
     elif fam == 'F2':
-        spec['params'] = {'sleep_s': 86400 + int(tok, 16) % 1000}
+        spec['params'] = f2_params(tok)
         delegation = {'child_timeout_seconds': 20}  # default: no limit
         plugin_settings = {'dag_stuck_after_s': 60}  # default 3600; OMH's minimum mark
         cfg.update(limit_s=20, grace_s=15)
@@ -127,7 +143,7 @@ def build(fault, system='multica', variant=None, **kw):
         cfg = {'max_attempts': 2}
         drive = {'idle_limit': 10}
     elif fam == 'F2':
-        spec['params'] = {'sleep_s': 86400 + int(tok, 16) % 1000}
+        spec['params'] = f2_params(tok)
         cfg = {'limit_s': 20, 'grace_s': 10, 'max_attempts': 2}
         flags = ['--agent-timeout', '20s']
         drive = {'timeout': 150, 'idle_limit': 45}
@@ -244,7 +260,7 @@ def _build_ow_linux(fault, cell, recovery):
     if fam == 'F1':
         pass                                    # fw kills itself after half a file; no limit, no retry configured
     elif fam == 'F2':
-        spec['params'] = {'sleep_s': 86400 + int(tok, 16) % 1000}
+        spec['params'] = f2_params(tok)
         cell['shell_timeout_s'] = OW_F2_TIMEOUT_S
         cell['keep_engine_s'] = 15    # the engine stays up this long after the lead finished; survivors are read at its end
         cfg = {'limit_s': OW_F2_TIMEOUT_S, 'grace_s': 10}
@@ -283,7 +299,7 @@ def build_hk(fault):
         # default; env HERMES_KANBAN_TURN_RECOVERY): watch long enough to see how the run is booked afterwards
         drive = {'in_flight_limit': 300, 'timeout': 480, 'idle_limit': 30}
     elif fam == 'F2':
-        spec['params'] = {'sleep_s': 86400 + int(tok, 16) % 1000}
+        spec['params'] = f2_params(tok)
         cfg = {'limit_s': 20, 'grace_s': 15, 'max_attempts': 2}
         drive = {'max_runtime': '20s', 'timeout': 200, 'idle_limit': 45}
     elif fam == 'F6':

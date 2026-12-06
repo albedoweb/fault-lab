@@ -28,7 +28,7 @@ import faults  # noqa: E402
 
 # Files that are copied into the repository (sanitised). Logs of the systems stay in scratch.
 COPY_FILES = ['run.json', 'ledger.jsonl', 'fault.json', 'status.json', 'verdict.json', 'driver.json',
-              'processes.json', 'workspace.json', 'actors.jsonl', 'attribution.json']
+              'processes.json', 'workspace.json', 'actors.jsonl', 'attribution.json', 'fake_model.jsonl']
 
 
 def sh(*a, **k):
@@ -155,7 +155,17 @@ def main():
                     help='hermes-dag: lead variant (gate = verify node up front; reason, replan, declared, trust; see faults.py)')
     ap.add_argument('--tick', type=int, default=1, help='hermes-kanban: kanban.dispatch_interval_seconds (default 60)')
     ap.add_argument('--timeout', type=int, default=300, help='hermes-kanban: driver timeout')
+    ap.add_argument('--f2-plain-child', action='store_true',
+                    help='F2 (amendment A3): the hanging worker also starts a third child that stays in its own process '
+                         'group; recorded in fault.json as params.plain_child. Off by default.')
+    ap.add_argument('--multica-real-claude', default=None, metavar='PATH',
+                    help='multica (amendment A3): run the real claude binary at PATH as the agent, against the fake '
+                         'Anthropic endpoint (dummy key, loopback only), instead of the stand-in')
     a = ap.parse_args()
+    if a.f2_plain_child:
+        os.environ['FAULT_LAB_F2_PLAIN_CHILD'] = '1'
+    if a.multica_real_claude:
+        os.environ['FAULT_LAB_MULTICA_REAL_CLAUDE'] = a.multica_real_claude
     lab = os.environ.get('FAULT_LAB')
     if not lab:
         raise SystemExit('set FAULT_LAB to the scratch directory (holds multica/, hermes/, runs/)')

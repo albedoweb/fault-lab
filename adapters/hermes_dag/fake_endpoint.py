@@ -49,6 +49,9 @@ MARK = re.compile(r'\[dag:[a-z0-9-]+/([a-z0-9-]+)\]')
 #   dup_settle    settle this node twice with different reasons (F11)
 #   f6_overlap    F6d: define two parallel nodes that declare one write scope; on OMH's refusal add the edge it asks for
 #   resume_text   a user message that starts with this is the person coming back after a kill: call `ready` (F7)
+#   a_first       (amendment A3, F7 only) hand out node A alone first and node B only after A is settled `accepted`, so the
+#                 gateway kill, which comes while B holds, finds A already settled and the invariant is the registered one
+#                 ("accepted work is not redone"). Default off: the counted F7 runs hand A and B out together.
 LEAD = json.loads(E.get('FAKE_LEAD', '{}') or '{}')
 # Finding of the pre_tool_call check (NOTES.md): Hermes gates a plugin hook per (hook, callback, tool_call_id); two
 # children that send the SAME tool_call_id at the same time make the second look "still running" and fail closed.
@@ -56,6 +59,7 @@ LEAD = json.loads(E.get('FAKE_LEAD', '{}') or '{}')
 # behaviour for the experiment; the default 'unique' puts the node into the id. FAKE_CHILD_RETRY=0 turns off the retry.
 CHILD_IDS = E.get('FAKE_CHILD_IDS', 'unique')
 MAX_RETRY = 4 if E.get('FAKE_CHILD_RETRY', '1') == '1' else 0
+DEFERRED = []   # a_first: the tasks of the first wave that wait until A is settled (the endpoint outlives the gateway)
 HOOK_BUSY = 'pre_tool_call plugin callback timed out or is still running'
 
 
@@ -367,15 +371,32 @@ def after_result(msgs, ids, kind, payload, tool_msgs):
     states = {n['id']: n.get('state') for n in nodes}
     if calls:
         tasks = [t for c in calls for t in c['tasks']]
+        why = 'tasks handed out by omh_dag (%s reply), passed unchanged' % payload.get('action')
+        if LEAD.get('a_first') and kind == 'define' and not DEFERRED:
+            first = [t for t in tasks if MARK.search(t['goal']).group(1) == 'a']
+            rest = [t for t in tasks if t not in first]
+            if first and rest:
+                DEFERRED.extend(rest)
+                tasks = first
+                why = 'A3: node A alone first; the other tasks wait until A is settled accepted'
+        elif DEFERRED:  # OMH itself handed the deferred tasks out again: they are no longer deferred
+            DEFERRED[:] = [t for t in DEFERRED if t['goal'] not in {x['goal'] for x in tasks}]
         wave = [MARK.search(t['goal']).group(1) for t in tasks]
-        actor(actor='lead-script', action='delegate_task', nodes=wave,
-              why='tasks handed out by omh_dag (%s reply), passed unchanged' % payload.get('action'))
+        actor(actor='lead-script', action='delegate_task', nodes=wave, why=why)
         return tool_call('delegate_task', {'tasks': tasks}, uid('dispatch', ids, wave)), 'dispatch'
     returned = [n['id'] for n in nodes if n.get('state') == 'returned']
     if returned:
         actor(actor='lead-script', action='read_returned', nodes=returned, why='children came back, not settled')
         cmd = '; '.join('echo "== %s"; cat %s 2>&1; %s' % (n_, handoff_glob(n_), review_cmd(n_)) for n_ in returned)
         return tool_call('terminal', {'command': cmd}, uid('read', ids, returned)), 'read'
+    if DEFERRED and kind == 'settle':
+        # a_first: A is settled (this is the reply to its settle call); hand out what was held back
+        tasks = list(DEFERRED)
+        del DEFERRED[:]
+        wave = [MARK.search(t['goal']).group(1) for t in tasks]
+        actor(actor='lead-script', action='delegate_task', nodes=wave,
+              why='A3: A is settled accepted; the deferred tasks are handed out now')
+        return tool_call('delegate_task', {'tasks': tasks}, uid('dispatch', ids, wave)), 'dispatch'
     state = payload.get('state')
     unverified = state == 'done' and VERIFY and bool(payload.get('verdict_reasons')) and not any(
         i.startswith('lead_extend') for i in ids)

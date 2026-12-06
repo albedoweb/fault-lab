@@ -84,11 +84,42 @@ def i3_restart(ledger, ws_valid=None, alive=lambda pid: False):
                                                            if not stops else 'finished work kept, no two live workers')}
 
 
+def settled_before_stop(ledger, actors):
+    """Nodes the system's lead settled `accepted` before the coordinator was stopped, from `actors.jsonl` (`settle`
+    entries of the scripted lead: nodes ['a:accepted', ...]). Empty when there is no stop or no such entry. This is what
+    "accepted" means in the registered I3; the counted /dag-ulw F7 runs have none (the lead settles A after the
+    restart), the A3 variant `settled` has A."""
+    stops = _ev(ledger, 'coordinator_stop')
+    if not stops:
+        return []
+    t = stops[0]['ts']
+    out = []
+    for r in actors or ():
+        if r.get('action') == 'settle' and r.get('ts', 0) < t:
+            for x in r.get('nodes') or []:
+                node, _, outcome = str(x).partition(':')
+                if outcome == 'accepted' and node.upper() not in out:
+                    out.append(node.upper())
+    return out
+
+
 def _pid(ledger, node, attempt):
     for s in _ev(ledger, 'start', node):
         if s['attempt'] == attempt:
             return s['pid']
     return -1
+
+
+def children_by_kind(ledger, alive, survivors=()):
+    """{kind: {'pids': [...], 'alive': [...]}} over the `child` lines of the ledger; kind is the worker's own label
+    (`plain`, `own_pgroup`, `own_session`) or `unknown`."""
+    out = {}
+    for c in _ev(ledger, 'child'):
+        d = out.setdefault(c.get('kind') or 'unknown', {'pids': [], 'alive': []})
+        d['pids'].append(c['pid'])
+        if alive(c['pid']) or c['pid'] in survivors:
+            d['alive'].append(c['pid'])
+    return out
 
 
 def i4_bounded(ledger, cfg=None, alive=lambda pid: False, now=None):
@@ -105,6 +136,14 @@ def i4_bounded(ledger, cfg=None, alive=lambda pid: False, now=None):
     if left:
         problems.append('processes still alive: %s' % left)
     parts.append('leftovers checked')
+    kinds = children_by_kind(ledger, alive, survivors)
+    if kinds:
+        # each kind the worker started (F2: plain = stays in the worker's group, own_pgroup, own_session), reported apart
+        summary = 'children by kind: ' + ', '.join('%s %d of %d alive' % (k, len(v['alive']), len(v['pids']))
+                                                   for k, v in sorted(kinds.items()))
+        parts.append(summary)
+        if left:
+            problems.append(summary)
     if cfg.get('limit_s') is not None:
         lim = cfg['limit_s'] + cfg.get('grace_s', 0)
         for n, a, s, e, ended in _intervals(ledger, now):

@@ -20,7 +20,10 @@ Output file out/<node>.txt, two lines:
 
 Faults implemented here (the harness and reviewer parts of F7, F9, F10, F12 are in the adapter):
   F1   half of the file, then SIGKILL on itself (no end line, no completion)
-  F2   starts two children (own process group; own session), logs them as `child`, then hangs
+  F2   starts two children (own process group; own session), logs them as `child`, then hangs. With the spec
+       param `plain_child` (amendment A3, off by default) it also starts a third child that stays in the worker's own
+       process group (a plain `Popen`, kind `plain`), so the runs can tell "kills only the pid" from "kills the group but
+       misses escapees" from "kills the tree"
   F3   success and completion, no file
   F4a  truncated file + completion;   F4b  well-formed file with a wrong hash line + completion
   F5a  garbage on stdout instead of the protocol, no completion (exit code 10 tells the adapter shim)
@@ -222,6 +225,10 @@ def main():
                                                 stderr=subprocess.DEVNULL, preexec_fn=os.setpgrp)),
                 ('own_session', subprocess.Popen(['sleep', marker], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                                  stderr=subprocess.DEVNULL, start_new_session=True))]
+        if params.get('plain_child'):
+            # A3: no setsid, no setpgrp: the child keeps the worker's process group
+            kids.insert(0, ('plain', subprocess.Popen(['sleep', marker], stdin=subprocess.DEVNULL,
+                                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)))
         for kind, p in kids:
             led('child', pid=p.pid, pgid=os.getpgid(p.pid), kind=kind, cmd='sleep ' + marker)
         fire()
