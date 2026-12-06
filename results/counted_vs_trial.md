@@ -247,6 +247,11 @@ FAIL that the registration does not count as the cell's result (D1). Of the 2 DI
 
 ### D3. Hermes /dag-ulw F7: counted FAIL 2/3 and REFUSED_OK 1/3, trial FAIL
 
+> Note, December 6, 2026: this section was written before amendment A2 (`amendments.md`). A2 re-read the REFUSED_OK run
+> (`counted-hd-f7-20261205T051702Z`) as INCONCLUSIVE (`verdict.amend1.json`); the text below is left as written. Also, "accepted" in the I3
+> text of these runs means "finished"; see `results/reading_notes.md`. In D2, "B's fw started 3.1 s later" is
+> 3.13 s after A started and 2.13 s after A finished.
+
 - **The two FAILs** (`counted-hd-f7-20261205T051753Z` and `...T051844Z`) equal the trial (`trial-hd-f7-20261205T015602Z`):
   `I3`, "A was accepted before the stop but started again after it". After the gateway kill the resumed session calls
   `ready`, OMH offers A and B again (attempt 2), the graph finishes `verified` (5/5 done). A was done twice, nothing lost,

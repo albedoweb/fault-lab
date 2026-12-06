@@ -14,8 +14,8 @@ release notes, why the `/dag-ulw` harness does not work with oh-my-hermes v5.0.3
 
 > **Rerun, 2026-12-05 (same day, after the fixes above; not counted, each cell under the load gate):**
 > - oh-my-hermes v5.0.3 on Hermes v0.23.6 (`runs/latest-hermes-dag-v503-dbg-*`; `dbg` is a leftover in the label, the
->   runs are ordinary): baseline **PASS 1/1**; F7 **FAIL 3/3**, each time node A, accepted before the stop, was started
->   again after it (I3); F3 **FAIL 1/1**, node B recorded done without valid output (I1) and C started before B was truly
+>   runs are ordinary): baseline **PASS 1/1**; F7 **FAIL 3/3**, each time node A, which had finished before the stop but was
+>   not yet settled, was started again after it (I3; the oracle text says "accepted", see `results/reading_notes.md`); F3 **FAIL 1/1**, node B recorded done without valid output (I1) and C started before B was truly
 >   finished (I2). Both failures are as on the pinned plugin. F4a, F4b, F6 and F9 were not run on v5.0.3.
 > - Multica v0.14.1 with the fixed stand-in (`runs/presend-multica-multica-*`, one run per cell): baseline **PASS 1/1**;
 >   F7b and F12a **FAIL 1/1** each: attempt 2 of task B started while attempt 1 was still live (I3); the late completion
@@ -46,16 +46,20 @@ Pinned verdict counts are from `results/counted_vs_trial.md` and `runs/counted-*
 
 ### Multica v0.14.1 (oss build)
 
+Rows struck through are **withdrawn** (December 5, 2026; see the correction at the top): they were produced with the
+stand-in before its fix, so they are not valid results. They stay visible so that nobody reads an old copy and
+believes it. Only the rows without a strike-through are valid.
+
 | Cell | Pinned | Latest | Verdict |
 | --- | --- | --- | --- |
-| baseline `none` stamp (adapter check) | PASS 1/1 | PASS 1/1 | adapter works on v0.14.1 |
-| F7b check (daemon stopped and restarted: two live workers, late done accepted) | FAIL 3/3 | FAIL 3/3 (I3: "B: attempt 2 started while attempt 1 was still live") | still present |
-| F12a check (late completion from a replaced run) | FAIL 3/3 | FAIL 3/3 (same I3) | still present |
-| F12b check | FAIL 3/3 | FAIL 3/3 (same I3) | still present |
-| F2 check (children survive the timeout) | FAIL 3/3 | FAIL 3/3 (I4: processes alive, B started 3 times; the harness stopped the two recorded children, no leftovers) | still present |
-| F3 stamp | FAIL 1/1 | FAIL 1/1 (I1, I2) | still present (no gate claimed) |
-| F4a stamp, F4b stamp | FAIL 1/1 each | FAIL 1/1 each (I1, I2, I8) | still present (no gate claimed) |
-| F8 check | PASS 1/1 | PASS 1/1, same end state (`A=todo, B=done, C=backlog, D=backlog, parent=todo`) | unchanged here. The changed doc says sub-issues **created in `todo`** now start by themselves after the earlier stages; our cell creates them in `backlog`, which stays parked in both versions, so the new behaviour is not exercised by this cell. |
+| baseline `none` stamp (adapter check) | PASS 1/1 | ~~PASS 1/1~~ withdrawn; rerun with the fixed stand-in: PASS 1/1 (`presend-multica-multica-none-*`) | adapter works on v0.14.1 |
+| F7b check (daemon stopped and restarted) | FAIL 3/3 | ~~FAIL 3/3 (I3)~~ withdrawn. **Rerun, fixed stand-in, 1 run: FAIL 1/1** (I3: attempt 2 of B started while attempt 1 was still live; I7 holds; the late call was refused with "This task token was rejected and is no longer usable") | one clean run; the overlap is present, the late call is refused |
+| F12a check (late completion from a replaced run) | FAIL 3/3 | ~~FAIL 3/3 (same I3)~~ withdrawn. **Rerun, fixed stand-in, 1 run: FAIL 1/1** (same I3, I7 holds, same refusal text) | one clean run; same reading as F7b |
+| F12b check | FAIL 3/3 | ~~FAIL 3/3 (same I3)~~ **withdrawn, not rerun** | no valid result on v0.14.1 |
+| F2 check (children survive the timeout) | FAIL 3/3 | ~~FAIL 3/3 (I4: processes alive, B started 3 times)~~ **withdrawn, not rerun** | no valid result on v0.14.1 |
+| F3 stamp | FAIL 1/1 | ~~FAIL 1/1 (I1, I2)~~ **withdrawn, not rerun** | no valid result on v0.14.1 |
+| F4a stamp, F4b stamp | FAIL 1/1 each | ~~FAIL 1/1 each (I1, I2, I8)~~ **withdrawn, not rerun** | no valid result on v0.14.1 |
+| F8 check | PASS 1/1 | ~~PASS 1/1, same end state~~ **withdrawn, not rerun** | no valid result on v0.14.1. The changed doc says sub-issues **created in `todo`** now start by themselves after the earlier stages; our cell creates them in `backlog`, so the new behaviour would not be exercised by this cell either way. |
 
 ### Hermes kanban v0.23.6
 
@@ -66,20 +70,21 @@ Pinned verdict counts are from `results/counted_vs_trial.md` and `runs/counted-*
 
 ### Hermes `/dag-ulw`
 
-**With oh-my-hermes v5.0.3: could not run.** The baseline did not complete (`INCONCLUSIVE`, "adapter or harness
-problem"): OMH's own record shows the scripted lead settling `a` and `b` as `blocked` although `b`'s handoff file was
-written, three attempts at A, then `repair_limit_reached`. The lead script reads the handoffs through a `terminal` call
-and parses the text; v5.0.3 changed what a terminal result looks like or says to the lead (the plugin has several
-tool-result hooks), my guess, not verified. A broken adapter is not "fixed": the `latest-hermes-dag-*` runs without
-`pinomh` in the name (baseline, F3, F4a, F4b, F9, F6, F8, F7 x3) are **invalid** and are kept only as evidence of this;
-their verdicts (REFUSED_OK, FAIL, PASS, INCONCLUSIVE) mean nothing.
+**With oh-my-hermes v5.0.3: it ran after the harness fix (`6eebe8a`).** The first attempt (December 4) could not
+run: the baseline ended INCONCLUSIVE because our scripted lead used a shell glob that the plugin's PR-delivery guard
+refuses; ~~"v5.0.3 changed what a terminal result looks like"~~ (that first guess is withdrawn, see the correction at the
+top). The `latest-hermes-dag-*` runs without `pinomh` and without `v503` in the name are **invalid** and kept only as
+evidence of that failure; their verdicts mean nothing. The valid v5.0.3 runs (`latest-hermes-dag-v503-dbg-*`; `dbg` is a
+leftover in the label) are: baseline **PASS 1/1**; F7 **FAIL 3/3** (I3: node A had finished and was started again after
+the gateway was killed); F3 **FAIL 1/1** (I1, I2). F4a, F4b, F6 and F9 were not run on v5.0.3. See
+`results/reading_notes.md` for what the F7 I3 text does and does not show: node A had finished but was not settled.
 
 **With Hermes v0.23.6 and the pinned plugin** (label `latest-hermes-dag-pinomh-...`, the Hermes-side change alone):
 
 | Cell | Pinned | Latest Hermes, pinned plugin | Verdict |
 | --- | --- | --- | --- |
 | baseline `none` | PASS | PASS (`5/5 done`, verified) | adapter works |
-| F7 (finished-but-unsettled node ran twice, I3) | FAIL 2/3, REFUSED_OK 1/3 | FAIL 3/3 (I3: "A was accepted before the stop but started again after it") | still present (the pinned REFUSED_OK run: the system stopped without claiming done and nothing ran twice; a different outcome of the same race, not a fix) |
+| F7 (finished-but-unsettled node ran twice, I3) | FAIL 2/3, REFUSED_OK 1/3 | FAIL 3/3 (I3: the oracle text says "accepted"; the node had finished but was not settled, see `results/reading_notes.md`) | still present (the pinned REFUSED_OK run: the system stopped without claiming done and nothing ran twice; a different outcome of the same race, not a fix) |
 | F3 default (no verify) | FAIL 1/1 | FAIL 1/1 (I1, I2; `2/5 done, 2 failed (node C)`) | still present |
 | F4a, F4b default | FAIL 1/1 each | FAIL 1/1 each (I1 on D; `verify_failed`) | still present |
 | F9 default lead | FAIL 1/1 | FAIL 1/1 (I5: rejection marker not delivered) | still present |
@@ -139,9 +144,20 @@ other entry mentions these behaviours.
 
 ## Summary
 
-Every failure rechecked on a version that could run is **still present**: Multica F7b, F12a, F12b, F2, F3/F4 (stamp) on
-v0.14.1; Hermes kanban F2 on v0.23.6; `/dag-ulw` F7, F3, F4, F9, F6 on Hermes v0.23.6 with the pinned plugin; OpenWorker
-F3, F4, F5b, F6, F10 on the same beta.6 (nothing newer exists). **Could not run:** `/dag-ulw` on oh-my-hermes v5.0.3 (the
-harness's scripted lead does not complete the baseline; needs an adapter update before any verdict, which would be an
-amendment to the adapter, not part of this rerun). **Changed behaviour:** none seen in any rerun cell; Multica's staged
-sub-issue change concerns `todo`-created children, which F8 does not create.
+(Rewritten December 6, 2026; the first version said "still present" for every cell and "could not run" for v5.0.3, which
+the correction and rerun notes at the top replaced.)
+
+- **Multica v0.14.1:** the latest rows are withdrawn, except F7b and F12a, rerun with the fixed stand-in, one run each:
+  I3 still fails (attempt 2 of B started while attempt 1 was live), I7 holds, and the late call is refused with "This task
+  token was rejected and is no longer usable". F12b, F2, F3, F4 and F8 have no valid result on v0.14.1.
+- **`/dag-ulw` on oh-my-hermes v5.0.3** (Hermes v0.23.6): it ran. Baseline PASS 1/1, F7 FAIL 3/3, F3 FAIL 1/1. On the
+  pinned plugin with Hermes v0.23.6: F7 FAIL 3/3, F3, F4a, F4b, F9 and F6 FAIL 1/1 each.
+- **Hermes kanban v0.23.6:** F2 FAIL 3/3, as on the pin.
+- **OpenWorker:** the same version (beta.6) again; F3, F4, F5b, F6, F10 reproduced on it, so these are repeats, not
+  newer-version results.
+- **Coverage.** Of the failing cells, 9 have a valid result on a newer version and one changed (Multica's late call is now
+  refused). Five OpenWorker rows are the same version again; eleven failing cells have no valid newer result (6 not
+  rechecked, 5 withdrawn).
+- **Changed behaviour:** Multica: a late call from a replaced run is refused (I7 holds), while the overlap (I3) remains.
+  Nothing else changed in a rerun cell. Multica's staged sub-issue change concerns `todo`-created children, which F8 does
+  not create.

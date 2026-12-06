@@ -1,7 +1,8 @@
 # Amendments after `prereg-v1`
 
-Dated entries; each says what changed, why, and which runs it touches. Nothing here changes an oracle, an adapter or
-the fault table.
+Dated entries; each says what changed, why, and which runs it touches. The first entries change no oracle, adapter or
+fault table. Amendment A2 does: it adds one oracle rule and makes `adapters/hermes_dag/run_hd.py` keep one more file
+(`chat2.out`). The section "Deviations from the registered protocol" at the end lists what departs from `prereg/PREREG.md`.
 
 ## 2026-12-05: two baselines discarded, rerun
 
@@ -60,7 +61,7 @@ one-minute load average is below 20 (recorded per run in `load_at_start.json`, t
 ### A1: Hermes kanban F6, three more runs
 
 - **Why.** Counted F6 (`counted-hk-f6-check-20261205T035836Z`, shared `dir:` workspace, reviewer `check`) gave PASS once, but
-  B's worker started 3.1 s after A's finished (a slow run on a loaded machine), so the two never overlapped; a trial lost a
+  B's worker started 3.13 s after A's started and 2.13 s after A's finished (ledger `start` 154.756, `end` 155.758, B `start` 157.886; a slow run on a loaded machine), so the two never overlapped; a trial lost a
   line (see `results/counted_vs_trial.md`, D2).
 - **What.** Three runs, the registered setup unchanged (`params {"pause_s": 1.0}`, one shared directory, reviewer `check`,
   dispatch interval 1 s): `run_cell.py --system hermes-kanban --fault F6 --reviewer check --label amend1-hk-f6`.
@@ -104,3 +105,26 @@ one-minute load average is below 20 (recorded per run in `load_at_start.json`, t
   killed would meet the same prompt. Our adapter does not handle that path (it would need `/discard` or a fresh turn). The
   adapter was not changed for the amendment runs; none of the three new runs took this path.
 - **Reporting.** The article states the counted result and the amendment result for both cells, labelled as such.
+
+## Deviations from the registered protocol
+
+Added December 6, 2026, after an independent review. These are departures from `prereg/PREREG.md` as frozen under
+`prereg-v1`; the frozen text is not edited.
+
+- **A1 repeats a cell.** PREREG section 8, item 4: "No other cell is repeated, whatever it shows." A1 repeated Hermes
+  kanban F6 three times after a PASS that disagreed with the trial. It was approved by the owner and labelled, and the PASS
+  stays in the table, but it is a repeat the protocol did not allow.
+- **A2 changed the oracle without a re-tag.** PREREG section 11: an oracle changed after the tag means re-tagging. A2 added
+  an oracle rule (`6c06501`) and there is still only the tag `prereg-v1`. The old `verdict.json` files are untouched; the
+  new reading is in `verdict.amend1.json`.
+- **Harness fixes after the counted pass, before the latest-version reruns.** The Multica stand-in was fixed to answer
+  v0.14.x prompts with `command_lifecycle` events (`61571a7`), and the scripted lead names the handoff path on
+  oh-my-hermes 5.x (`6eebe8a`). The runs made before these fixes were withdrawn or marked invalid (the Multica v0.14.1 rows
+  and the `latest-hermes-dag-*` runs without `pinomh` or `v503` in the name; see `results/latest_recheck.md`). Counted runs
+  are not affected, because they ran on the pinned versions with the earlier code.
+- **NOTES.md text removed on December 6, 2026 (`5eaee56`).** A passage in `NOTES.md` naming unrelated services on the
+  Linux test machine was deleted in a new commit. It contained no secret, host name or address. The history was not
+  rewritten, so the old text is still in earlier commits.
+
+See also `results/reading_notes.md` (what the verdict texts do and do not show) and `results/baseline_scan.md` (the
+system's own record in the baseline runs).
