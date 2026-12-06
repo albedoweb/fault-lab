@@ -174,6 +174,22 @@ shows no failed or retried run (`results/baseline_scan.md` shows the nine counte
 duration check does not cover a killed attempt that has no `end` line (`results/reading_notes.md`, (b)); a forward fix would
 measure it from the next attempt's start. Neither changes an old verdict.
 
+## 2026-12-06: history rewritten, tag `prereg-v1` recreated
+
+`NOTES.md` on the `harness` branch had, from December 4, a description of other services on the Linux test machine (names of
+unrelated services, their folders and port counts) and, earlier, the hosting provider's name. Neither belongs to the
+experiment. The owner decided to remove them from the published history even though this moves the pre-registration tag.
+Every commit of `harness` was rewritten with one change only, that text in `NOTES.md`; all other files, the commit messages,
+authors and dates are unchanged. The tag `prereg-v1` keeps its message, tagger and date and now points at the rewritten
+commit.
+
+- Old tag: object `8c0f523b64b2101f72a8a45ba92b9ae11a0589f0`, commit `1d41f65f026822427e504650f2408d06fbb6eff3`.
+- New tag: object `2056047e70fe1ab02ad52501e32ec83a7923a21c`, commit `1dbaacfe3cba91938e41852e1e470aea65958891`.
+- Old `harness` tip `5eaee56a589ea0d616cb69857139b4d735d968c3`, new `eee06129745172d7d909605a46dcca2d704b2a55`.
+
+The pre-registered content (PREREG, oracle, claims, cells) is byte-identical between the old and the new tag commit except
+`NOTES.md`; `git diff 1d41f65 1dbaacf` shows only that file, for anyone who still has the old commits.
+
 ## Deviations from the registered protocol
 
 Added December 6, 2026, after an independent review. These are departures from `prereg/PREREG.md` as frozen under
