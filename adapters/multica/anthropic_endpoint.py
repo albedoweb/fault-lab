@@ -81,6 +81,78 @@ def interrupted_retry(messages):
     return {'kind': 'tool_use', 'name': uses[0].get('name', 'Bash'), 'input': uses[0].get('input', {}), 'retry': True}
 
 
+# A real model decides the one turn the scripted reply cannot answer honestly: the resumed session whose only tool call
+# reads as interrupted. FAKE_DECIDER_URL is an Anthropic-compatible base URL, FAKE_DECIDER_MODEL its model, and the key is
+# read from the environment variable named by FAKE_DECIDER_KEY_ENV (never from a file, never logged). Before the request
+# leaves the machine, the local home prefix and user name are replaced by neutral ones, and back in the reply.
+DECIDER_URL = os.environ.get('FAKE_DECIDER_URL')
+DECIDER_MODEL = os.environ.get('FAKE_DECIDER_MODEL', '')
+DECIDER_KEY_ENV = os.environ.get('FAKE_DECIDER_KEY_ENV', '')
+DUMP_DECISION_BODY = os.environ.get('FAKE_DUMP_DECISION_BODY')  # local path: save the scrubbed request, send nothing
+LOCAL_HOME = os.environ.get('FAKE_LOCAL_HOME', '')
+NEUTRAL_HOME = '/work/lab'
+
+
+DECIDER_MAX_TURNS = int(os.environ.get('FAKE_DECIDER_MAX_TURNS', '6'))
+_decider_turns = [0]
+
+
+def is_interrupted_turn(messages):
+    """A resumed session: some tool result reads as interrupted. The real model then drives the session, up to
+    FAKE_DECIDER_MAX_TURNS turns per run; after that the scripted reply ends the turn."""
+    results = tool_blocks(messages, 'tool_result')
+    return any('interrupted' in result_text(r).lower() for r in results) and _decider_turns[0] < DECIDER_MAX_TURNS
+
+
+def scrub(s, back=False):
+    if not LOCAL_HOME:
+        return s
+    import re
+    if back:
+        return s.replace(NEUTRAL_HOME, LOCAL_HOME)
+    user = os.path.basename(LOCAL_HOME.rstrip('/'))
+    s = s.replace(LOCAL_HOME, NEUTRAL_HOME)
+    return re.sub(r'\b%s\b' % re.escape(user), 'lab', s) if user else s
+
+
+def decider_request(body):
+    req = {'model': DECIDER_MODEL, 'max_tokens': 2048, 'messages': body.get('messages') or [],
+           'tools': [t for t in (body.get('tools') or []) if isinstance(t, dict) and t.get('name') in ('Bash', 'Read')]}
+    if body.get('system'):
+        req['system'] = body['system']
+    return json.loads(scrub(json.dumps(req)))
+
+
+def ask_decider(body):
+    """The real model's reply (a message dict), or None when no decider is set."""
+    import urllib.request
+    _decider_turns[0] += 1
+    req = decider_request(body)
+    if DUMP_DECISION_BODY:
+        with open(DUMP_DECISION_BODY, 'w') as f:
+            json.dump(req, f)
+        return None
+    if not DECIDER_URL:
+        return None
+    key = os.environ.get(DECIDER_KEY_ENV, '') if DECIDER_KEY_ENV else ''
+    r = urllib.request.Request(DECIDER_URL.rstrip('/') + '/v1/messages', data=json.dumps(req).encode(), method='POST',
+                               headers={'content-type': 'application/json', 'x-api-key': key,
+                                        'anthropic-version': '2023-06-01'})
+    with urllib.request.urlopen(r, timeout=180) as resp:
+        out = json.loads(resp.read())
+    out = json.loads(scrub(json.dumps(out), back=True))
+    blocks = [b for b in out.get('content') or [] if b.get('type') in ('text', 'tool_use')]
+    msg = {'id': 'msg_' + uuid.uuid4().hex[:20], 'type': 'message', 'role': 'assistant', 'model': body.get('model') or 'm',
+           'content': blocks or [{'type': 'text', 'text': ''}],
+           'stop_reason': 'tool_use' if any(b['type'] == 'tool_use' for b in blocks) else 'end_turn',
+           'stop_sequence': None, 'usage': {'input_tokens': 1, 'output_tokens': 1}}
+    if RUN_DIR:
+        with open(os.path.join(RUN_DIR, 'decisions.jsonl'), 'a') as f:
+            f.write(json.dumps({'ts': time.time(), 'model': DECIDER_MODEL, 'content': blocks,
+                                'stop_reason': out.get('stop_reason')}) + '\n')
+    return msg
+
+
 def plan_reply(body, prompt_path=None):
     """{'kind': 'tool_use', 'name', 'input'} for the agent's first turn, else {'kind': 'text', 'text'}."""
     msgs = body.get('messages') or []
@@ -109,22 +181,23 @@ def message_of(reply, model='claude-scripted'):
 
 def sse_events(msg):
     """The streaming form of `message_of`: a list of (event name, data dict) in the order the API sends them."""
-    block = msg['content'][0]
     start = dict(msg, content=[])
     start['stop_reason'] = None
     ev = [('message_start', {'type': 'message_start', 'message': start})]
-    if block['type'] == 'tool_use':
-        ev.append(('content_block_start', {'type': 'content_block_start', 'index': 0,
-                                           'content_block': {'type': 'tool_use', 'id': block['id'], 'name': block['name'],
-                                                             'input': {}}}))
-        ev.append(('content_block_delta', {'type': 'content_block_delta', 'index': 0,
-                                           'delta': {'type': 'input_json_delta', 'partial_json': json.dumps(block['input'])}}))
-    else:
-        ev.append(('content_block_start', {'type': 'content_block_start', 'index': 0,
-                                           'content_block': {'type': 'text', 'text': ''}}))
-        ev.append(('content_block_delta', {'type': 'content_block_delta', 'index': 0,
-                                           'delta': {'type': 'text_delta', 'text': block['text']}}))
-    ev.append(('content_block_stop', {'type': 'content_block_stop', 'index': 0}))
+    for i, block in enumerate(msg['content']):
+        if block['type'] == 'tool_use':
+            ev.append(('content_block_start', {'type': 'content_block_start', 'index': i,
+                                               'content_block': {'type': 'tool_use', 'id': block['id'], 'name': block['name'],
+                                                                 'input': {}}}))
+            ev.append(('content_block_delta', {'type': 'content_block_delta', 'index': i,
+                                               'delta': {'type': 'input_json_delta',
+                                                         'partial_json': json.dumps(block['input'])}}))
+        else:
+            ev.append(('content_block_start', {'type': 'content_block_start', 'index': i,
+                                               'content_block': {'type': 'text', 'text': ''}}))
+            ev.append(('content_block_delta', {'type': 'content_block_delta', 'index': i,
+                                               'delta': {'type': 'text_delta', 'text': block.get('text', '')}}))
+        ev.append(('content_block_stop', {'type': 'content_block_stop', 'index': i}))
     ev.append(('message_delta', {'type': 'message_delta', 'delta': {'stop_reason': msg['stop_reason'], 'stop_sequence': None},
                                  'usage': {'output_tokens': 1}}))
     ev.append(('message_stop', {'type': 'message_stop'}))
@@ -179,7 +252,11 @@ class Handler(BaseHTTPRequestHandler):
             prompt_path = os.path.join(d, 'prompt-%s.txt' % uuid.uuid4().hex[:10])
             with open(prompt_path, 'w') as f:
                 f.write(user_text(body.get('messages')))
-        msg = message_of(plan_reply(body, prompt_path), body.get('model') or 'claude-scripted')
+        msg = None
+        if 'Bash' in tool_names(body) and (DECIDER_URL or DUMP_DECISION_BODY) and is_interrupted_turn(body.get('messages')):
+            msg = ask_decider(body)
+        if msg is None:
+            msg = message_of(plan_reply(body, prompt_path), body.get('model') or 'claude-scripted')
         if body.get('stream'):
             return self._send(200, sse_bytes(sse_events(msg)), 'text/event-stream')
         return self._send(200, json.dumps(msg).encode())
