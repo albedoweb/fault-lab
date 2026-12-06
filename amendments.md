@@ -106,11 +106,11 @@ one-minute load average is below 20 (recorded per run in `load_at_start.json`, t
   adapter was not changed for the amendment runs; none of the three new runs took this path.
 - **Reporting.** The article states the counted result and the amendment result for both cells, labelled as such.
 
-## A3 (draft, December 6, 2026): one cell run, the others not run
+## A3 (December 6, 2026): run
 
-Status: **draft prepared after an independent review of the counted results. The owner approved running Multica with the
-real agent binary before publication (December 6); that cell has run, see "Run, December 6" below. The other cells have not
-run and are not approved.** It would add runs and one adapter switch after the counted pass, as A1 and A2 did, so it is also a
+Status: **prepared after an independent review of the counted results and run on December 6 on the owner's instruction
+(first the real-binary cell, then "run the tests still needed"). All results: `results/a3_results.md` (generated). The
+Multica F5a garbage-only variant is prepared and not run.** It would add runs and one adapter switch after the counted pass, as A1 and A2 did, so it is also a
 departure from PREREG section 8, item 4 ("No other cell is repeated") for the cells it repeats; it is listed here for that
 reason. Code is in this repository and unit-tested (`tests/test_a3_prepared.py`); the commands are in `scripts/a3_cells.sh`
 (placeholders for local paths, load gate below 20, labels `amend3-...`, so `counted` is false).
@@ -145,6 +145,29 @@ count, quota probes) and whether the endpoint's stub answers satisfy it; (3) whe
 group kill reaches the binary and its tool process at all). Any of these may need a change to the endpoint or the environment
 before the first run; that is why the script starts with one run and stops. If (1) cannot be made to work without a real key
 or the network, the cell is dropped and this entry says so.
+
+**Results of the other A3 cells, December 6, 2026** (`results/a3_results.md`; load at start 6.8 to 11.6 on the macOS
+machine, 0.1 to 0.3 on the Linux one, every run folder has `load_at_start.json` except the OpenWorker F10 and real-model runs):
+
+- **F2 with a plain child.** Hermes kanban, Multica (pinned) and OpenWorker Linux: FAIL 3/3 each; in every run the plain child
+  was gone and both children that left the group were alive. So the timeout reaches the worker's process group and misses
+  only processes that leave it. `/dag-ulw`: PASS 3/3, all three children gone, but the killed attempt ran about 181 s
+  against a configured 35 s, as in the counted runs (`results/reverdict_i4.md`); with the fixed I4 these would read FAIL.
+- **Multica v0.14.1, fixed stand-in, 3 runs each.** F7b, F12a, F12b: FAIL 3/3 on I3 (the retry starts while the first agent
+  is alive); I7 holds in all nine (the late completion is rejected). F2: FAIL 3/3 on I4, both escaping children alive. So
+  on the latest version the overlap and the timeout escape are present and the reopening is fixed.
+- **`/dag-ulw` F7, gateway killed after A was settled `accepted`:** PASS 3/3. A was not offered again; B, which was running,
+  was offered again after the restart. Accepted work is kept; only unsettled work is repeated.
+- **Timer-bound cells again at a recorded load** (pinned versions, 3 runs each): Multica F7b and F12a FAIL 3/3 (I3, I7),
+  F12b FAIL 3/3 (I3); Hermes kanban F12b FAIL 3/3. Same as the counted verdicts.
+- **Cells the draft cited as 1 of 1, two more runs each:** `/dag-ulw` F6 without declared scopes FAIL 2/2 (a line lost),
+  with the shared file declared PASS 2/2; Multica F6 PASS 2/2; Multica F13a with the checking reviewer UNENFORCED 2/2 with no
+  invariant broken, so the reviewer was beaten in 1 of 3 runs of that cell.
+- **OpenWorker F10 with a model delay of 2 s and a human delay of 60 s:** PASS 3/3; the lead's wait returned at once each
+  time, 28 calls per minute while the person decided, 45 team model calls of 100 per run. At that rate the default budget
+  lasts about three minutes of human delay.
+- Not done: OpenWorker with its sandbox on (OpenShell needs a gateway on Kubernetes with its images; not set up here);
+  a second person rerunning a cell.
 
 **Run, December 6, 2026: Multica F7b with the real binary.** Pinned build v0.11.1, the installed `claude` binary (the
 version is in each `run.json`), fake endpoint on the loopback, dummy key, nothing else contacted that we saw (every request
