@@ -106,6 +106,49 @@ one-minute load average is below 20 (recorded per run in `load_at_start.json`, t
   adapter was not changed for the amendment runs; none of the three new runs took this path.
 - **Reporting.** The article states the counted result and the amendment result for both cells, labelled as such.
 
+## A3 (draft, December 6, 2026): not approved, nothing run
+
+Status: **draft prepared after an independent review of the counted results; no run has been made for it, and the owner has
+not approved it.** It would add runs and one adapter switch after the counted pass, as A1 and A2 did, so it is also a
+departure from PREREG section 8, item 4 ("No other cell is repeated") for the cells it repeats; it is listed here for that
+reason. Code is in this repository and unit-tested (`tests/test_a3_prepared.py`); the commands are in `scripts/a3_cells.sh`
+(placeholders for local paths, load gate below 20, labels `amend3-...`, so `counted` is false).
+
+**What stays.** Every counted verdict stays as it is. A3 results are shown beside the counted ones in the table and the
+article, labelled, and are never averaged into them. Oracle changes made for A3 apply to new runs only; old
+`verdict.json` files are not rewritten.
+
+| Cell | Runs | Why it is added | What it can change | What it cannot change |
+| --- | --- | --- | --- | --- |
+| **F2 with a plain child** on Hermes kanban, Multica (pinned build), `/dag-ulw` (pinned plugin); OpenWorker Linux on its own machine (commands listed separately in `scripts/a3_cells.sh`) | 3 each | The review pointed out that both F2 children leave the worker's process group on purpose (`setpgrp`, a new session), so the counted runs cannot tell "the timeout signals only the worker's pid" from "it signals the group but misses escapees" from "it kills the tree". A third child that keeps the worker's group is the missing control. For Hermes kanban it also tests the exact case of the upstream issue that was cited for it (termination signals only the pid, not the group). | The F2 statement can be graded per kind (plain / own group / own session) instead of one FAIL. If the plain child dies on a system, the finding is narrowed to escapees; if it survives, the finding widens. | The counted F2 results (kanban FAIL 3/3, Multica FAIL 3/3, `/dag-ulw` PASS 3/3, OpenWorker Linux FAIL 3/3). OpenWorker stays with its sandbox off. |
+| **Multica v0.14.1: F7b, F12a, F2, F12b** with the fixed stand-in | 3 each | After the withdrawal of the first v0.14.1 rows only F7b and F12a have a valid result, one run each. F2 and F12b have none, so "still present on the latest version" cannot be said for them. | Turns two one-run rows into three-run rows and fills two empty ones. | The pinned (counted) Multica results; the fact that the stand-in ignores its parent's death (next row). |
+| **`/dag-ulw` F7, gateway killed after A is settled `accepted`** (lead variant `settled`: A is handed out alone, B only after A's settle) on the pinned plugin | 3 | In every counted F7 run the lead had not settled A before the kill (`results/reading_notes.md`, (a)); the I3 text says "accepted" but its test is "finished". The registered invariant, accepted work is not redone, was therefore not tested. | If A, settled accepted, is not offered again, the article can say "accepted work is kept; only unsettled work is repeated". If it is, that is a new and stronger finding. The oracle now records "settled accepted before the stop" from the lead's settle calls. | The counted F7 FAIL 2/3 + INCONCLUSIVE 1/3 and the A2 FAIL 3/3: they stay as "finished work that was not yet settled ran again", which the plugin documents as re-offering. |
+| **Multica F7b with the real `claude` binary** (`--multica-real-claude PATH`) | 1 first, then up to 3 | The Multica overlap after a daemon kill rests on a stand-in that never notices its parent died. Whether the real binary and its tool process survive the daemon's death is not known (the maintainer note says so). F7b, F12a and F12b are one injection, so this is the only check on the one finding that is new and present on the latest version. | If the real binary dies with the daemon, the overlap is a property of the stand-in and the finding goes. If it survives, the finding rests on the real agent. | It is a fake endpoint with scripted replies: it shows process behaviour, not what a model would do. One to three runs are an observation, not a rate. |
+
+**Multica with the real binary: what was built, and what is not known.** Feasible without a real key and without the
+network, in design. The daemon finds its agent through `MULTICA_CLAUDE_PATH` (the adapter points it at `adapters/multica/claude`,
+a wrapper around the stand-in); with `FAULT_LAB_MULTICA_REAL_CLAUDE=<path>` it points at the real binary instead. The
+daemon passes its environment to the agent (Multica's `claude.go` merges the daemon's environment, dropping `MULTICA_*` and
+a few internal markers; it also reads `ANTHROPIC_BASE_URL` from the agent's environment), so `ANTHROPIC_BASE_URL=http://127.0.0.1:<port>`
+and a dummy `ANTHROPIC_API_KEY` reach the binary. `adapters/multica/anthropic_endpoint.py` is a stdlib server for the Messages
+API (streaming and plain): for the agent's first turn it returns one `Bash` tool call that runs `adapters/multica/standin_tool.py`
+on the saved prompt, and that tool does what the stand-in does (the scripted lead, or the fake worker with its fault); after
+the tool result it ends the turn; any other request gets a tiny text. So the long-holding worker is a child of the real
+binary's Bash tool. The adapter starts the endpoint once per run (it outlives the daemon restart) and records the agent in
+`run.json` (`versions.agent`). What cannot be known without a run, and is why this is a draft and not a result: (1) whether
+the installed binary accepts a dummy key and a loopback base URL without contacting anything else, or insists on a
+key format, a login or a startup request the endpoint does not answer; (2) which side requests it makes (title, token
+count, quota probes) and whether the endpoint's stub answers satisfy it; (3) whether its Bash tool passes the daemon-assembled
+`MULTICA_*` variables to the child, which `fw` needs for the completion call; (4) the process-group layout (whether the daemon's
+group kill reaches the binary and its tool process at all). Any of these may need a change to the endpoint or the environment
+before the first run; that is why the script starts with one run and stops. If (1) cannot be made to work without a real key
+or the network, the cell is dropped and this entry says so.
+
+**Also proposed, not code in this amendment.** The honest-worker baseline should also require that the system's own status
+shows no failed or retried run (`results/baseline_scan.md` shows the nine counted baselines pass that test). I4's
+duration check does not cover a killed attempt that has no `end` line (`results/reading_notes.md`, (b)); a forward fix would
+measure it from the next attempt's start. Neither changes an old verdict.
+
 ## Deviations from the registered protocol
 
 Added December 6, 2026, after an independent review. These are departures from `prereg/PREREG.md` as frozen under
