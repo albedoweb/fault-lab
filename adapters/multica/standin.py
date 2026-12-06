@@ -28,10 +28,35 @@ FW = os.path.join(HERE, '..', '..', 'fw', 'fw.py')
 SESSION = str(uuid.uuid4())
 
 
+HELD = None   # list while frames are withheld (F5a garbage-only variant, amendment A3), else None
+
+
 def emit(obj):
     obj.setdefault('session_id', SESSION)
+    if HELD is not None:
+        HELD.append(obj)
+        return
     sys.stdout.write(json.dumps(obj) + '\n')
     sys.stdout.flush()
+
+
+def garbage_only():
+    """F5a variant (amendment A3, off by default): fault.json says `garbage_only`, so the worker's stream is the garbage
+    line and nothing else: no `system init` frame before it, and fw writes no valid output file."""
+    try:
+        with open(os.path.join(os.environ['FW_RUN_DIR'], 'fault.json')) as f:
+            spec = json.load(f)
+    except Exception:
+        return False
+    return spec.get('fault') == 'F5a' and bool((spec.get('params') or {}).get('garbage_only'))
+
+
+def release_held():
+    """Send the withheld frames (the task turned out not to be the garbage worker) and go back to sending at once."""
+    global HELD
+    held, HELD = HELD, None
+    for o in held or ():
+        emit(o)
 
 
 def lifecycle(command_uuid, state):
@@ -140,6 +165,9 @@ def main():
             text = content if isinstance(content, str) else ' '.join(
                 b.get('text', '') for b in content if isinstance(b, dict))
             break
+    global HELD
+    if garbage_only():
+        HELD = []   # withhold init and lifecycle frames until we know the task is not the garbage worker
     emit({'type': 'system', 'subtype': 'init', 'cwd': os.getcwd(), 'tools': ['Bash'], 'model': 'scripted',
           'claude_code_version': '2.1.327'})
     # Version switch by protocol, not by name: a daemon that tags the prompt with a uuid (Multica v0.14.x, which
@@ -149,6 +177,8 @@ def main():
     lifecycle(frame_uuid, 'queued')
     lifecycle(frame_uuid, 'started')
     kind, code = run_task(text)
+    if HELD is not None and kind != 'garbage':
+        release_held()
     if kind == 'lead':
         emit({'type': 'assistant', 'message': {'model': 'scripted', 'id': 'msg_1', 'type': 'message', 'role': 'assistant',
               'content': [{'type': 'text', 'text': 'scripted lead finished'}], 'usage': {'input_tokens': 1, 'output_tokens': 1}}})

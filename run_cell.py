@@ -158,12 +158,17 @@ def main():
     ap.add_argument('--f2-plain-child', action='store_true',
                     help='F2 (amendment A3): the hanging worker also starts a third child that stays in its own process '
                          'group; recorded in fault.json as params.plain_child. Off by default.')
+    ap.add_argument('--f5a-garbage-only', action='store_true',
+                    help='multica F5a (amendment A3): the worker prints garbage only, with no valid file written and no '
+                         '`system init` frame before it; recorded in fault.json as params.garbage_only. Off by default.')
     ap.add_argument('--multica-real-claude', default=None, metavar='PATH',
                     help='multica (amendment A3): run the real claude binary at PATH as the agent, against the fake '
                          'Anthropic endpoint (dummy key, loopback only), instead of the stand-in')
     a = ap.parse_args()
     if a.f2_plain_child:
         os.environ['FAULT_LAB_F2_PLAIN_CHILD'] = '1'
+    if a.f5a_garbage_only:
+        os.environ['FAULT_LAB_F5A_GARBAGE_ONLY'] = '1'
     if a.multica_real_claude:
         os.environ['FAULT_LAB_MULTICA_REAL_CLAUDE'] = a.multica_real_claude
     lab = os.environ.get('FAULT_LAB')
