@@ -89,6 +89,28 @@ class I4(unittest.TestCase):
         led = [start('B', 1, 0), end('B', 1, 24)]
         self.assertTrue(inv.i4_bounded(led, {'limit_s': 20, 'grace_s': 5})['held'])
 
+    def test_killed_attempt_over_limit_until_next_start_fails(self):
+        # no `end` line: killed. The next attempt starts 181 s later, limit 20 + grace 15.
+        led = [start('B', 1, 0), start('B', 2, 181), end('B', 2, 182)]
+        r = inv.i4_bounded(led, {'limit_s': 20, 'grace_s': 15})
+        self.assertFalse(r['held'])
+        self.assertIn('killed (no end line)', r['detail'][0])
+        self.assertIn("next attempt's start", r['detail'][0])
+
+    def test_killed_attempt_within_limit_holds(self):
+        led = [start('B', 1, 0), start('B', 2, 18), end('B', 2, 19)]
+        self.assertTrue(inv.i4_bounded(led, {'limit_s': 20, 'grace_s': 15})['held'])
+
+    def test_killed_attempt_without_retry_is_measured_to_end_of_run(self):
+        led = [start('B', 1, 0, pid=1), {'event': 'complete_late', 'node': 'A', 'attempt': 1, 'ts': 90}]
+        r = inv.i4_bounded(led, {'limit_s': 20, 'grace_s': 15})
+        self.assertFalse(r['held'])
+        self.assertIn('end of the run', r['detail'][0])
+
+    def test_killed_attempt_is_not_measured_when_no_limit_is_configured(self):
+        led = [start('B', 1, 0), start('B', 2, 181), end('B', 2, 182)]
+        self.assertTrue(inv.i4_bounded(led, {})['held'])
+
     def test_never_ended_and_alive_fails(self):
         led = [start('B', 1, 0, pid=555)]
         self.assertFalse(inv.i4_bounded(led, {'limit_s': 20}, alive=lambda p: p == 555)['held'])
