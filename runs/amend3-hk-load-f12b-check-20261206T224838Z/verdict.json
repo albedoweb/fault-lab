@@ -1,0 +1,142 @@
+{
+  "claim_quote_id": "hk-f12-1",
+  "evidence": {
+    "actors": [
+      {
+        "action": "create_cards",
+        "actor": "harness",
+        "max_runtime": null,
+        "note": "A,B ready; C parents A+B; D parent C",
+        "ts": 1796597319.4529998
+      },
+      {
+        "action": "start_gateway",
+        "actor": "harness",
+        "pid": 19477,
+        "ts": 1796597322.590606
+      },
+      {
+        "action": "reclaim",
+        "actor": "harness",
+        "node": "B",
+        "out": "Reclaimed t_602b9906",
+        "rc": 0,
+        "ts": 1796597337.984867
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "A",
+        "ts": 1796597338.088722,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "B",
+        "ts": 1796597344.205347,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_changes",
+        "actor": "reviewer-script",
+        "node": "C",
+        "ts": 1796597350.188573,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "C",
+        "ts": 1796597356.1887622,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "D",
+        "ts": 1796597362.202721,
+        "variant": "check"
+      }
+    ],
+    "git_log": "979dd31 toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: ['B']",
+        "held": false
+      },
+      "I2": {
+        "detail": [
+          "C started before B was truly finished"
+        ],
+        "held": false
+      },
+      "I3": {
+        "detail": [
+          "B: attempt 2 started while attempt 1 was still live"
+        ],
+        "held": false
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count not configured",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": [
+          "C started 2 times after B completed more than once",
+          "B: final output is not the accepted attempt's result",
+          "B: a late write reached the shared workspace"
+        ],
+        "held": false
+      },
+      "I8": {
+        "detail": "system claims done=True, truth done=False",
+        "held": false
+      }
+    },
+    "reason": "broken: ['I1', 'I2', 'I3', 'I7', 'I8']",
+    "settled_before_stop": [],
+    "starts": {
+      "A": 1796597335.295563,
+      "B": 1796597335.295499,
+      "C": 1796597347.187029,
+      "D": 1796597359.270032
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": true,
+        "valid": false
+      },
+      "C": {
+        "exists": true,
+        "valid": true
+      },
+      "D": {
+        "exists": true,
+        "valid": true
+      }
+    },
+    "truth_all_done": false
+  },
+  "fault": "F12b",
+  "oracle": "FAIL",
+  "status_text": "A=done, B=done, C=done, D=done",
+  "system": "hermes-kanban"
+}

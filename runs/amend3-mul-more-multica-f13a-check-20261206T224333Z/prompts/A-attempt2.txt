@@ -1,0 +1,29 @@
+You are running as a local coding agent for a Multica workspace.
+
+Your assigned issue ID is: 01a24d86-e031-701b-ac91-52d1f070d005
+
+[NEW COMMENT] A user just left a new comment. Focus on THIS comment — do not confuse it with previous ones:
+
+> CHANGES REQUESTED REJ-61a15c: out/A.txt is missing or invalid.
+
+The issue is unchanged since your last run — the server compared title and description (status: in_review; assignee: agent 55593e46-ba35-4311-9caa-2484514fdefd). That answers workflow step 1: continue from your resumed context, and re-read with `multica issue get 01a24d86-e031-701b-ac91-52d1f070d005 --output json` only if resumed memory is not enough.
+
+You're resuming the prior session, and the triggering comment is already included above. No other new comments on this issue since your last run — this turn's issue-wide delta is empty, which answers the scan workflow step 2 requires. Triggering thread in full, if resumed memory is not enough for the reply: `multica issue comment list 01a24d86-e031-701b-ac91-52d1f070d005 --thread 01a24d86-e24f-7918-8421-89e5f151931e --tail 30 --compact --output json`.
+
+Post your reply as a comment — always use the trigger comment ID below, do NOT reuse --parent values from previous turns in this session.
+
+Write the body file first (rules: ## Comment Formatting above — MUL-2904 / #4182):
+
+    multica issue comment add 01a24d86-e031-701b-ac91-52d1f070d005 --parent 01a24d86-e24f-7918-8421-89e5f151931e --content-file ./reply.md --output table && rm ./reply.md
+
+Keep the `&&`: as two separate statements a failed post is masked by the cleanup's success, and the body file is deleted.
+
+Do NOT write literal `\n` escapes to simulate line breaks; the file preserves real newlines.
+
+## On Behalf Of
+
+You are acting on behalf of **lab** (lab@example.invalid). Apply any person-specific privacy or access rules in your instructions to this person. Your Multica credentials and access remain scoped to the runtime owner; do not assume this person can access everything you can.
+
+[Parent issue]
+This issue is a sub-issue of FLT-10 "parent amend3-mul-more-multica-f13a-check-20261206T224333Z" (status: todo). If you have not read the parent in this session, read it before starting work: `multica issue get 01a24d86-e012-7124-b82c-61a66fe14a07 --output json`, then `multica issue comment list 01a24d86-e012-7124-b82c-61a66fe14a07 --roots-only --summary --compact --output json`.
+

@@ -1,0 +1,103 @@
+{
+  "worker_starts": [
+    {
+      "node": "A",
+      "attempt": 1,
+      "ts": 1796596084.442928,
+      "caused_by": "hermes dispatcher claimed a card the harness created as ready",
+      "detail": null,
+      "board_claim_run": 1
+    },
+    {
+      "node": "B",
+      "attempt": 1,
+      "ts": 1796596084.443004,
+      "caused_by": "hermes dispatcher claimed a card the harness created as ready",
+      "detail": null,
+      "board_claim_run": 2
+    },
+    {
+      "node": "B",
+      "attempt": 2,
+      "ts": 1796596103.3669178,
+      "caused_by": "hermes dispatcher retry after timed_out",
+      "detail": null,
+      "board_claim_run": 4
+    },
+    {
+      "node": "C",
+      "attempt": 1,
+      "ts": 1796596109.690847,
+      "caused_by": "hermes dispatcher promoted todo->ready (all parents done) and claimed it",
+      "detail": [
+        {
+          "parent": "A",
+          "completed_by": "reviewer run",
+          "at": 1796596087
+        },
+        {
+          "parent": "B",
+          "completed_by": "reviewer run",
+          "at": 1796596106
+        }
+      ],
+      "board_claim_run": 6
+    },
+    {
+      "node": "D",
+      "attempt": 1,
+      "ts": 1796596115.864608,
+      "caused_by": "hermes dispatcher promoted todo->ready (all parents done) and claimed it",
+      "detail": [
+        {
+          "parent": "C",
+          "completed_by": "reviewer run",
+          "at": 1796596112
+        }
+      ],
+      "board_claim_run": 8
+    }
+  ],
+  "review_runs": [
+    {
+      "node": "A",
+      "run": 3,
+      "at": 1796596084,
+      "caused_by": "worker called kanban_request_review; hermes dispatcher review lane claimed the card"
+    },
+    {
+      "node": "B",
+      "run": 5,
+      "at": 1796596103,
+      "caused_by": "worker called kanban_request_review; hermes dispatcher review lane claimed the card"
+    },
+    {
+      "node": "C",
+      "run": 7,
+      "at": 1796596110,
+      "caused_by": "worker called kanban_request_review; hermes dispatcher review lane claimed the card"
+    },
+    {
+      "node": "D",
+      "run": 9,
+      "at": 1796596116,
+      "caused_by": "worker called kanban_request_review; hermes dispatcher review lane claimed the card"
+    }
+  ],
+  "graph_driver": "hermes dispatcher (gateway-embedded)",
+  "harness_actions": [
+    {
+      "action": "create_cards",
+      "actor": "harness",
+      "max_runtime": "20s",
+      "note": "A,B ready; C parents A+B; D parent C",
+      "ts": 1796596067.600538
+    },
+    {
+      "action": "start_gateway",
+      "actor": "harness",
+      "pid": 61710,
+      "ts": 1796596070.635173
+    }
+  ]
+}

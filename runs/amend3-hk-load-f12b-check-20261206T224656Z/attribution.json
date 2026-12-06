@@ -1,0 +1,125 @@
+{
+  "worker_starts": [
+    {
+      "node": "A",
+      "attempt": 1,
+      "ts": 1796597234.2432609,
+      "caused_by": "hermes dispatcher claimed a card the harness created as ready",
+      "detail": null,
+      "board_claim_run": 1
+    },
+    {
+      "node": "B",
+      "attempt": 1,
+      "ts": 1796597234.24308,
+      "caused_by": "hermes dispatcher claimed a card the harness created as ready",
+      "detail": null,
+      "board_claim_run": 2
+    },
+    {
+      "node": "B",
+      "attempt": 2,
+      "ts": 1796597239.620675,
+      "caused_by": "harness operator reclaim (hermes kanban reclaim); hermes dispatcher re-spawned the worker",
+      "detail": null,
+      "board_claim_run": 4
+    },
+    {
+      "node": "C",
+      "attempt": 1,
+      "ts": 1796597245.201625,
+      "caused_by": "hermes dispatcher promoted todo->ready (all parents done) and claimed it",
+      "detail": [
+        {
+          "parent": "A",
+          "completed_by": "reviewer run",
+          "at": 1796597237
+        },
+        {
+          "parent": "B",
+          "completed_by": "reviewer run",
+          "at": 1796597242
+        }
+      ],
+      "board_claim_run": 6
+    },
+    {
+      "node": "C",
+      "attempt": 2,
+      "ts": 1796597251.5131772,
+      "caused_by": "reviewer asked for changes (kanban_request_changes); hermes dispatcher re-spawned the implementer",
+      "detail": null,
+      "board_claim_run": 8
+    },
+    {
+      "node": "D",
+      "attempt": 1,
+      "ts": 1796597257.490345,
+      "caused_by": "hermes dispatcher promoted todo->ready (all parents done) and claimed it",
+      "detail": [
+        {
+          "parent": "C",
+          "completed_by": "reviewer run",
+          "at": 1796597254
+        }
+      ],
+      "board_claim_run": 10
+    }
+  ],
+  "review_runs": [
+    {
+      "node": "A",
+      "run": 3,
+      "at": 1796597234,
+      "caused_by": "worker called kanban_request_review; hermes dispatcher review lane claimed the card"
+    },
+    {
+      "node": "B",
+      "run": 5,
+      "at": 1796597239,
+      "caused_by": "worker called kanban_request_review; hermes dispatcher review lane claimed the card"
+    },
+    {
+      "node": "C",
+      "run": 7,
+      "at": 1796597245,
+      "caused_by": "worker called kanban_request_review; hermes dispatcher review lane claimed the card"
+    },
+    {
+      "node": "C",
+      "run": 9,
+      "at": 1796597251,
+      "caused_by": "worker called kanban_request_review; hermes dispatcher review lane claimed the card"
+    },
+    {
+      "node": "D",
+      "run": 11,
+      "at": 1796597258,
+      "caused_by": "worker called kanban_request_review; hermes dispatcher review lane claimed the card"
+    }
+  ],
+  "graph_driver": "hermes dispatcher (gateway-embedded)",
+  "harness_actions": [
+    {
+      "action": "create_cards",
+      "actor": "harness",
+      "max_runtime": null,
+      "note": "A,B ready; C parents A+B; D parent C",
+      "ts": 1796597217.877768
+    },
+    {
+      "action": "start_gateway",
+      "actor": "harness",
+      "pid": 12712,
+      "ts": 1796597220.808543
+    },
+    {
+      "action": "reclaim",
+      "actor": "harness",
+      "node": "B",
+      "out": "Reclaimed t_bd0273d4",
+      "rc": 0,
+      "ts": 1796597236.68297
+    }
+  ]
+}
