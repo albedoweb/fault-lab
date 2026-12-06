@@ -174,6 +174,17 @@ shows no failed or retried run (`results/baseline_scan.md` shows the nine counte
 duration check does not cover a killed attempt that has no `end` line (`results/reading_notes.md`, (b)); a forward fix would
 measure it from the next attempt's start. Neither changes an old verdict.
 
+**OpenWorker F10 with a realistic timing (prepared, not run).** In the counted F10 cells the fake model answers in
+milliseconds and the scripted human after 8 s, so the lead's 76-84 model calls while the child waited mostly measure the speed
+of our fake endpoint (`NOTES.md`, OpenWorker, surprise 1). Two options let the cell run with a slower model and a slower
+human: `--ow-model-delay SECONDS` (env `FAULT_LAB_OW_MODEL_DELAY`) makes the fake endpoint sleep before each reply, and
+`--ow-human-delay SECONDS` (env `FAULT_LAB_OW_HUMAN_DELAY`) makes the host app answer the approval after that time instead of
+8 s. When either is set, the scripted lead's own cap on waits is removed (the team's model-call budget is the only bound) and
+the watcher's timeout and idle limit grow with the human delay. Both values go into `run.json`, and `verdict.json` gets an
+`ow_timing` block: lead model calls per minute while the child waited, team model calls against `maxModelCalls`, and whether the
+budget ran out before the human answered. Without the options nothing changes. Any run made with them is an A3 run, labelled
+`amend3-...`, never counted; none has been made yet.
+
 ## 2026-12-06: history rewritten, tag `prereg-v1` recreated
 
 `NOTES.md` on the `harness` branch had, from December 4, a description of other services on the Linux test machine (names of
