@@ -146,6 +146,7 @@ class Multica:
     def start_server(self):
         slog = open(os.path.join(self.run_dir, 'server.log'), 'w')
         e = dict(os.environ)
+        e.pop(os.environ.get('FAULT_LAB_FAKE_DECIDER_KEY_ENV', '') or '-', None)  # the decider's key stays with the endpoint
         e.update(self.env)
         p = subprocess.Popen([os.path.join(self.m, 'bin', 'server')], cwd=self.m, env=e, stdout=slog, stderr=slog,
                              start_new_session=True)
@@ -194,7 +195,13 @@ class Multica:
         log = open(os.path.join(self.run_dir, 'fake_model.log'), 'w')
         e = {'PATH': '/usr/bin:/bin:/usr/sbin:/sbin', 'FAKE_RUN_DIR': self.run_dir,
              'FAKE_TOOL': os.path.join(HERE, 'standin_tool.py'), 'FAKE_LOG': os.path.join(self.run_dir, 'fake_model.jsonl'),
-             'FAKE_RETRY_INTERRUPTED': os.environ.get('FAULT_LAB_FAKE_RETRY_INTERRUPTED', '')}
+             'FAKE_RETRY_INTERRUPTED': os.environ.get('FAULT_LAB_FAKE_RETRY_INTERRUPTED', ''),
+             'FAKE_LOCAL_HOME': os.path.expanduser('~')}
+        for k in ('FAKE_DECIDER_URL', 'FAKE_DECIDER_MODEL', 'FAKE_DECIDER_KEY_ENV', 'FAKE_DUMP_DECISION_BODY'):
+            if os.environ.get('FAULT_LAB_' + k):
+                e[k] = os.environ['FAULT_LAB_' + k]
+        if e.get('FAKE_DECIDER_KEY_ENV') and os.environ.get(e['FAKE_DECIDER_KEY_ENV']):
+            e[e['FAKE_DECIDER_KEY_ENV']] = os.environ[e['FAKE_DECIDER_KEY_ENV']]
         p = subprocess.Popen([sys.executable, os.path.join(HERE, 'anthropic_endpoint.py'), str(FAKE_MODEL_PORT)], env=e,
                              stdout=log, stderr=log, start_new_session=True)
         self.procs.append({'name': 'fake_model', 'pid': p.pid, 'pgid': p.pid})
@@ -233,6 +240,10 @@ class Multica:
                 try:
                     os.killpg(pr['pgid'], signal.SIGTERM)
                 except ProcessLookupError:
+                    continue
+                except PermissionError:
+                    # the group is gone and its id is not ours to signal (seen after a daemon that failed to start)
+                    notes.append('%s: process group %d could not be signalled (EPERM); not retried' % (name, pr['pgid']))
                     continue
                 t = time.time()
                 while time.time() - t < 5 and _alive(pr['pid']):

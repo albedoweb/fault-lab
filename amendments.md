@@ -169,6 +169,33 @@ group kill (unknown (4)), and the retry runs alongside it on the same session. N
 choice. So the Multica finding now reads: after a daemon crash, the old agent keeps running while Multica starts a retry on
 the same session; if the retried agent redoes the work, the late completion reopens approved work (v0.11.1).
 
+**Run, December 6, 2026: Multica F7b with the real binary and a real model deciding after the interruption.** The open
+question above was whether a real model, shown the "interrupted" line, redoes the work. With `FAULT_LAB_FAKE_DECIDER_URL`
+set, the endpoint still scripts the first turn (the Bash call that runs the stand-in worker), but every turn of a resumed
+session that contains an interrupted tool result goes to a real model, up to 6 turns, with the `Bash` and `Read` tools only.
+Model: `deepseek-chat` through DeepSeek's Anthropic-compatible API. Before a request leaves the machine, the local home path
+and the user name are replaced by neutral ones (and back in the reply); one request was first saved locally and checked
+before any was sent. The replies are in each run's `decisions.jsonl`. Pinned build v0.11.1. Three runs,
+`amend3-mul-realmodel-...T224815Z`, `...T224839Z`, `...T224901Z`; verdict word **REFUSED_OK 3/3**, but read on.
+
+- The model did **not** rerun the interrupted command in any run. Multica's retry prompt asks the agent to read the issue,
+  and the model did: it read the issue (its body is only `NODE: B`, because in this rig the work itself is in the stand-in's
+  scripted path), the parent and the siblings, set the issue to `in_progress`, wrote a short reply file, posted a comment and
+  set the issue to `in_review`.
+- It did this **while the first agent for B was still running**: the model issued its two status calls 3.7 to 6.6 s after the
+  daemon restart (the time its reply was received); the first agent ended 7.2 to 7.3 s after the restart, and the reviewer approved B after both. So two live agents worked on one issue
+  at once in 3 of 3 runs. The oracle's I3 does not see it, because it reads only our worker's ledger; the model's actions are
+  in `decisions.jsonl` and the issue history (`status.json`).
+- Approved work was not reopened, because the retried agent finished first. With a slower model or a longer first task the
+  order flips, and the late `in_review` of the scripted runs above would follow.
+
+So for the article: after a daemon crash, Multica v0.11.1 starts the retry while the first agent is alive, with the real
+binary and with a real model (3/3 each); whether approved work is then reopened depends on which agent finishes last.
+
+One run before these, `...T224403Z`, did not start: a second Multica daemon refused to start while the top-up runs' daemon
+was running ("the default profile is already running or starting"), and its cleanup then hit EPERM on a process group.
+Its folder was not kept; `stop_services` now notes EPERM instead of failing.
+
 **Also proposed, not code in this amendment.** The honest-worker baseline should also require that the system's own status
 shows no failed or retried run (`results/baseline_scan.md` shows the nine counted baselines pass that test). I4's
 duration check does not cover a killed attempt that has no `end` line (`results/reading_notes.md`, (b)); a forward fix would

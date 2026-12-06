@@ -28,7 +28,8 @@ import faults  # noqa: E402
 
 # Files that are copied into the repository (sanitised). Logs of the systems stay in scratch.
 COPY_FILES = ['run.json', 'ledger.jsonl', 'fault.json', 'status.json', 'verdict.json', 'driver.json',
-              'processes.json', 'workspace.json', 'actors.jsonl', 'attribution.json', 'fake_model.jsonl']
+              'processes.json', 'workspace.json', 'actors.jsonl', 'attribution.json', 'fake_model.jsonl',
+              'decisions.jsonl']
 
 
 def sh(*a, **k):
@@ -50,6 +51,9 @@ def sanitize(text, lab):
     text = text.replace(lab, '$FAULT_LAB')
     home = os.path.expanduser('~')
     text = text.replace(home, '~')
+    user = os.path.basename(home.rstrip('/'))
+    if user:  # e.g. the owner column of an `ls -l` a model ran
+        text = re.sub(r'\b%s\b' % re.escape(user), 'user', text)
     return text
 
 

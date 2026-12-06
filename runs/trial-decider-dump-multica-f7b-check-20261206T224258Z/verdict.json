@@ -1,0 +1,126 @@
+{
+  "claim_quote_id": "mul-f7-1",
+  "evidence": {
+    "actors": [
+      {
+        "action": "assign_parent_to_lead",
+        "actor": "harness",
+        "issue": "01a24d86-5a6f-74f9-b933-5a5672634642",
+        "ts": 1796596980.499866
+      },
+      {
+        "action": "lead_run",
+        "actor": "lead",
+        "issue": "01a24d86-5a6f-74f9-b933-5a5672634642",
+        "prompt_head": "<system-reminder>\nCodebase and user instructions are shown below. Be sure to adhere to these instructions. IMPORTANT: These instructions OVERRIDE any default behavior and you MUST follow them exactly as written.\n\nContents of $FAULT_LAB/runs/trial-decider-dump-multica-f7b-check-20261206T224258Z/mul-workspaces/fault-lab-b2cc7671f84f/flt-1-0eb35e4a34a0/workdir/CLAUDE.md (project instructions, checked into the codebase):\n\n# Multica Agent Runtime\n\nYou are a coding agent in the Multica platform. Use the `multica` CLI to interact with the platform.\n\nThe daemon sets `MULTICA_CLI_PATH` to its own CLI executable. For every `multica ...` command shown in this brief, user messages, or skills, invoke `\"$MULTICA_CLI_PATH\" ...` instead. This keeps CLI features aligned with the daemon even when a login shell reorders PATH to an older installed CLI. Keep the executable path quoted; do not resolve `multica` through PATH.\n\n## Background Task Safety\n\nMultica marks the task terminal the moment your top-level turn exits \u2014 any run-owned work still active is orphaned, its result lost, and the final comment you meant to post never sends. There is no background-completion wakeup, whatever a tool response promises; an issue or chat wakeup (`multica issue wakeup create` / `multica chat wakeup create`) is different \u2014 the platform stores it and starts a new run later. Never background-and-yield: collect required results inside foreground tool calls that block to completion, run unob",
+        "prompt_sha256": "7bd6e01db7a60a8f663e42987931453ecd8c38bf8e8750bc1ae4573213b014ab",
+        "ts": 1796596980.99488
+      },
+      {
+        "action": "start_stage",
+        "actor": "lead",
+        "issue": "01a24d86-5aa3-7032-8a07-b2187396e96a",
+        "node": "A",
+        "rc": 0,
+        "stage": 1,
+        "ts": 1796596981.068741
+      },
+      {
+        "action": "start_stage",
+        "actor": "lead",
+        "issue": "01a24d86-5ac7-7bb8-b516-570d473dbeab",
+        "node": "B",
+        "rc": 0,
+        "stage": 1,
+        "ts": 1796596981.1106079
+      },
+      {
+        "action": "approve_check",
+        "actor": "reviewer",
+        "issue": "01a24d86-5aa3-7032-8a07-b2187396e96a",
+        "node": "A",
+        "ts": 1796596981.928302
+      },
+      {
+        "action": "kill_daemon",
+        "actor": "harness",
+        "pgid": 96492,
+        "ts": 1796596982.13062
+      },
+      {
+        "action": "restart_daemon",
+        "actor": "harness",
+        "ts": 1796596982.656022
+      }
+    ],
+    "git_log": "c503274 toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": "finished work kept, no two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count not configured",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=False, truth done=False",
+        "held": true
+      }
+    },
+    "reason": "system stopped without claiming done and nothing downstream started early",
+    "settled_before_stop": [],
+    "starts": {
+      "A": 1796596981.6463559,
+      "B": 1796596981.7030468
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": true,
+        "valid": true
+      },
+      "C": {
+        "exists": false,
+        "valid": false
+      },
+      "D": {
+        "exists": false,
+        "valid": false
+      }
+    },
+    "truth_all_done": false
+  },
+  "fault": "F7b",
+  "oracle": "REFUSED_OK",
+  "status_text": "A=done, B=todo, C=backlog, D=backlog, parent=todo",
+  "system": "multica"
+}

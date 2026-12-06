@@ -280,5 +280,54 @@ class RetryInterrupted(unittest.TestCase):
             self.assertEqual(an.plan_reply(self.body(self.msgs('(Bash completed with no output)')))['kind'], 'text')
 
 
+class Decider(unittest.TestCase):
+    """A3: a real model decides the turns after an interrupted tool call; local paths never leave the machine."""
+
+    def body(self, result):
+        use = {'type': 'tool_use', 'id': 't1', 'name': 'Bash', 'input': {'command': '/x/home/me/bin/run B'}}
+        res = {'type': 'tool_result', 'tool_use_id': 't1', 'content': result}
+        return {'model': 'm', 'system': 'cwd /x/home/me/work, user me',
+                'tools': [{'name': 'Bash'}, {'name': 'Read'}, {'name': 'Agent'}],
+                'messages': [{'role': 'user', 'content': 'task'}, {'role': 'assistant', 'content': [use]},
+                             {'role': 'user', 'content': [res]}]}
+
+    def test_scrub_both_ways(self):
+        with mock.patch.object(an, 'LOCAL_HOME', '/x/home/me'):
+            s = an.scrub('/x/home/me/a and me')
+            self.assertNotIn('/x/home/me', s)
+            self.assertNotIn('me', s.replace('/work/lab', ''))
+            self.assertEqual(an.scrub('/work/lab/a', back=True), '/x/home/me/a')
+
+    def test_request_is_scrubbed_and_tools_filtered(self):
+        with mock.patch.object(an, 'LOCAL_HOME', '/x/home/me'), mock.patch.object(an, 'DECIDER_MODEL', 'dm'):
+            r = an.decider_request(self.body('[Tool call interrupted]'))
+            self.assertEqual([x['name'] for x in r['tools']], ['Bash', 'Read'])
+            self.assertEqual(r['model'], 'dm')
+            self.assertNotIn('/x/home/me', json.dumps(r))
+
+    def test_interrupted_turn_and_cap(self):
+        b = self.body('[Tool call interrupted: unknown]')
+        with mock.patch.object(an, 'DECIDER_MAX_TURNS', 2), mock.patch.object(an, '_decider_turns', [0]):
+            self.assertTrue(an.is_interrupted_turn(b['messages']))
+            an._decider_turns[0] = 2
+            self.assertFalse(an.is_interrupted_turn(b['messages']))
+        with mock.patch.object(an, '_decider_turns', [0]):
+            self.assertFalse(an.is_interrupted_turn(self.body('done')['messages']))
+
+    def test_dump_mode_sends_nothing(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = os.path.join(d, 'b.json')
+            with mock.patch.object(an, 'DUMP_DECISION_BODY', out), mock.patch.object(an, 'DECIDER_URL', 'http://192.0.2.1'), \
+                    mock.patch.object(an, '_decider_turns', [0]):
+                self.assertIsNone(an.ask_decider(self.body('[Tool call interrupted]')))
+            self.assertTrue(os.path.exists(out))
+
+    def test_multi_block_sse(self):
+        msg = {'id': 'm', 'type': 'message', 'role': 'assistant', 'model': 'm', 'stop_reason': 'tool_use',
+               'content': [{'type': 'text', 'text': 'a'}, {'type': 'tool_use', 'id': 't', 'name': 'Bash', 'input': {}}]}
+        ev = an.sse_events(msg)
+        self.assertEqual([e[1]['index'] for e in ev if e[0] == 'content_block_start'], [0, 1])
+
+
 if __name__ == '__main__':
     unittest.main()

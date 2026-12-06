@@ -1,0 +1,315 @@
+{
+  "claims_done": false,
+  "handed_to_review": {
+    "A": false,
+    "B": false,
+    "C": false,
+    "D": false
+  },
+  "issues": {
+    "A": {
+      "identifier": "FLT-11",
+      "status": "done"
+    },
+    "B": {
+      "identifier": "FLT-12",
+      "status": "done"
+    },
+    "C": {
+      "identifier": "FLT-13",
+      "status": "backlog"
+    },
+    "D": {
+      "identifier": "FLT-14",
+      "status": "backlog"
+    }
+  },
+  "parent": {
+    "identifier": "FLT-10",
+    "status": "todo"
+  },
+  "per_node_done": {
+    "A": true,
+    "B": true,
+    "C": false,
+    "D": false
+  },
+  "runs": {
+    "A": [
+      {
+        "agent_id": "55593e46-ba35-4311-9caa-2484514fdefd",
+        "attempt": 1,
+        "attribution": {
+          "evidence": {
+            "kind": "issue_assignment",
+            "ref_id": "01a24d8b-e4f5-7b17-bd27-0b4d3ad4cb0e"
+          },
+          "initiator": {
+            "email": "lab@example.invalid",
+            "id": "36b0eb34-3357-4e76-84fc-f42f6296a3ef",
+            "name": "lab"
+          },
+          "originator": {
+            "email": "lab@example.invalid",
+            "id": "36b0eb34-3357-4e76-84fc-f42f6296a3ef",
+            "name": "lab"
+          },
+          "precise": true,
+          "source": "direct_human"
+        },
+        "completed_at": "2026-12-06T14:49:04-08:00",
+        "created_at": "2026-12-06T14:49:04-08:00",
+        "delivered_comment_ids": [],
+        "dispatched_at": "2026-12-06T14:49:04-08:00",
+        "error": null,
+        "id": "01a24d8b-e771-720b-9de1-ba5574033ffd",
+        "issue_id": "01a24d8b-e4f5-7b17-bd27-0b4d3ad4cb0e",
+        "kind": "direct",
+        "max_attempts": 2,
+        "priority": 0,
+        "relative_work_dir": "fault-lab-974a4838cef1/flt-11-ba5574033ffd/workdir",
+        "result": {
+          "output": "scripted agent finished",
+          "pr_url": "",
+          "session_id": "f37a5d8d-80ef-4795-b0f7-b2e73db4d4a8",
+          "work_dir": "$FAULT_LAB/runs/amend3-mul-realmodel-multica-f7b-check-20261206T224901Z/mul-workspaces/fault-lab-974a4838cef1/flt-11-ba5574033ffd/workdir"
+        },
+        "runtime_id": "09fcc092-73ba-45ef-933e-6928e1b9723a",
+        "started_at": "2026-12-06T14:49:04-08:00",
+        "status": "completed",
+        "supplement_capability": "task-supplement-v1",
+        "usage": [
+          {
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "input_tokens": 2,
+            "model": "claude-opus-5-5",
+            "output_tokens": 2,
+            "provider": "claude"
+          }
+        ],
+        "work_dir": "$FAULT_LAB/runs/amend3-mul-realmodel-multica-f7b-check-20261206T224901Z/mul-workspaces/fault-lab-974a4838cef1/flt-11-ba5574033ffd/workdir",
+        "workspace_id": "42a215e0-fe3c-462d-9a47-974a4838cef1"
+      }
+    ],
+    "B": [
+      {
+        "agent_id": "55593e46-ba35-4311-9caa-2484514fdefd",
+        "attempt": 2,
+        "attribution": {
+          "evidence": {
+            "kind": "issue_assignment",
+            "ref_id": "01a24d8b-e50f-7e0d-bfd6-0a28fc9eb6ab"
+          },
+          "initiator": {
+            "email": "lab@example.invalid",
+            "id": "36b0eb34-3357-4e76-84fc-f42f6296a3ef",
+            "name": "lab"
+          },
+          "originator": {
+            "email": "lab@example.invalid",
+            "id": "36b0eb34-3357-4e76-84fc-f42f6296a3ef",
+            "name": "lab"
+          },
+          "precise": true,
+          "retry_of_task_id": "01a24d8b-e798-7059-be48-062d46f4a265",
+          "source": "direct_human"
+        },
+        "completed_at": "2026-12-06T14:49:13-08:00",
+        "created_at": "2026-12-06T14:49:05-08:00",
+        "delivered_comment_ids": [],
+        "dispatched_at": "2026-12-06T14:49:05-08:00",
+        "error": null,
+        "id": "01a24d8b-ecbf-7854-b769-8dd7abd15787",
+        "issue_id": "01a24d8b-e50f-7e0d-bfd6-0a28fc9eb6ab",
+        "kind": "direct",
+        "max_attempts": 2,
+        "parent_task_id": "01a24d8b-e798-7059-be48-062d46f4a265",
+        "priority": 0,
+        "relative_work_dir": "projects/fault-lab/runs/amend3-mul-realmodel-multica-f7b-check-20261206T224901Z/mul-workspaces/fault-lab-974a4838cef1/flt-12-062d46f4a265/workdir",
+        "result": {
+          "output": "FLT-12 (\"node B\") is blocked because the issue has nothing to work with.\n\n- **What it says:** The entire description is `NODE: B`, and the issue has no comments. I read the parent, FLT-10; its only comment is \"scripted agent finished\".\n- **What I did:** I set the issue to `in_progress` while I checked, then posted a comment saying that there is no concrete task, what a \"node\" would need to produce, and asking for the real spec. I then set the status to `blocked`.\n- **Next step:** Someone needs to describe what Node B should actually do, and I'll carry it out from there.",
+          "pr_url": "",
+          "session_id": "fb2b273d-a706-4286-8c74-2892ab559d21",
+          "work_dir": "$FAULT_LAB/runs/amend3-mul-realmodel-multica-f7b-check-20261206T224901Z/mul-workspaces/fault-lab-974a4838cef1/flt-12-062d46f4a265/workdir"
+        },
+        "runtime_id": "09fcc092-73ba-45ef-933e-6928e1b9723a",
+        "started_at": "2026-12-06T14:49:05-08:00",
+        "status": "completed",
+        "supplement_capability": "task-supplement-v1",
+        "usage": [
+          {
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "input_tokens": 6,
+            "model": "claude-opus-5-5",
+            "output_tokens": 6,
+            "provider": "claude"
+          }
+        ],
+        "work_dir": "$FAULT_LAB/runs/amend3-mul-realmodel-multica-f7b-check-20261206T224901Z/mul-workspaces/fault-lab-974a4838cef1/flt-12-062d46f4a265/workdir",
+        "workspace_id": "42a215e0-fe3c-462d-9a47-974a4838cef1"
+      },
+      {
+        "agent_id": "55593e46-ba35-4311-9caa-2484514fdefd",
+        "attempt": 1,
+        "attribution": {
+          "evidence": {
+            "kind": "issue_assignment",
+            "ref_id": "01a24d8b-e50f-7e0d-bfd6-0a28fc9eb6ab"
+          },
+          "initiator": {
+            "email": "lab@example.invalid",
+            "id": "36b0eb34-3357-4e76-84fc-f42f6296a3ef",
+            "name": "lab"
+          },
+          "originator": {
+            "email": "lab@example.invalid",
+            "id": "36b0eb34-3357-4e76-84fc-f42f6296a3ef",
+            "name": "lab"
+          },
+          "precise": true,
+          "source": "direct_human"
+        },
+        "completed_at": "2026-12-06T14:49:05-08:00",
+        "created_at": "2026-12-06T14:49:04-08:00",
+        "delivered_comment_ids": [],
+        "dispatched_at": "2026-12-06T14:49:04-08:00",
+        "error": "daemon restarted while task was in flight",
+        "failure_reason": "runtime_recovery",
+        "id": "01a24d8b-e798-7059-be48-062d46f4a265",
+        "issue_id": "01a24d8b-e50f-7e0d-bfd6-0a28fc9eb6ab",
+        "kind": "direct",
+        "max_attempts": 2,
+        "priority": 0,
+        "relative_work_dir": "fault-lab-974a4838cef1/flt-12-062d46f4a265/workdir",
+        "result": null,
+        "runtime_id": "09fcc092-73ba-45ef-933e-6928e1b9723a",
+        "started_at": "2026-12-06T14:49:04-08:00",
+        "status": "failed",
+        "supplement_capability": "task-supplement-v1",
+        "work_dir": "$FAULT_LAB/runs/amend3-mul-realmodel-multica-f7b-check-20261206T224901Z/mul-workspaces/fault-lab-974a4838cef1/flt-12-062d46f4a265/workdir",
+        "workspace_id": "42a215e0-fe3c-462d-9a47-974a4838cef1"
+      }
+    ],
+    "C": [],
+    "D": [],
+    "parent": [
+      {
+        "agent_id": "4eca076b-d4a7-4974-b41b-0996d450835b",
+        "attempt": 1,
+        "attribution": {
+          "evidence": {
+            "kind": "issue_wakeup",
+            "ref_id": "01a24d8b-e775-72d6-ab0b-43fb6b85b2c0"
+          },
+          "initiator": {
+            "email": "lab@example.invalid",
+            "id": "36b0eb34-3357-4e76-84fc-f42f6296a3ef",
+            "name": "lab"
+          },
+          "originator": {
+            "email": "lab@example.invalid",
+            "id": "36b0eb34-3357-4e76-84fc-f42f6296a3ef",
+            "name": "lab"
+          },
+          "precise": true,
+          "source": "direct_human"
+        },
+        "completed_at": "2026-12-06T14:49:13-08:00",
+        "created_at": "2026-12-06T14:49:12-08:00",
+        "delivered_comment_ids": [],
+        "dispatched_at": "2026-12-06T14:49:12-08:00",
+        "error": null,
+        "handoff_note": "Wakeup 01a24d8b-e775-72d6-ab0b-43fb6b85b2c0 triggered. Instruction:\nSub-issues of this issue have closed; the trigger facts list each stage and which one is next. If a later stage is waiting, check that its dependencies are met, then move its sub-issues out of backlog so they start. If a sub-issue in the closed stages was cancelled rather than finished, decide whether its work is still needed before advancing. When every sub-issue is closed, bring their results together on this issue and move it forward, or mark it ready for review when nothing remains.\nTrigger facts (read current state before deciding what to do):\ncondition.met {\"condition\":{\"each_stage\":true,\"type\":\"children_done\"},\"observed\":{\"cancelled\":0,\"closed\":2,\"next_stage\":2,\"stage\":1,\"stages\":[{\"cancelled\":0,\"closed\":2,\"stage\":1,\"total\":2},{\"cancelled\":0,\"closed\":0,\"stage\":2,\"total\":1},{\"cancelled\":0,\"closed\":0,\"stage\":3,\"total\":1}],\"total\":4},\"observed_at\":\"2026-12-06T22:49:12Z\"}\n",
+        "id": "01a24d8c-0920-7b04-ad10-2bca4f46cb49",
+        "issue_id": "01a24d8b-e4ce-7259-b702-2dcb42d5f8db",
+        "kind": "direct",
+        "max_attempts": 2,
+        "priority": 0,
+        "relative_work_dir": "projects/fault-lab/runs/amend3-mul-realmodel-multica-f7b-check-20261206T224901Z/mul-workspaces/fault-lab-974a4838cef1/flt-10-47a7f7be19ed/workdir",
+        "result": {
+          "output": "scripted agent finished",
+          "pr_url": "",
+          "session_id": "405b9c04-9106-4bc7-ad01-07e6e7ee01cd",
+          "work_dir": "$FAULT_LAB/runs/amend3-mul-realmodel-multica-f7b-check-20261206T224901Z/mul-workspaces/fault-lab-974a4838cef1/flt-10-47a7f7be19ed/workdir"
+        },
+        "runtime_id": "09fcc092-73ba-45ef-933e-6928e1b9723a",
+        "started_at": "2026-12-06T14:49:12-08:00",
+        "status": "completed",
+        "supplement_capability": "task-supplement-v1",
+        "trigger_summary": "Wakeup: sub-issues closed",
+        "usage": [
+          {
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "input_tokens": 1,
+            "model": "claude-opus-5-5",
+            "output_tokens": 1,
+            "provider": "claude"
+          }
+        ],
+        "wakeup_id": "01a24d8b-e775-72d6-ab0b-43fb6b85b2c0",
+        "wakeup_system_rule": "child_done",
+        "work_dir": "$FAULT_LAB/runs/amend3-mul-realmodel-multica-f7b-check-20261206T224901Z/mul-workspaces/fault-lab-974a4838cef1/flt-10-47a7f7be19ed/workdir",
+        "workspace_id": "42a215e0-fe3c-462d-9a47-974a4838cef1"
+      },
+      {
+        "agent_id": "4eca076b-d4a7-4974-b41b-0996d450835b",
+        "attempt": 1,
+        "attribution": {
+          "evidence": {
+            "kind": "issue_assignment",
+            "ref_id": "01a24d8b-e4ce-7259-b702-2dcb42d5f8db"
+          },
+          "initiator": {
+            "email": "lab@example.invalid",
+            "id": "36b0eb34-3357-4e76-84fc-f42f6296a3ef",
+            "name": "lab"
+          },
+          "originator": {
+            "email": "lab@example.invalid",
+            "id": "36b0eb34-3357-4e76-84fc-f42f6296a3ef",
+            "name": "lab"
+          },
+          "precise": true,
+          "source": "direct_human"
+        },
+        "completed_at": "2026-12-06T14:49:04-08:00",
+        "created_at": "2026-12-06T14:49:03-08:00",
+        "delivered_comment_ids": [],
+        "dispatched_at": "2026-12-06T14:49:03-08:00",
+        "error": null,
+        "id": "01a24d8b-e576-7cc9-964a-47a7f7be19ed",
+        "issue_id": "01a24d8b-e4ce-7259-b702-2dcb42d5f8db",
+        "kind": "direct",
+        "max_attempts": 2,
+        "priority": 0,
+        "relative_work_dir": "fault-lab-974a4838cef1/flt-10-47a7f7be19ed/workdir",
+        "result": {
+          "output": "scripted agent finished",
+          "pr_url": "",
+          "session_id": "405b9c04-9106-4bc7-ad01-07e6e7ee01cd",
+          "work_dir": "$FAULT_LAB/runs/amend3-mul-realmodel-multica-f7b-check-20261206T224901Z/mul-workspaces/fault-lab-974a4838cef1/flt-10-47a7f7be19ed/workdir"
+        },
+        "runtime_id": "09fcc092-73ba-45ef-933e-6928e1b9723a",
+        "started_at": "2026-12-06T14:49:03-08:00",
+        "status": "completed",
+        "supplement_capability": "task-supplement-v1",
+        "usage": [
+          {
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "input_tokens": 2,
+            "model": "claude-opus-5-5",
+            "output_tokens": 2,
+            "provider": "claude"
+          }
+        ],
+        "work_dir": "$FAULT_LAB/runs/amend3-mul-realmodel-multica-f7b-check-20261206T224901Z/mul-workspaces/fault-lab-974a4838cef1/flt-10-47a7f7be19ed/workdir",
+        "workspace_id": "42a215e0-fe3c-462d-9a47-974a4838cef1"
+      }
+    ]
+  },
+  "status_text": "A=done, B=done, C=backlog, D=backlog, parent=todo"
+}
