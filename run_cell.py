@@ -149,6 +149,10 @@ def main():
                     help='openworker F6: the `workspace` option of team_spawn for A and B')
     ap.add_argument('--ow-approvals', default='always', choices=['always', 'only'],
                     help='openworker F10: approval mode of the builder type')
+    ap.add_argument('--ow-model-delay', type=float, default=None, metavar='SECONDS',
+                    help='openworker F10: the fake model endpoint sleeps this long before each reply (env FAULT_LAB_OW_MODEL_DELAY; default 0)')
+    ap.add_argument('--ow-human-delay', type=float, default=None, metavar='SECONDS',
+                    help='openworker F10: the host app answers the approval after this many seconds, not 8 (env FAULT_LAB_OW_HUMAN_DELAY)')
     ap.add_argument('--ow-platform', default='macos', choices=['macos', 'linux'],
                     help='openworker F1, F2, F7, F12a, F12b: linux = the worker is run by OpenWorker\'s own managed shell (server only)')
     ap.add_argument('--ow-recovery', default='docs', choices=list(faults.OW_RECOVERY),
@@ -189,7 +193,9 @@ def main():
         import run_ow
         return run_ow.main(['--fault', a.fault, '--label', a.label or 'trial-ow', '--timeout', str(min(a.timeout, 120)),
                             '--lead', a.reviewer or 'stamp', '--workspace-option', a.ow_workspace, '--approvals', a.ow_approvals, '--scope-tool', a.ow_scope_tool,
-                            '--platform', a.ow_platform, '--recovery', a.ow_recovery])
+                            '--platform', a.ow_platform, '--recovery', a.ow_recovery]
+                           + (['--model-delay', str(a.ow_model_delay)] if a.ow_model_delay is not None else [])
+                           + (['--human-delay', str(a.ow_human_delay)] if a.ow_human_delay is not None else []))
     if a.system == 'hermes-kanban':
         if a.fault != 'none' and a.fault not in faults.ORDER_HK:
             raise SystemExit('fault %s is not a hermes-kanban cell' % a.fault)

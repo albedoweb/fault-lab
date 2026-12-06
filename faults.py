@@ -181,6 +181,7 @@ PENDING_OW = []   # kept for old references: nothing is pending now, the Linux c
 OW_F2_TIMEOUT_S = 20
 OW_F12_TIMEOUT_S = 6      # F12: the managed shell's own timeout reclaims the attempt while fw still holds (hold 14 s)
 OW_RECOVERY = ('none', 'docs')
+OW_UNCAPPED_WAITS = 100000   # a cap the scripted lead can never reach: the team's model-call budget ends the run first
 # The `workspace` option of team_spawn (the team_spawn tool schema; docs: subagents.md, "Teams"; the coding preset's
 # lead instructions: "Builder instances get separate worktrees from the app-pinned base by default").
 OW_WORKSPACES = {
@@ -192,7 +193,7 @@ OW_WORKSPACES = {
 
 
 def build_ow(fault, lead='stamp', workspace='omitted', approvals='always', scope_tool='callback', platform='macos',
-             recovery='docs'):
+             recovery='docs', model_delay=None, human_delay=None):
     """OpenWorker cell plan: {spec, cfg, drive, cell}. `spec` is the fault.json fw reads; `drive` is read by the
     adapter's watcher; `cell` is written as cell.json and read by the host app and the fake endpoint (what is done by
     the scripted lead, the scripted model, or the host app's human gate rather than by fw)."""
@@ -237,6 +238,17 @@ def build_ow(fault, lead='stamp', workspace='omitted', approvals='always', scope
         spec = None                      # the gate is an approval interruption, not something fw does
         cell.update(builder_approvals=approvals, answer_delay_s={'B': 8, 'default': 0}, answer_id=tok, gate_nodes=['B'],
                     max_waits=85)  # team_wait_agent returns at once while a child waits for approval: the lead polls
+        if model_delay is not None or human_delay is not None:
+            # realistic timing (review item B5, amendment A3): the fake model answers after `model_delay` seconds, the human
+            # after `human_delay` seconds instead of 8. The lead's own cap on waits is removed (the team's model-call budget
+            # is the bound), and the watcher's limits leave room for the human delay. Not set = nothing changes.
+            if model_delay is not None:
+                cell['model_delay_s'] = model_delay
+            if human_delay is not None:
+                cell['answer_delay_s'] = {'B': human_delay, 'default': 0}
+                cell['human_delay_s'] = human_delay
+                drive = {'idle_limit': max(25, human_delay + 30), 'timeout': human_delay + 120}
+            cell['max_waits'] = OW_UNCAPPED_WAITS
     elif fam == 'F11':
         spec = None                      # the duplicate is made by the lead script: a second team_spawn of B
     return {'spec': spec, 'cfg': {}, 'daemon_flags': [], 'drive': drive, 'cell': cell}

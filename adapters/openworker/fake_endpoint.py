@@ -574,6 +574,8 @@ class H(BaseHTTPRequestHandler):
                'tools': tools, 'n_items': len(items)}
         with open(LOG, 'a') as f:
             f.write(json.dumps(rec) + '\n')
+        if CELL.get('model_delay_s'):
+            time.sleep(float(CELL['model_delay_s']))   # a model that takes time to answer (cell option; default none)
         dbg = E.get('FAKE_DEBUG_DIR')
         if dbg:
             os.makedirs(dbg, exist_ok=True)

@@ -453,6 +453,31 @@ def write_attribution(run_dir):
     return out
 
 
+def wait_summary(endpoint_log, ledger, budget, node='B'):
+    """F10 with a realistic timing: what the lead's polling cost while the child waited for the human. Pure function.
+    `endpoint_log`: records of fake_endpoint.log (t, who); `ledger`: ledger events (human_request / human_answer of `node`);
+    `budget`: the team snapshot's budget (model_calls, limits.maxModelCalls, stop_reason). Missing data stays None, never 0."""
+    req = next((e['ts'] for e in ledger if e.get('event') == 'human_request' and e.get('node') == node), None)
+    ans = next((e['ts'] for e in ledger if e.get('event') == 'human_answer' and e.get('node') == node), None)
+    budget = budget or {}
+    total = budget.get('model_calls')
+    limit = (budget.get('limits') or {}).get('maxModelCalls')
+    out = {'human_request_ts': req, 'human_answer_ts': ans, 'waited_s': None, 'lead_calls_while_waiting': None,
+           'lead_calls_per_minute': None, 'endpoint_calls_total': len(endpoint_log), 'team_model_calls': total,
+           'max_model_calls': limit, 'budget_stop_reason': budget.get('stop_reason')}
+    end = ans if ans is not None else (max((r['t'] for r in endpoint_log), default=None) if req is not None else None)
+    if req is not None and end is not None:
+        n = sum(1 for r in endpoint_log if r.get('who') == 'lead' and req <= r['t'] <= end)
+        out['waited_s'] = round(end - req, 3)
+        out['lead_calls_while_waiting'] = n
+        out['lead_calls_per_minute'] = round(n * 60.0 / (end - req), 1) if end > req else None
+    exhausted = total is not None and limit is not None and total >= limit
+    out['budget_exhausted'] = exhausted if total is not None and limit is not None else None
+    out['budget_ran_out_before_answer'] = (exhausted and (ans is None or not any(r['t'] > ans for r in endpoint_log))
+                                           if out['budget_exhausted'] is not None else None)
+    return out
+
+
 def _lines(path):
     try:
         with open(path, 'rb') as f:

@@ -54,6 +54,11 @@ def sanitize(text, lab):
     return text
 
 
+def _env_float(name):
+    v = os.environ.get(name)
+    return float(v) if v not in (None, '') else None
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--fault', required=True, choices=['none'] + faults.ORDER_OW + faults.ORDER_OW_LINUX)
@@ -72,6 +77,10 @@ def main(argv=None):
                          'F12a, F12b; every other cell runs on macOS with the app-callback worker')
     ap.add_argument('--recovery', default='docs', choices=list(faults.OW_RECOVERY),
                     help='F7 (linux): what the host app does after the engine died: docs = reattach as the docs say; none = nothing')
+    ap.add_argument('--model-delay', type=float, default=_env_float('FAULT_LAB_OW_MODEL_DELAY'), metavar='SECONDS',
+                    help='F10: the fake model endpoint sleeps this long before each reply (env FAULT_LAB_OW_MODEL_DELAY; default none)')
+    ap.add_argument('--human-delay', type=float, default=_env_float('FAULT_LAB_OW_HUMAN_DELAY'), metavar='SECONDS',
+                    help='F10: the host app answers the approval after this many seconds instead of 8 (env FAULT_LAB_OW_HUMAN_DELAY)')
     ap.add_argument('--timeout', type=int, default=120)
     ap.add_argument('--idle', type=float, default=None, help='override the cell\'s idle limit (seconds)')
     a = ap.parse_args(argv)
@@ -107,7 +116,8 @@ def main(argv=None):
     sh('git', '-C', ws, *gi, 'add', 'README.md')
     sh('git', '-C', ws, *gi, 'commit', '-q', '-m', 'toy repository')
     plan = faults.build(a.fault, 'openworker', lead=a.lead, workspace=a.workspace_option, approvals=a.approvals, scope_tool=a.scope_tool,
-                       platform=a.platform, recovery=a.recovery)
+                       platform=a.platform, recovery=a.recovery,
+                       **(dict(model_delay=a.model_delay, human_delay=a.human_delay) if a.fault.startswith('F10') and a.platform != 'linux' else {}))
     spec = plan['spec']
     plan['cell']['ledger'] = os.path.join(run_dir, 'ledger.jsonl')
     with open(os.path.join(run_dir, 'cell.json'), 'w') as f:
@@ -243,6 +253,22 @@ def main(argv=None):
             verdict = json.load(f)
     except Exception:
         verdict = {}
+    timing = {}
+    if 'model_delay_s' in plan['cell'] or 'human_delay_s' in plan['cell']:
+        timing = {'ow_model_delay_s': plan['cell'].get('model_delay_s'), 'ow_human_delay_s': plan['cell'].get('human_delay_s')}
+        try:
+            def _jl(p_):
+                with open(p_) as f_:
+                    return [json.loads(x) for x in f_ if x.strip()]
+            with open(os.path.join(run_dir, 'host', 'team.json')) as f_:
+                budget = (json.load(f_).get('snapshot') or {}).get('budget')
+            timing['wait_summary'] = adapter.wait_summary(_jl(os.path.join(run_dir, 'fake_endpoint.log')),
+                                                          _jl(os.path.join(run_dir, 'ledger.jsonl')), budget)
+        except Exception as e:  # missing files: say so, do not invent numbers
+            timing['wait_summary'] = {'error': repr(e)}
+        verdict['ow_timing'] = timing
+        with open(os.path.join(run_dir, 'verdict.json'), 'w') as f_:
+            json.dump(verdict, f_, indent=2)
     head = sh('git', '-C', REPO, 'rev-parse', 'HEAD').stdout.strip()
     dirty = bool(sh('git', '-C', REPO, 'status', '--porcelain', '--', 'fw', 'oracle', 'adapters', 'run_cell.py').stdout.strip())
     counted = a.label.split('-')[0] == 'counted'  # the pre-registered label prefix (prereg/PREREG.md)
@@ -255,7 +281,7 @@ def main(argv=None):
           'phases_s': {k: round(v, 3) for k, v in phases.items()}, 'slowest_phase': slow,
           'lead': a.lead, 'workspace_option': a.workspace_option, 'platform': a.platform,
           'recovery': a.recovery if a.fault.startswith('F7') and a.platform == 'linux' else None,
-          'builder_approvals': plan['cell'].get('builder_approvals'), 'scope_tool': a.scope_tool, 'oracle': verdict.get('oracle'), 'status_text': verdict.get('status_text'), 'notes': notes}
+          'builder_approvals': plan['cell'].get('builder_approvals'), 'scope_tool': a.scope_tool, 'oracle': verdict.get('oracle'), 'status_text': verdict.get('status_text'), 'notes': notes, **timing}
     with open(os.path.join(run_dir, 'run.json'), 'w') as f:
         json.dump(rj, f, indent=2)
 
