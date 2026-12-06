@@ -1,0 +1,72 @@
+{
+  "run_id": "amend3-ows-f2-stamp-20261206T233248Z",
+  "label": "amend3-ows",
+  "counted": false,
+  "system": "openworker",
+  "fault": "F2",
+  "started_utc": "2026-12-06T23:32:48.149777+00:00",
+  "harness_commit": "970f74b191891002e3b60a30b5408643073a85a7",
+  "harness_dirty": false,
+  "versions": {
+    "node": "v24.22.2",
+    "sdk_package": "@openworkerai/harness-sdk@0.1.0-beta.6",
+    "runtime_optional_deps": {
+      "@openworkerai/harness-runtime-darwin-arm64": "0.1.0-beta.6",
+      "@openworkerai/harness-runtime-darwin-x64": "0.1.0-beta.6",
+      "@openworkerai/harness-runtime-win32-x64": "0.1.0-beta.6",
+      "@openworkerai/harness-runtime-win32-arm64": "0.1.0-beta.6",
+      "@openworkerai/harness-runtime-linux-x64": "0.1.0-beta.6",
+      "@openworkerai/harness-runtime-linux-arm64": "0.1.0-beta.6"
+    },
+    "runtime_package": "harness-runtime-darwin-arm64@0.1.0-beta.6",
+    "openworker_source_commit": "83dc779b6e6f36316b4886a7ba460b687d5ae183",
+    "mode": "team (lead + builder instances), scripted lead behind a fake Responses endpoint",
+    "state": "sqlite, sandbox ON (OpenShell, SDK default)",
+    "sandbox": {
+      "openshell_cli": "openshell 0.0.116",
+      "docker_server": "29.10.1 linux aarch64 kernel 7.0.14-linuxkit",
+      "gateway": {
+        "version": "0.0.116",
+        "compute_drivers": [
+          {
+            "capabilities": {
+              "driver_name": "docker",
+              "driver_version": "29.10.1"
+            },
+            "name": "docker"
+          }
+        ]
+      },
+      "runner_sha256": "663c59e747a28a0ae9befe664222f381c4619fbe265782f3718333c9d7f0d376",
+      "runner_file": "openworker-harness"
+    },
+    "worker_path": "OpenWorker managed shell (coding.run_shell) inside its OpenShell sandbox, fw run by the sandbox runner"
+  },
+  "build_note": "OpenWorker SDK 0.1.0-beta.x as installed from npm, source commit pinned in versions; scripted lead behind a fake Responses endpoint; trial run, not a counted result",
+  "host": {
+    "os": "macOS-26.7-arm64-arm-64bit-Mach-O",
+    "python": "3.15.2"
+  },
+  "phases_s": {
+    "setup": 0.165,
+    "service_start": 0.124,
+    "fault_run": 1.637,
+    "oracle": 0.053,
+    "cleanup": 0.486,
+    "total": 2.468
+  },
+  "slowest_phase": "fault_run",
+  "lead": "stamp",
+  "workspace_option": "omitted",
+  "platform": "linux",
+  "recovery": null,
+  "sandbox": "openshell",
+  "builder_approvals": "never",
+  "scope_tool": "callback",
+  "oracle": "INCONCLUSIVE",
+  "status_text": "A=None, B=None, C=None, D=None",
+  "notes": [
+    "SANDBOX ON, REFUSED: creating the team failed (Remote: Harness rejected the request; inspect its configuration or durable session state)",
+    "diagnostic single session: status failed; events: sandbox_creating {\"name\": \"owr-d5cf5e0f3dba\"}; sandbox_ready {\"enforcement\": \"full\", \"name\": \"owr-d5cf5e0f3dba\", \"provider\": \"openshell\"}; sandbox_closed {\"name\": \"owr-d5cf5e0f3dba\"}; turn_completed {\"error\": \"MCP process exited (126)\", \"status\": \"failed\"}"
+  ]
+}

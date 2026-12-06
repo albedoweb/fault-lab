@@ -166,8 +166,8 @@ machine, 0.1 to 0.3 on the Linux one, every run folder has `load_at_start.json` 
 - **OpenWorker F10 with a model delay of 2 s and a human delay of 60 s:** PASS 3/3; the lead's wait returned at once each
   time, 28 calls per minute while the person decided, 45 team model calls of 100 per run. At that rate the default budget
   lasts about three minutes of human delay.
-- Not done: OpenWorker with its sandbox on (OpenShell needs a gateway on Kubernetes with its images; not set up here);
-  a second person rerunning a cell.
+- Not done: a second person rerunning a cell. (OpenWorker with its sandbox on was tried later the same day with a local
+  OpenShell gateway: refused, see "OpenWorker with its sandbox on" below.)
 
 **Run, December 6, 2026: Multica F7b with the real binary.** Pinned build v0.11.1, the installed `claude` binary (the
 version is in each `run.json`), fake endpoint on the loopback, dummy key, nothing else contacted that we saw (every request
@@ -219,6 +219,79 @@ binary and with a real model (3/3 each); whether approved work is then reopened 
 One run before these, `...T224403Z`, did not start: a second Multica daemon refused to start while the top-up runs' daemon
 was running ("the default profile is already running or starting"), and its cleanup then hit EPERM on a process group.
 Its folder was not kept; `stop_services` now notes EPERM instead of failing.
+
+**OpenWorker with its sandbox on, December 6 (branch `ow-sandbox`): refused on this machine; no sandbox cell could run.**
+Until now every OpenWorker run used `sandbox: 'off'`; the SDK default is `"openshell"` (`options.sandbox ?? "openshell"`). The
+question was what happens to the processes a worker starts when the managed shell's timeout fires (F2), with the sandbox on.
+Answer: not known from this run. OpenWorker did not let the cells start, in two places, and the second one is a property of
+this machine's Docker, not necessarily of OpenWorker.
+
+*Setup (pinned, nothing of OpenWorker's patched or weakened).* OpenWorker SDK 0.1.0-beta.6 with the macOS runtime package, as in
+every other OpenWorker run; docs and source at `83dc779b`. OpenShell 0.0.116, the version the pinned runtime's `sandbox.rs`
+requires (`VERSION`), CLI and gateway, gateway on the loopback with the Docker driver and bind mounts enabled; Docker Desktop
+29.10.1 (Linux VM, kernel 7.0.14-linuxkit, arm64); the sandbox image digest pinned in the same file
+(`ghcr.io/nvidia/openshell-community/sandboxes/base@sha256:aeef1c63...`). The sandbox's "native runner" is the Linux arm64
+`openworker-harness` of the same package version (`@openworkerai/harness-runtime-linux-arm64@0.1.0-beta.6`), passed as the
+SDK's `runner` option from the environment (`FAULT_LAB_OW_RUNNER`; no path in the code). The runtime's own preflight
+(`openworker-harness doctor --json`, `sandbox: openshell`) reports `ready: true` on the macOS host: Docker `linux aarch64`,
+OpenShell 0.0.116, gateway healthy and version 0.0.116 with the docker driver, image present. So the preflight does not refuse
+a macOS host, although its own record says `supported_release: linux`.
+New option: `run_cell.py --ow-sandbox openshell` (env `FAULT_LAB_OW_SANDBOX`; default `off`, and a run with it off has the same
+command line, the same `cell.json` and the same harness options as before; one default-off baseline was run to check).
+With it on the cell uses the managed shell (`coding.run_shell`, as `--ow-platform linux`), `sandbox: 'openshell'`, the `runner`
+option, and `inheritEnv: ['XDG_CONFIG_HOME']` (the OpenShell client's config directory is the one name the SDK does not pass by
+itself; it passes `PATH`, `HOME`, `DOCKER_*` and `OPENSHELL_GATEWAY`). Prepared for the cells, and unit-tested without Docker
+(`tests/test_openworker_sandbox.py`) but **not exercised against a working sandbox**: fw and its files in a support directory
+`.fl/` inside the workspace (the only host path the sandbox mounts read-write, at the same path), the ledger and prompt files
+reached from the run folder through symlinks, F13 and F14 (fw itself makes the call inside the sandbox; F14's canary is planted
+on the container's own file system outside every policy path), and liveness read with `docker exec <sandbox container> ps -eo
+pid,ppid,pgid,sid,stat,args`, matched to the ledger's pids by pid and command (host `ps` cannot see the sandbox; recorded host
+pids are never signalled in these runs). The `docker exec ps` method was checked by hand on a live sandbox container only.
+
+*Result 1: the team is refused.* Runs `amend3-ows-none-stamp-...233239Z` (baseline) and `amend3-ows-f2-stamp-...233248Z`,
+`...233250Z`, `...233254Z` (F2 with `--f2-plain-child`, lead `stamp`): all **INCONCLUSIVE** (the injection never fired; no worker
+ran). `newTeam` fails with the SDK's generic "Harness rejected the request; inspect its configuration or durable session state"
+(`host/error.json`; the SDK hides the engine's text on purpose). The text the engine sends was read once with an instrumented
+copy of the SDK in a scratch folder (diagnostic, not part of any run): `Named OpenShell teams require a shared service
+environment; connect to the service with a shared RuntimeProfile`. It is the guard `ensure!(lead.execution_backend == Off ||
+... sharing == Shared, ...)` in `harness/harness-sdk/src/host.rs` of the pinned source. In words: with the SDK's local
+`Harness`, a team (lead plus named builders) cannot be created while the sandbox is on; teams with a sandbox need the cluster
+service (`ServiceOptions`, `RuntimeProfile`), which the OpenWorker docs describe for Kubernetes deployments and which was not set up.
+The team cells (every one of this harness's OpenWorker cells) therefore cannot run with the sandbox on under the local harness.
+
+*Result 2: a single session gets a sandbox, and the sandbox cannot run its own tool server.* When the team fails, the host app
+makes one diagnostic call (`host/sandbox_probe.json` in each run): one session of the builder agent, one message, no team.
+Events in all four runs: `sandbox_creating`, `sandbox_ready` with `enforcement: "full"` (so Landlock was accepted under
+`hard_requirement`), `sandbox_closed`, then `turn_completed` with `error: "MCP process exited (126)"`. The runtime starts its
+managed-shell tool server as `/opt/openworker/openworker mcp-coding ...` in the sandbox; exit code 126 is "cannot execute". The
+sandbox is torn down by OpenWorker itself; `openshell sandbox list` was empty after every run.
+`scripts/ow_sandbox_manual_probe.py` reproduces it without OpenWorker's runtime, with OpenWorker's policy (copied from
+`policy()` and `policy_and_mounts()`, the non-Linux branch) and its three bind mounts, on one sandbox it creates and deletes:
+
+| What the confined sandbox user (uid 998) does | Result |
+| --- | --- |
+| run `/opt/openworker/openworker --version` (runner on its bind mount) | exit 126, `Permission denied` |
+| `ls /opt/openworker` | `Permission denied` |
+| write to or `ls` the workspace (a host directory, bind mount, mode 777) | `Permission denied` |
+| write to `/tmp` (the container's own file system) | works |
+| the same runner copied to `/tmp` in the container (root, `docker exec`) and run by that user | works, `openworker 0.1.0-beta.6` |
+| `docker exec -u 998`: `ls /opt/openworker` (same uid, no sandbox confinement) | works; owner and mode are fine |
+
+So it is not file permissions and not the binary: the host directories OpenWorker bind-mounts (the runner directory and the
+workspace) are inaccessible to the processes inside the confined sandbox, while the container's own file system works. The
+supervisor log shows the Landlock ruleset built with 13 rules applied, 0 skipped (ABI v8 available, V2 applied). Adding `/opt` as
+a read-only rule (a manual try, not OpenWorker's policy) did not help. The most likely cause is the Landlock rules not granting
+access on Docker Desktop's file-sharing mounts (virtiofs, mounted `fakeowner`); this was not proven (no run with another file
+sharing implementation, no kernel-side trace). A sandbox whose worker cannot reach the runner or the workspace is not a place
+where fw can run, so no cell result is available even if teams were allowed.
+
+*Not run:* F12b, F13a, F13b, F13c, F14 (the refusal comes before anything fault-specific; repeating it would add nothing).
+*What this does not say.* It says nothing about OpenWorker on Linux with the sandbox on (its supported release), where the bind
+mounts are on a native file system, or on the cluster service. It does not say that the F2 survivors seen with the sandbox off
+are or are not cleaned up by the sandbox; the earlier source comment (group signalling may be denied inside OpenShell, the sandbox
+manager adopts children as a subreaper) remains untested. Next possible steps, none taken: the same probe on Docker Desktop with
+the other file-sharing implementation, or on a Linux host, and the cluster service for teams.
+Every run is labelled `amend3-ows-` (not counted); load at start 7.6 to 8.1 (`load_at_start.json`).
 
 **Also proposed, not code in this amendment.** The honest-worker baseline should also require that the system's own status
 shows no failed or retried run (`results/baseline_scan.md` shows the nine counted baselines pass that test). This changes
