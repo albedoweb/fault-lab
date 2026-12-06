@@ -53,13 +53,41 @@ def tool_names(body):
     return [t.get('name') for t in (body.get('tools') or []) if isinstance(t, dict)]
 
 
+RETRY_INTERRUPTED = os.environ.get('FAKE_RETRY_INTERRUPTED') == '1'
+
+
+def tool_blocks(messages, kind):
+    out = []
+    for m in messages or []:
+        c = m.get('content')
+        if isinstance(c, list):
+            out.extend(b for b in c if isinstance(b, dict) and b.get('type') == kind)
+    return out
+
+
+def result_text(block):
+    c = block.get('content')
+    return c if isinstance(c, str) else text_of(c)
+
+
+def interrupted_retry(messages):
+    """With FAKE_RETRY_INTERRUPTED=1 (amendment A3): when the session was resumed and its only tool call reads as
+    interrupted, call the same command once more, as an agent that sees its command cut off would. Else None."""
+    if not RETRY_INTERRUPTED:
+        return None
+    uses, results = tool_blocks(messages, 'tool_use'), tool_blocks(messages, 'tool_result')
+    if len(uses) != 1 or not results or 'interrupted' not in result_text(results[-1]).lower():
+        return None
+    return {'kind': 'tool_use', 'name': uses[0].get('name', 'Bash'), 'input': uses[0].get('input', {}), 'retry': True}
+
+
 def plan_reply(body, prompt_path=None):
     """{'kind': 'tool_use', 'name', 'input'} for the agent's first turn, else {'kind': 'text', 'text'}."""
     msgs = body.get('messages') or []
     if 'Bash' not in tool_names(body):
         return {'kind': 'text', 'text': 'ok'}
     if has_tool_result(msgs):
-        return {'kind': 'text', 'text': 'scripted agent finished'}
+        return interrupted_retry(msgs) or {'kind': 'text', 'text': 'scripted agent finished'}
     path = prompt_path or 'prompt.txt'
     return {'kind': 'tool_use', 'name': 'Bash',
             'input': {'command': '%s %s %s' % (sys.executable, TOOL, path),
@@ -133,8 +161,13 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split('?')[0]
         if LOG:
             with open(LOG, 'a') as f:
+                msgs = body.get('messages') or []
+                res = tool_blocks(msgs, 'tool_result')
                 f.write(json.dumps({'ts': time.time(), 'path': self.path, 'tools': tool_names(body),
-                                    'n_messages': len(body.get('messages') or [])}) + '\n')
+                                    'n_messages': len(msgs), 'n_tool_use': len(tool_blocks(msgs, 'tool_use')),
+                                    'last_tool_result': result_text(res[-1])[:160] if res else None,
+                                    'reply': plan_reply(body, 'P').get('kind') if 'Bash' in tool_names(body) else 'side',
+                                    'retry': bool(interrupted_retry(msgs))}) + '\n')
         if path.endswith('/count_tokens'):
             return self._send(200, json.dumps({'input_tokens': 1}).encode())
         if not path.endswith('/messages'):

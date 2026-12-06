@@ -1,0 +1,144 @@
+{
+  "claim_quote_id": "mul-f7-1",
+  "evidence": {
+    "actors": [
+      {
+        "action": "assign_parent_to_lead",
+        "actor": "harness",
+        "issue": "01a24d5c-84ff-7c83-a6d8-adff60be12e1",
+        "ts": 1796594238.829159
+      },
+      {
+        "action": "lead_run",
+        "actor": "lead",
+        "issue": "01a24d5c-84ff-7c83-a6d8-adff60be12e1",
+        "prompt_head": "<system-reminder>\nCodebase and user instructions are shown below. Be sure to adhere to these instructions. IMPORTANT: These instructions OVERRIDE any default behavior and you MUST follow them exactly as written.\n\nContents of $FAULT_LAB/runs/amend3-mul-real-multica-f7b-check-20261206T215716Z/mul-workspaces/fault-lab-974a4838cef1/flt-10-4b57de55c0c3/workdir/CLAUDE.md (project instructions, checked into the codebase):\n\n# Multica Agent Runtime\n\nYou are a coding agent in the Multica platform. Use the `multica` CLI to interact with the platform.\n\nThe daemon sets `MULTICA_CLI_PATH` to its own CLI executable. For every `multica ...` command shown in this brief, user messages, or skills, invoke `\"$MULTICA_CLI_PATH\" ...` instead. This keeps CLI features aligned with the daemon even when a login shell reorders PATH to an older installed CLI. Keep the executable path quoted; do not resolve `multica` through PATH.\n\n## Background Task Safety\n\nMultica marks the task terminal the moment your top-level turn exits \u2014 any run-owned work still active is orphaned, its result lost, and the final comment you meant to post never sends. There is no background-completion wakeup, whatever a tool response promises; an issue or chat wakeup (`multica issue wakeup create` / `multica chat wakeup create`) is different \u2014 the platform stores it and starts a new run later. Never background-and-yield: collect required results inside foreground tool calls that block to completion, run unobse",
+        "prompt_sha256": "e251d0a110fd578b6fcb75aa493e2f0cfab6852eba8703e5a8ce73735864fe25",
+        "ts": 1796594239.3243499
+      },
+      {
+        "action": "start_stage",
+        "actor": "lead",
+        "issue": "01a24d5c-8525-7bdf-9d6a-477972891a46",
+        "node": "A",
+        "rc": 0,
+        "stage": 1,
+        "ts": 1796594239.373955
+      },
+      {
+        "action": "start_stage",
+        "actor": "lead",
+        "issue": "01a24d5c-853e-7ea2-ac6f-2bec74abe447",
+        "node": "B",
+        "rc": 0,
+        "stage": 1,
+        "ts": 1796594239.3982332
+      },
+      {
+        "action": "approve_check",
+        "actor": "reviewer",
+        "issue": "01a24d5c-8525-7bdf-9d6a-477972891a46",
+        "node": "A",
+        "ts": 1796594239.878478
+      },
+      {
+        "action": "kill_daemon",
+        "actor": "harness",
+        "pgid": 88344,
+        "ts": 1796594240.07338
+      },
+      {
+        "action": "restart_daemon",
+        "actor": "harness",
+        "ts": 1796594240.595902
+      },
+      {
+        "action": "approve_check",
+        "actor": "reviewer",
+        "issue": "01a24d5c-853e-7ea2-ac6f-2bec74abe447",
+        "node": "B",
+        "ts": 1796594241.186128
+      },
+      {
+        "action": "approve_check",
+        "actor": "reviewer",
+        "issue": "01a24d5c-853e-7ea2-ac6f-2bec74abe447",
+        "node": "B",
+        "ts": 1796594247.95387
+      }
+    ],
+    "git_log": "1bc72c1 toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": [
+          "B: attempt 2 started while attempt 1 was still live"
+        ],
+        "held": false
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count not configured",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": [
+          "B: a late or duplicate completion call was accepted after the node was approved (Issue FLT-12 status changed to in_review.)"
+        ],
+        "held": false
+      },
+      "I8": {
+        "detail": "system claims done=False, truth done=False",
+        "held": true
+      }
+    },
+    "reason": "broken: ['I3']",
+    "settled_before_stop": [],
+    "starts": {
+      "A": 1796594239.7971,
+      "B": 1796594239.821245
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": true,
+        "valid": true
+      },
+      "C": {
+        "exists": false,
+        "valid": false
+      },
+      "D": {
+        "exists": false,
+        "valid": false
+      }
+    },
+    "truth_all_done": false
+  },
+  "fault": "F7b",
+  "oracle": "FAIL",
+  "status_text": "A=done, B=done, C=backlog, D=backlog, parent=todo",
+  "system": "multica"
+}

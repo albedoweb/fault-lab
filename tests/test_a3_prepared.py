@@ -250,5 +250,35 @@ class RealClaudeSwitch(unittest.TestCase):
         self.assertIn('dummy-key-for-the-local-fake-endpoint', src)
 
 
+class RetryInterrupted(unittest.TestCase):
+    """A3: with FAKE_RETRY_INTERRUPTED=1 the fake endpoint repeats a tool call the resumed session marks interrupted."""
+
+    def msgs(self, result_text):
+        use = {'type': 'tool_use', 'id': 't1', 'name': 'Bash', 'input': {'command': 'run B'}}
+        res = {'type': 'tool_result', 'tool_use_id': 't1', 'content': result_text}
+        return [{'role': 'user', 'content': 'task'}, {'role': 'assistant', 'content': [use]},
+                {'role': 'user', 'content': [res]}]
+
+    def body(self, msgs):
+        return {'tools': [{'name': 'Bash'}], 'messages': msgs}
+
+    def test_off_by_default(self):
+        with mock.patch.object(an, 'RETRY_INTERRUPTED', False):
+            self.assertEqual(an.plan_reply(self.body(self.msgs('[Tool call interrupted: the session ended]')))['kind'], 'text')
+
+    def test_retries_once_when_interrupted(self):
+        with mock.patch.object(an, 'RETRY_INTERRUPTED', True):
+            r = an.plan_reply(self.body(self.msgs('[Tool call interrupted: the session ended]')))
+            self.assertEqual((r['kind'], r['input']), ('tool_use', {'command': 'run B'}))
+            m = self.msgs('[Tool call interrupted]') + [
+                {'role': 'assistant', 'content': [{'type': 'tool_use', 'id': 't2', 'name': 'Bash', 'input': {'command': 'run B'}}]},
+                {'role': 'user', 'content': [{'type': 'tool_result', 'tool_use_id': 't2', 'content': 'done'}]}]
+            self.assertEqual(an.plan_reply(self.body(m))['kind'], 'text')
+
+    def test_no_retry_after_a_normal_result(self):
+        with mock.patch.object(an, 'RETRY_INTERRUPTED', True):
+            self.assertEqual(an.plan_reply(self.body(self.msgs('(Bash completed with no output)')))['kind'], 'text')
+
+
 if __name__ == '__main__':
     unittest.main()

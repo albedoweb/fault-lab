@@ -193,7 +193,8 @@ class Multica:
             raise RuntimeError('port %d is taken by another process; not starting the fake endpoint' % FAKE_MODEL_PORT)
         log = open(os.path.join(self.run_dir, 'fake_model.log'), 'w')
         e = {'PATH': '/usr/bin:/bin:/usr/sbin:/sbin', 'FAKE_RUN_DIR': self.run_dir,
-             'FAKE_TOOL': os.path.join(HERE, 'standin_tool.py'), 'FAKE_LOG': os.path.join(self.run_dir, 'fake_model.jsonl')}
+             'FAKE_TOOL': os.path.join(HERE, 'standin_tool.py'), 'FAKE_LOG': os.path.join(self.run_dir, 'fake_model.jsonl'),
+             'FAKE_RETRY_INTERRUPTED': os.environ.get('FAULT_LAB_FAKE_RETRY_INTERRUPTED', '')}
         p = subprocess.Popen([sys.executable, os.path.join(HERE, 'anthropic_endpoint.py'), str(FAKE_MODEL_PORT)], env=e,
                              stdout=log, stderr=log, start_new_session=True)
         self.procs.append({'name': 'fake_model', 'pid': p.pid, 'pgid': p.pid})

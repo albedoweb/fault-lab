@@ -106,10 +106,11 @@ one-minute load average is below 20 (recorded per run in `load_at_start.json`, t
   adapter was not changed for the amendment runs; none of the three new runs took this path.
 - **Reporting.** The article states the counted result and the amendment result for both cells, labelled as such.
 
-## A3 (draft, December 6, 2026): not approved, nothing run
+## A3 (draft, December 6, 2026): one cell run, the others not run
 
-Status: **draft prepared after an independent review of the counted results; no run has been made for it, and the owner has
-not approved it.** It would add runs and one adapter switch after the counted pass, as A1 and A2 did, so it is also a
+Status: **draft prepared after an independent review of the counted results. The owner approved running Multica with the
+real agent binary before publication (December 6); that cell has run, see "Run, December 6" below. The other cells have not
+run and are not approved.** It would add runs and one adapter switch after the counted pass, as A1 and A2 did, so it is also a
 departure from PREREG section 8, item 4 ("No other cell is repeated") for the cells it repeats; it is listed here for that
 reason. Code is in this repository and unit-tested (`tests/test_a3_prepared.py`); the commands are in `scripts/a3_cells.sh`
 (placeholders for local paths, load gate below 20, labels `amend3-...`, so `counted` is false).
@@ -143,6 +144,30 @@ count, quota probes) and whether the endpoint's stub answers satisfy it; (3) whe
 group kill reaches the binary and its tool process at all). Any of these may need a change to the endpoint or the environment
 before the first run; that is why the script starts with one run and stops. If (1) cannot be made to work without a real key
 or the network, the cell is dropped and this entry says so.
+
+**Run, December 6, 2026: Multica F7b with the real binary.** Pinned build v0.11.1, the installed `claude` binary (the
+version is in each `run.json`), fake endpoint on the loopback, dummy key, nothing else contacted that we saw (every request
+the binary made is in `fake_model.jsonl`). Unknowns (1) to (3) above resolved without a change: the binary accepted the dummy
+key and the loopback URL, its side requests were answered by the stub, and the worker received the `MULTICA_*` variables (its
+completion calls went through). Four runs, labels `amend3-mul-real-...`:
+
+- `...20261206T215440Z`, endpoint as first written: **REFUSED_OK**. Observed from the real binary: after the daemon's process
+  group was killed, the first `claude` process for B was still alive; its Bash tool finished 8 s later and it sent its next
+  request to the endpoint. Multica's retry (attempt 2, failure reason `runtime_recovery` on attempt 1) **resumed the same
+  `claude` session** (one session file, one session id for both). In the resumed session the first tool call reads
+  "[Tool call interrupted: the session ended before this call's result was recorded]"; the endpoint, as written, then ended the
+  turn, so no second worker started and nothing was reopened.
+- `FAULT_LAB_FAKE_RETRY_INTERRUPTED=1` (endpoint change made after that run, `anthropic_endpoint.py`, unit-tested): when a
+  resumed session's only tool call reads as interrupted, the scripted reply calls the same command once more, as an agent
+  that sees its command cut off would. Three runs, `...215716Z`, `...215751Z`, `...215814Z`: **FAIL 3/3**, I3 (B's attempt 2
+  started while attempt 1 was live) and I7 (attempt 1's late completion was accepted after B was approved, reopening it), the
+  same pair as the counted stand-in runs.
+
+What this settles and what it does not. Settled, by the real binary: the agent process and its tool child survive the daemon's
+group kill (unknown (4)), and the retry runs alongside it on the same session. Not settled: whether a real model, shown the
+"interrupted" line, reruns the command. The retry choice in the three FAIL runs is scripted; the first run shows the other
+choice. So the Multica finding now reads: after a daemon crash, the old agent keeps running while Multica starts a retry on
+the same session; if the retried agent redoes the work, the late completion reopens approved work (v0.11.1).
 
 **Also proposed, not code in this amendment.** The honest-worker baseline should also require that the system's own status
 shows no failed or retried run (`results/baseline_scan.md` shows the nine counted baselines pass that test). I4's
