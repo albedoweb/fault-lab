@@ -771,8 +771,8 @@ its private words finds nothing).
   0.1.0-beta.6), a git clone of the branch from a bundle, the scratch lab and the runs. No sudo, no system package, no
   firewall or service change. Listening ports of mine: only the fake endpoint on `127.0.0.1:18951` while a run lasts; the engine
   talks to the host over a pipe.
-- Left: nothing running. After the last run `ps` shows no process of mine and `ss -ltn` lists the same 16 lines as before; the
-  memory service and its tunnel are still active. The folder stays for the counted step (the owner can delete it).
+- Left: nothing running. After the last run `ps` shows no process of mine and `ss -ltn` lists the same listening sockets as before.
+  The folder stays for the counted step (the owner can delete it).
 
 ### How it is wired
 
