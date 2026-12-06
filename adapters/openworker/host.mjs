@@ -19,9 +19,9 @@
 // Writes into --out: events.jsonl (every event of the lead's run, one JSON per line), result.json, team.json
 // (snapshot, members, board history, per-instance state), reference.json (team reference for a later resume).
 // The model key is a fake string from the environment (FAKE_KEY); no real provider is ever contacted.
-import { appendFileSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { spawn } from 'node:child_process';
-import { resolve, join } from 'node:path';
+import { resolve, join, dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
@@ -78,8 +78,19 @@ const runCommand = {
     });
   },
 };
+// Sandbox cells (amendment A3): `cell.sandbox === 'openshell'` turns OpenWorker's own sandbox on (the SDK default). The Linux
+// runtime binary the sandbox needs as its native runner comes from the environment (FAULT_LAB_OW_RUNNER, an absolute path); the
+// environment names the OpenShell client and Docker need are passed on by name (SDK option `inheritEnv`), values stay in the env.
+// With the sandbox off these options are not added: the harness is started exactly as before.
+const sandboxed = cell.sandbox === 'openshell';
+const sandboxOptions = sandboxed ? {
+  runner: process.env.FAULT_LAB_OW_RUNNER,
+  // the SDK already passes PATH, HOME, DOCKER_HOST/CONTEXT/CONFIG and OPENSHELL_GATEWAY when they are set; the OpenShell client's
+  // config directory is the one name it does not pass, and it must be set here (a name that is not set makes Harness.start fail)
+  inheritEnv: ['XDG_CONFIG_HOME'].filter((k) => process.env[k] !== undefined),
+} : {};
 const harness = await sdk.Harness.start({
-  stateDir: state, sandbox: 'off',
+  stateDir: state, sandbox: sandboxed ? 'openshell' : 'off', ...sandboxOptions,
   modelProviders: [{ name: 'OpenAI', api: 'responses', baseUrl: arg('url'), credentials: { apiKeyEnv: 'FAKE_KEY', storage: 'memory' } }],
 });
 mark('harness_started', { pid: harness.pid });
@@ -124,6 +135,27 @@ async function answerLater(team, pending) {
   } catch (e) {
     mark('approval_answer_error', { node, message: String(e.message) });
   }
+}
+// Sandbox cells only: when the team cannot be created with the sandbox on, the same host tries the smallest thing the sandbox
+// could still serve, ONE session of the builder agent with one scripted message (no team), and records what the engine's
+// own events say (sandbox_creating / sandbox_ready / sandbox_closed / turn_completed). A diagnostic of what is refused where;
+// it is not a cell and its result is never used as one.
+async function sandboxProbe(teamError) {
+  const rec = { team_error: { code: teamError.code, message: String(teamError.message) }, session: null };
+  try {
+    const session = await harness.session('builder', { workspace: ws });
+    const run = await session.send('NODE: A\nSandbox probe: run the node script.');
+    const events = [];
+    for await (const ev of run.events()) {
+      const t = ev.event.type;
+      if (t.startsWith('sandbox_') || t === 'turn_completed') events.push({ type: t, data: ev.event.data && Object.fromEntries(Object.entries(ev.event.data).filter(([k]) => ['name', 'enforcement', 'provider', 'error', 'status'].includes(k))) });
+    }
+    const res = await run.result();
+    rec.session = { events, status: res.status, failure: res.failure };
+  } catch (e) {
+    rec.session_error = { code: e.code, message: String(e.message) };
+  }
+  writeFileSync(join(out, 'sandbox_probe.json'), JSON.stringify(rec, null, 1));
 }
 let code = 0;
 try {
@@ -239,6 +271,13 @@ try {
     // the managed shell left behind after its timeout can be seen while the engine runs (the engine's own shutdown ends
     // its children). At the end of the window the processes of the run that are still alive are written to the ledger.
     await new Promise((r) => setTimeout(r, cell.keep_engine_s * 1000));
+    if (sandboxed) {
+      // the worker's pids live in the sandbox, not on this machine: the adapter reads them there (container ps) and writes the
+      // survivor lines itself; wait for its signal file before the engine is shut down (the shutdown removes the sandbox)
+      mark('keep_engine_window_end', { window_s: cell.keep_engine_s });
+      const done = join(dirname(cell.ledger), 'survivors.done');
+      for (let i = 0; i < 300 && !existsSync(done); i++) await new Promise((r) => setTimeout(r, 100));
+    } else {
     const alive = (pid) => { try { const st = readFileSync('/proc/' + pid + '/stat', 'utf8'); return st.slice(st.lastIndexOf(')') + 2, st.lastIndexOf(')') + 3) !== 'Z'; } catch { return false; } };
     for (const line of readFileSync(cell.ledger, 'utf8').split('\n')) {
       if (!line.trim()) continue;
@@ -248,9 +287,11 @@ try {
       }
     }
     mark('keep_engine_window_end', { window_s: cell.keep_engine_s });
+    }
   }
 } catch (e) {
   code = 1;
+  if (sandboxed && !existsSync(join(out, 'sandbox_probe.json'))) await sandboxProbe(e);
   writeFileSync(join(out, 'error.json'), JSON.stringify({ code: e.code, message: String(e.message), context: e.context }));
   mark('error', { message: String(e.message) });
 } finally {

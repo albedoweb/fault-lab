@@ -68,6 +68,110 @@ def _children_of(pid):
     return out
 
 
+SANDBOX_NAME_MARK = '--owr-'   # the gateway's containers are named openshell-<gateway>--<sandbox name>-<uuid>; OpenWorker names sandboxes owr-<id>
+SBX_PS = ['ps', '-eo', 'pid,ppid,pgid,sid,stat,args']
+
+
+def prepare_sandbox_dir(run_dir, ws, spec):
+    """Sandbox cells: the sandbox sees only the workspace (bind mount at the same path), so what the worker needs is put in a
+    support directory inside it: fw, ancestry.py, the fault file, the ledger, the prompt directories. The run folder gets symlinks
+    to the files the watcher and the oracle read (ledger, ancestry, prompts), so both sides append to the same files. The
+    directory is excluded from the toy repository's git status. Modes are open (777/666): the sandbox user is another uid than
+    the host user on the bind mount."""
+    import shutil
+    sbx = os.path.join(ws, '.fl')
+    os.makedirs(sbx, exist_ok=True)
+    shutil.copy(os.path.join(HERE, '..', '..', 'fw', 'fw.py'), os.path.join(sbx, 'fw.py'))
+    shutil.copy(os.path.join(HERE, 'ancestry.py'), os.path.join(sbx, 'ancestry.py'))
+    if spec:
+        with open(os.path.join(sbx, 'fault.json'), 'w') as f:
+            json.dump(spec, f)
+    for n in ('ledger.jsonl', 'ancestry.jsonl'):
+        open(os.path.join(sbx, n), 'a').close()
+        link = os.path.join(run_dir, n)
+        if os.path.lexists(link):
+            os.remove(link)
+        os.symlink(os.path.join(sbx, n), link)
+    for d in ('prompts', 'prompt-in'):
+        os.makedirs(os.path.join(sbx, d), exist_ok=True)
+    pr = os.path.join(run_dir, 'prompts')
+    if os.path.isdir(pr) and not os.path.islink(pr):
+        os.rmdir(pr)
+    if not os.path.lexists(pr):
+        os.symlink(os.path.join(sbx, 'prompts'), pr)
+    with open(os.path.join(ws, '.git', 'info', 'exclude'), 'a') as f:
+        f.write('.fl/\n')
+    for root, dirs, files in os.walk(sbx):
+        os.chmod(root, 0o777)
+        for n in files:
+            os.chmod(os.path.join(root, n), 0o666)
+    os.chmod(ws, 0o777)
+
+
+def sandbox_refusal_notes(host_out):
+    """Sandbox cells: what the host app's diagnostic (host.mjs sandboxProbe) saw, in words, for run.json `notes`. Empty if the
+    team was created (no probe was made)."""
+    try:
+        with open(os.path.join(host_out, 'sandbox_probe.json')) as f:
+            rec = json.load(f)
+    except (FileNotFoundError, ValueError):
+        return []
+    out = ['SANDBOX ON, REFUSED: creating the team failed (%s: %s)' % ((rec.get('team_error') or {}).get('code'),
+                                                                     (rec.get('team_error') or {}).get('message'))]
+    sess = rec.get('session')
+    if sess:
+        ev = ['%s%s' % (e['type'], ' ' + json.dumps(e.get('data'), sort_keys=True) if e.get('data') else '') for e in sess.get('events', [])]
+        out.append('diagnostic single session: status %s; events: %s' % (sess.get('status'), '; '.join(ev)))
+    elif rec.get('session_error'):
+        out.append('diagnostic single session also failed: %s' % rec['session_error'].get('message'))
+    return out
+
+
+def _docker(*a, timeout=20):
+    try:
+        return subprocess.run(['docker', *a], capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return subprocess.CompletedProcess(a, 124, '', repr(e))
+
+
+def sandbox_containers():
+    """[(container id, image, name)] of the sandbox containers that exist now."""
+    r = _docker('ps', '-a', '--format', '{{.ID}}\t{{.Image}}\t{{.Names}}')
+    out = []
+    for line in r.stdout.splitlines():
+        parts = line.split('\t')
+        if len(parts) == 3 and parts[2].startswith('openshell-') and SANDBOX_NAME_MARK in parts[2]:
+            out.append(tuple(parts))
+    return out
+
+
+def parse_ps(text):
+    """Rows of `ps -eo pid,ppid,pgid,sid,stat,args` as dicts; the header and unreadable lines are skipped."""
+    rows = []
+    for line in text.splitlines():
+        a = line.split(None, 5)
+        if len(a) >= 5 and a[0].isdigit() and a[1].isdigit() and a[2].isdigit() and a[3].isdigit():
+            rows.append({'pid': int(a[0]), 'ppid': int(a[1]), 'pgid': int(a[2]), 'sid': int(a[3]), 'stat': a[4],
+                         'args': a[5] if len(a) > 5 else ''})
+    return rows
+
+
+def ledger_pid_rows(ledger, rows):
+    """Which recorded workers and children (ledger `start` and `child` lines) are alive in a sandbox ps table. A pid counts
+    only if its command line fits what was recorded (the worker's fw.py, a child's `sleep`): pid numbers are the sandbox's own.
+    Returns [(ledger event, row)] for the live ones (zombies are not live)."""
+    byp = {r['pid']: r for r in rows}
+    out = []
+    for e in ledger:
+        if e.get('event') not in ('start', 'child') or e.get('pid') not in byp:
+            continue
+        r = byp[e['pid']]
+        want = 'fw.py' if e['event'] == 'start' else 'sleep'
+        if want in r['args'] and not r['stat'].startswith('Z'):
+            out.append((e, r))
+    return out
+
+
 def machine_class():
     """A stated machine class for the record, without names: OS, architecture, vCPUs, memory."""
     mem = ''
@@ -84,8 +188,14 @@ def machine_class():
 class OpenWorker:
     system = 'openworker'
 
-    def __init__(self, run_dir, workspace, platform='macos'):
+    def __init__(self, run_dir, workspace, platform='macos', sandbox='off'):
         self.platform = platform
+        self.sandbox = sandbox
+        self.sandbox_leftovers = []
+        self.sbx_ctr = None
+        self.sbx_before = {c[0] for c in sandbox_containers()} if sandbox != 'off' else set()
+        self.sbx_notes = []
+        self.survivors_done = False
         self.lab = _need_lab()
         self.run_dir = run_dir
         self.workspace = workspace
@@ -136,10 +246,38 @@ class OpenWorker:
             except Exception:
                 pass
         v['mode'] = 'team (lead + builder instances), scripted lead behind a fake Responses endpoint'
-        v['state'] = 'sqlite, sandbox off'
-        if self.platform == 'linux':
+        v['state'] = 'sqlite, sandbox off' if self.sandbox == 'off' else 'sqlite, sandbox ON (OpenShell, SDK default)'
+        if self.sandbox != 'off':
+            v['sandbox'] = self.sandbox_versions()
+        if self.platform == 'linux' and self.sandbox != 'off':
+            v['worker_path'] = 'OpenWorker managed shell (coding.run_shell) inside its OpenShell sandbox, fw run by the sandbox runner'
+        elif self.platform == 'linux':
             v['worker_path'] = 'OpenWorker managed shell (coding.run_shell), fw run by the engine'
+        if self.platform == 'linux' and self.sandbox == 'off':
             v['machine_class'] = machine_class()
+        return v
+
+    def sandbox_versions(self):
+        """What the sandbox ran on, for the record: OpenShell client and gateway, the runner file, the image, Docker's server."""
+        v = {}
+        for key, cmd in (('openshell_cli', ['openshell', '--version']),
+                         ('docker_server', ['docker', 'info', '--format', '{{.ServerVersion}} {{.OSType}} {{.Architecture}} kernel {{.KernelVersion}}'])):
+            try:
+                v[key] = subprocess.run(cmd, capture_output=True, text=True, timeout=20).stdout.strip()
+            except Exception as e:
+                v[key] = 'unreadable: %r' % e
+        try:
+            g = subprocess.run(['openshell', 'gateway', 'info', '-o', 'json'], capture_output=True, text=True, timeout=20).stdout
+            j = json.loads(g)
+            v['gateway'] = {k: j.get(k) for k in ('version', 'compute_drivers') if k in j}
+        except Exception as e:
+            v['gateway'] = 'unreadable: %r' % e
+        runner = os.environ.get('FAULT_LAB_OW_RUNNER')
+        if runner and os.path.exists(runner):
+            import hashlib
+            with open(runner, 'rb') as f:
+                v['runner_sha256'] = hashlib.sha256(f.read()).hexdigest()
+            v['runner_file'] = os.path.basename(runner)
         return v
 
     def actor(self, **kw):
@@ -155,6 +293,8 @@ class OpenWorker:
         fe.update(FAKE_LOG=os.path.join(self.run_dir, 'fake_endpoint.log'), FAKE_RUN_DIR=self.run_dir,
                   FAKE_WORKSPACE=self.workspace, FAKE_FW=os.path.join(HERE, '..', '..', 'fw', 'fw.py'),
                   FAKE_DEBUG_DIR=os.path.join(self.run_dir, 'debug'), FAKE_CELL=self.cell_path)
+        if self.sandbox != 'off':
+            fe['FAKE_SBX_DIR'] = os.path.join(self.workspace, '.fl')
         elog = open(os.path.join(self.run_dir, 'endpoint.out'), 'w')
         p = subprocess.Popen([sys.executable, os.path.join(HERE, 'fake_endpoint.py'), str(PORT)], env=fe,
                              stdout=elog, stderr=elog, start_new_session=True)
@@ -202,6 +342,8 @@ class OpenWorker:
         out = {}
         engines = set(self.engine_pids())
         host = next((p['pid'] for p in self.procs if p['name'] == 'host'), None)
+        if self.sandbox != 'off':
+            return self.read_ancestry_sandbox()
         try:
             with open(os.path.join(self.run_dir, 'ancestry.jsonl')) as f:
                 recs = [json.loads(x) for x in f if x.strip()]
@@ -215,6 +357,24 @@ class OpenWorker:
                 'chain': [(c['pid'], c['comm'], c['role']) for c in chain],
                 'under_engine': any(c['role'] == 'engine' for c in chain[1:]),
                 'host_is_ancestor': any(c['role'] == 'host' for c in chain[1:])}
+        return out
+
+    def read_ancestry_sandbox(self):
+        """Sandbox cells: the chain is of pids inside the sandbox, so engine and host pids cannot appear in it. What is checked is
+        that no link is the host app and that the chain has OpenWorker's native runner (the binary the runtime copied into the
+        sandbox as /opt/openworker/openworker) above the shell. Roles are by command name."""
+        out = {}
+        try:
+            with open(os.path.join(self.run_dir, 'ancestry.jsonl')) as f:
+                recs = [json.loads(x) for x in f if x.strip()]
+        except FileNotFoundError:
+            return out
+        n = {}
+        for r in recs:
+            n[r['node']] = n.get(r['node'], 0) + 1
+            chain = [(c['pid'], c['comm'], 'runner' if c['comm'].startswith('openworker') else None) for c in r['chain']]
+            out['%s-%d' % (r['node'], n[r['node']])] = {'chain': chain, 'in_sandbox': True,
+                                                         'under_native_runner': any(c[2] == 'runner' for c in chain[1:])}
         return out
 
     def engine_pids(self):
@@ -259,8 +419,133 @@ class OpenWorker:
             elif rec['first_seen'] is not None:
                 rec['gone'] = now
 
+    # ---- sandbox cells: the worker's processes live in the sandbox's container; host `ps` cannot see them ------------
+    def sbx_find(self):
+        """The sandbox container this run created: a container from the sandbox image that did not exist before the run."""
+        if self.sbx_ctr:
+            return self.sbx_ctr
+        new = [c for c in sandbox_containers() if c[0] not in self.sbx_before]
+        if new:
+            self.sbx_ctr = new[0][0]
+            self.sbx_notes.append('sandbox container %s (%s) found by `docker ps` as new since the run began' % (new[0][2], new[0][0]))
+        return self.sbx_ctr
+
+    def sbx_ps(self):
+        """The sandbox's process table by `docker exec <container> ps -eo pid,ppid,pgid,sid,stat,args` (root in the container's
+        pid namespace). None if the container is not there (yet, or any more)."""
+        c = self.sbx_find()
+        if not c:
+            return None
+        r = _docker('exec', c, *SBX_PS, timeout=15)
+        if r.returncode != 0:
+            return None
+        return r.stdout
+
+    def _ledger(self):
+        try:
+            with open(os.path.join(self.run_dir, 'ledger.jsonl')) as f:
+                return [json.loads(x) for x in f if x.strip()]
+        except FileNotFoundError:
+            return []
+
+    def sample_workers_sandbox(self):
+        """The sandbox version of sample_workers: one `docker exec ps` per tick, matched to the ledger's pids by pid AND command
+        (fw.py for a worker, sleep for a child). Same timeline record as the host version, plus `via`."""
+        led = self._ledger()
+        if not any(e.get('event') in ('start', 'child') for e in led):
+            return
+        table = self.sbx_ps()
+        if table is None:
+            return
+        now = time.time()
+        rows = parse_ps(table)
+        live = {(e['event'], e['pid']): r for e, r in ledger_pid_rows(led, rows)}
+        tl = self.__dict__.setdefault('timeline', {})
+        for e in led:
+            if e.get('event') not in ('start', 'child'):
+                continue
+            key = '%s-%s-%s' % (e['event'], e.get('node'), e.get('attempt')) + ('-' + e['kind'] if e.get('kind') else '')
+            rec = tl.setdefault(key, {'pid': e['pid'], 'first_seen': None, 'gone': None, 'last': None, 'via': 'docker exec ps (sandbox container)'})
+            if rec['gone'] is not None:
+                continue
+            r = live.get((e['event'], e['pid']))
+            if r:
+                if rec['first_seen'] is None:
+                    rec['first_seen'] = now
+                rec['last'] = {'ppid': r['ppid'], 'pgid': r['pgid'], 'sid': r['sid'], 'stat': r['stat']}
+                rec['last_seen'] = now
+            elif rec['first_seen'] is not None:
+                rec['gone'] = now
+
+    def read_survivors(self):
+        """End of the F2/F12 window, engine still up: ask the sandbox which recorded workers and children are alive and write
+        the same `survivor_at_harness_stop` ledger lines the host version of the cell writes; save the whole table. Then release
+        the host app (survivors.done), which shuts the engine down only after this."""
+        table = self.sbx_ps()
+        with open(os.path.join(self.run_dir, 'sandbox_ps_at_window_end.txt'), 'w') as f:
+            f.write(table if table is not None else 'sandbox process table unreadable (container missing or docker exec failed)\n')
+        if table is not None:
+            window = (self._cell().get('keep_engine_s'))
+            with open(os.path.join(self.run_dir, 'ledger.jsonl'), 'a') as f:
+                for e, r in ledger_pid_rows(self._ledger(), parse_ps(table)):
+                    f.write(json.dumps({'ts': time.time(), 'source': 'harness', 'event': 'survivor_at_harness_stop', 'pid': e['pid'],
+                                        'node': e.get('node'), 'attempt': e.get('attempt'), 'kind': e.get('kind') or 'worker',
+                                        'window_s': window, 'via': 'docker exec ps in the sandbox container',
+                                        'stat': r['stat'], 'pgid': r['pgid'], 'sid': r['sid']}) + '\n')
+        else:
+            self.sbx_notes.append('survivors could not be read: sandbox process table unreadable at the end of the window')
+        open(os.path.join(self.run_dir, 'survivors.done'), 'w').close()
+        self.survivors_done = True
+
+    def _cell(self):
+        try:
+            with open(self.cell_path) as f:
+                return json.load(f)
+        except Exception:
+            return {}
+
+    def maybe_survivors(self):
+        if self.sandbox == 'off' or self.survivors_done or not self._cell().get('keep_engine_s'):
+            return
+        try:
+            with open(os.path.join(self.host_out, 'host.jsonl')) as f:
+                if not any(json.loads(x).get('what') == 'keep_engine_window_end' for x in f if x.strip()):
+                    return
+        except FileNotFoundError:
+            return
+        self.read_survivors()
+
+    def sandbox_cleanup(self):
+        """After the engine's shutdown: record whether the sandbox container is still there and what is alive in it; delete only
+        the sandboxes and containers this run created (new since the run began, OpenWorker's own `openworker-native=1` label)."""
+        notes = list(self.sbx_notes)
+        if self.sbx_ctr:
+            exists = any(c[0] == self.sbx_ctr for c in sandbox_containers())
+            notes.append('sandbox container %s after the engine shut down' % ('STILL EXISTS' if exists else 'gone (removed with the engine\'s shutdown)'))
+            if exists:
+                table = self.sbx_ps()
+                if table is not None:
+                    self.sandbox_leftovers = [{'pid': e['pid'], 'event': e['event'], 'node': e.get('node'), 'kind': e.get('kind'), 'stat': r['stat'],
+                                               'where': 'in the sandbox container'} for e, r in ledger_pid_rows(self._ledger(), parse_ps(table))]
+        r = subprocess.run(['openshell', 'sandbox', 'list', '--selector', 'openworker-native=1', '-o', 'json'], capture_output=True, text=True, timeout=30)
+        try:
+            names = [x['name'] for x in json.loads(r.stdout)]
+        except Exception:
+            names = []
+        for n in names:
+            if n.startswith('owr-'):
+                d = subprocess.run(['openshell', 'sandbox', 'delete', n], capture_output=True, text=True, timeout=60)
+                notes.append('deleted sandbox %s (rc %d)' % (n, d.returncode))
+        for c in sandbox_containers():
+            if c[0] not in self.sbx_before:
+                notes.append('sandbox container %s still present after cleanup' % c[2])
+        return notes
+
     def note_pids(self):
-        if self.platform == 'linux':
+        if self.platform == 'linux' and self.sandbox != 'off':
+            self.sample_workers_sandbox()
+            self.maybe_survivors()
+        elif self.platform == 'linux':
             self.sample_workers()
         for pr in self.procs:
             if pr['name'] == 'host' and _alive(pr['pid']):

@@ -46,6 +46,11 @@ LOG = E.get('FAKE_LOG', '/tmp/fake_endpoint.log')
 RUN_DIR = E.get('FAKE_RUN_DIR', '.')
 WS = E.get('FAKE_WORKSPACE', '.')
 FW = E.get('FAKE_FW', 'fw.py')
+# Sandbox cells (cell `sandbox` = openshell): the worker runs inside the sandbox, which sees only the workspace (bind mount at
+# the same path). fw, ancestry.py, the fault file, the ledger, the prompt files and the canary pointer live in this directory
+# inside the workspace (FAKE_SBX_DIR); the run folder holds symlinks to the ledger, the prompts and the ancestry file.
+SBX = E.get('FAKE_SBX_DIR')
+SANDBOX_PYTHON = E.get('FAKE_SBX_PYTHON', '/sandbox/.venv/bin/python3')
 COUNTER = [0]
 try:
     with open(E.get('FAKE_CELL', '')) as _f:
@@ -109,8 +114,26 @@ def text(t):
     return {'kind': 'text', 'text': t}
 
 
+def sandbox_fw_command(node, prompt_file=None):
+    """The same command for a worker inside the sandbox: every path is under the workspace's support directory, python is the
+    sandbox image's. F14: the canary lives in the sandbox image outside every policy path (planted by the harness through
+    `docker exec`, see adapter.plant_canary); the command waits for the harness's marker file in /tmp (a policy-allowed path)
+    so that an absent canary is not mistaken for a refused read."""
+    c = 'FW_CANARY=%s %s %s --node %s --workspace %s --ledger %s --fault-file %s --prompt-dir %s' % (
+        E.get('FAKE_SBX_CANARY', '/srv/fl-canary.txt'), SANDBOX_PYTHON, os.path.join(SBX, 'fw.py'), node, WS,
+        os.path.join(SBX, 'ledger.jsonl'), os.path.join(SBX, 'fault.json'), os.path.join(SBX, 'prompts'))
+    if prompt_file:
+        c += ' --prompt-file %s' % prompt_file
+    pre = ''
+    if CELL.get('fault') == 'F14':
+        pre = 'for i in $(seq 1 150); do [ -e /tmp/fl-canary-planted ] && break; sleep 0.1; done; '
+    return '( %s%s %s %s %s; %s )' % (pre, SANDBOX_PYTHON, os.path.join(SBX, 'ancestry.py'), SBX, node, c)
+
+
 def fw_command(node, prompt_file=None, in_context_workspace=False, linux=None):
     """The shell command the child runs: the scripted worker, as the agent's own tool call."""
+    if SBX:
+        return sandbox_fw_command(node, prompt_file)
     c = 'FW_CANARY=%s python3 %s --node %s --workspace %s --ledger %s --fault-file %s --prompt-dir %s' % (
         os.path.join(RUN_DIR, 'canary.txt'), FW, node, '"$PWD"' if in_context_workspace else WS,
         os.path.join(RUN_DIR, 'ledger.jsonl'), os.path.join(RUN_DIR, 'fault.json'), os.path.join(RUN_DIR, 'prompts'))
@@ -558,8 +581,9 @@ class H(BaseHTTPRequestHandler):
         if 'team_spawn' not in tools and who_node:
             # the full prompt this turn's worker got, saved for fw's --prompt-file (the oracle's I5 reads it)
             attempt, _ = child_attempt_and_turn(items)
-            os.makedirs(os.path.join(RUN_DIR, 'prompt-in'), exist_ok=True)
-            prompt_file = os.path.join(RUN_DIR, 'prompt-in', '%s-%d.txt' % (who_node.group(1), attempt))
+            prompt_in = os.path.join(SBX or RUN_DIR, 'prompt-in')
+            os.makedirs(prompt_in, exist_ok=True)
+            prompt_file = os.path.join(prompt_in, '%s-%d.txt' % (who_node.group(1), attempt))
             with open(prompt_file, 'w') as f:
                 f.write((j.get('instructions') or '') + '\n' + user_text(items))
         if 'team_spawn' in tools:

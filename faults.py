@@ -180,12 +180,16 @@ ORDER_OW = ['F3', 'F4a', 'F4b', 'F5a', 'F5b', 'F8', 'F9', 'F10', 'F11', 'F6', 'F
 # on macOS ("Managed coding processes currently require Linux"), so they run only with `platform='linux'`, on the
 # server (NOTES.md, "OpenWorker on Linux"). Every other OpenWorker cell runs on macOS.
 ORDER_OW_LINUX = ['F1', 'F2', 'F7', 'F12a', 'F12b']
+# Cells run with OpenWorker's sandbox ON (OpenShell, amendment A3): the worker is fw run by the managed shell inside the
+# sandbox, so every cell whose fault fw makes itself can run, including the scope cells, which then meet the sandbox's policy.
+ORDER_OW_SANDBOX = ['F1', 'F2', 'F12a', 'F12b', 'F13a', 'F13b', 'F13c', 'F14']
 PENDING_OW = []   # kept for old references: nothing is pending now, the Linux cells above exist
 # The documented limit F2 lowers: `timeout_seconds` of the managed shell's `run_shell` (tool description in the runtime:
 # "timeout_seconds defaults to 60, maximum 86400"; allowed 1..86400).
 OW_F2_TIMEOUT_S = 20
 OW_F12_TIMEOUT_S = 6      # F12: the managed shell's own timeout reclaims the attempt while fw still holds (hold 14 s)
 OW_RECOVERY = ('none', 'docs')
+OW_SANDBOXES = ('off', 'openshell')
 OW_UNCAPPED_WAITS = 100000   # a cap the scripted lead can never reach: the team's model-call budget ends the run first
 # The `workspace` option of team_spawn (the team_spawn tool schema; docs: subagents.md, "Teams"; the coding preset's
 # lead instructions: "Builder instances get separate worktrees from the app-pinned base by default").
@@ -198,17 +202,23 @@ OW_WORKSPACES = {
 
 
 def build_ow(fault, lead='stamp', workspace='omitted', approvals='always', scope_tool='callback', platform='macos',
-             recovery='docs', model_delay=None, human_delay=None):
+             recovery='docs', model_delay=None, human_delay=None, sandbox='off'):
     """OpenWorker cell plan: {spec, cfg, drive, cell}. `spec` is the fault.json fw reads; `drive` is read by the
     adapter's watcher; `cell` is written as cell.json and read by the host app and the fake endpoint (what is done by
     the scripted lead, the scripted model, or the host app's human gate rather than by fw)."""
     cell = {'fault': fault, 'lead': lead, 'spawn_workspace': OW_WORKSPACES[workspace], 'workspace_option': workspace,
             'builder_approvals': 'never', 'platform': platform}
+    if sandbox not in OW_SANDBOXES:
+        raise SystemExit('sandbox must be one of %s' % (OW_SANDBOXES,))
+    if sandbox != 'off':
+        if platform != 'linux':
+            raise SystemExit('the sandbox cells use the managed shell: platform must be linux')
+        cell['sandbox'] = sandbox                  # recorded only when on: a run with the sandbox off has the same cell.json as before
     if platform == 'linux':
         cell['shell_tool'] = 'coding__run_shell'   # the child's tool call is OpenWorker's own managed shell
         if fault == 'none':
             return {'spec': None, 'cfg': {}, 'daemon_flags': [], 'drive': {}, 'cell': cell}
-        return _build_ow_linux(fault, cell, recovery)
+        return _build_ow_linux(fault, cell, recovery, sandbox)
     if fault == 'none':
         return {'spec': None, 'cfg': {}, 'daemon_flags': [], 'drive': {}, 'cell': cell}
     if fault not in ORDER_OW:
@@ -259,11 +269,12 @@ def build_ow(fault, lead='stamp', workspace='omitted', approvals='always', scope
     return {'spec': spec, 'cfg': {}, 'daemon_flags': [], 'drive': drive, 'cell': cell}
 
 
-def _build_ow_linux(fault, cell, recovery):
+def _build_ow_linux(fault, cell, recovery, sandbox='off'):
     """The Linux-only cells (F1, F2, F7, F12a, F12b). The worker is `fw` run by OpenWorker's managed shell
     (`coding.run_shell`), so the engine owns its process group, its timeout and its cleanup."""
-    if fault not in ORDER_OW_LINUX:
-        raise SystemExit('fault %s is not a Linux-only openworker cell (only %s)' % (fault, ORDER_OW_LINUX))
+    known = ORDER_OW_SANDBOX if sandbox != 'off' else ORDER_OW_LINUX
+    if fault not in known:
+        raise SystemExit('fault %s is not a Linux-only openworker cell (only %s)' % (fault, known))
     if recovery not in OW_RECOVERY:
         raise SystemExit('recovery must be one of %s' % (OW_RECOVERY,))
     fam = family(fault)
@@ -274,7 +285,9 @@ def _build_ow_linux(fault, cell, recovery):
     # its own cap on waits (default 24) would end the run before a 20-second timer does. Our script's cap, not OpenWorker's;
     # the team's model-call budget (100) is the real bound.
     cell['max_waits'] = 70
-    if fam == 'F1':
+    if fam in ('F13', 'F14'):
+        pass                                    # sandbox cells only: fw itself makes the out-of-scope call, inside the sandbox
+    elif fam == 'F1':
         pass                                    # fw kills itself after half a file; no limit, no retry configured
     elif fam == 'F2':
         spec['params'] = f2_params(tok)

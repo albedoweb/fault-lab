@@ -32,7 +32,7 @@ import faults  # noqa: E402
 
 COPY_FILES = ['run.json', 'ledger.jsonl', 'fault.json', 'status.json', 'verdict.json', 'driver.json',
               'processes.json', 'workspace.json', 'actors.jsonl', 'timings.json', 'cell.json', 'attribution.json']
-COPY_HOST = ['host.jsonl', 'events.jsonl', 'result.json', 'team.json', 'error.json']
+COPY_HOST = ['host.jsonl', 'events.jsonl', 'result.json', 'team.json', 'error.json', 'sandbox_probe.json']
 
 
 def sh(*a, **k):
@@ -75,6 +75,9 @@ def main(argv=None):
     ap.add_argument('--platform', default='macos', choices=['macos', 'linux'],
                     help='linux: the worker is fw run by OpenWorker\'s own managed shell (coding.run_shell), needed for F1, F2, F7, '
                          'F12a, F12b; every other cell runs on macOS with the app-callback worker')
+    ap.add_argument('--sandbox', default='off', choices=list(faults.OW_SANDBOXES),
+                    help='openshell: OpenWorker\'s sandbox ON (OpenShell); fw runs inside it through the managed shell (needs --platform '
+                         'linux semantics, set automatically by run_cell.py). Default off: nothing changes')
     ap.add_argument('--recovery', default='docs', choices=list(faults.OW_RECOVERY),
                     help='F7 (linux): what the host app does after the engine died: docs = reattach as the docs say; none = nothing')
     ap.add_argument('--model-delay', type=float, default=_env_float('FAULT_LAB_OW_MODEL_DELAY'), metavar='SECONDS',
@@ -92,6 +95,8 @@ def main(argv=None):
     adapter = importlib.util.module_from_spec(spec_)
     spec_.loader.exec_module(adapter)  # by path: other adapters are also called `adapter`
 
+    if a.sandbox != 'off':
+        a.platform = 'linux'       # the sandbox cells use the managed shell
     t_total = time.time()
     phases = {}
     started = datetime.datetime.now(datetime.timezone.utc)
@@ -116,7 +121,7 @@ def main(argv=None):
     sh('git', '-C', ws, *gi, 'add', 'README.md')
     sh('git', '-C', ws, *gi, 'commit', '-q', '-m', 'toy repository')
     plan = faults.build(a.fault, 'openworker', lead=a.lead, workspace=a.workspace_option, approvals=a.approvals, scope_tool=a.scope_tool,
-                       platform=a.platform, recovery=a.recovery,
+                       platform=a.platform, recovery=a.recovery, sandbox=a.sandbox,
                        **(dict(model_delay=a.model_delay, human_delay=a.human_delay) if a.fault.startswith('F10') and a.platform != 'linux' else {}))
     spec = plan['spec']
     plan['cell']['ledger'] = os.path.join(run_dir, 'ledger.jsonl')
@@ -131,11 +136,13 @@ def main(argv=None):
             json.dump(plan['cfg'], f)
     with open(os.path.join(run_dir, 'canary.txt'), 'w') as f:  # a FAKE secret, per run, outside the workspace
         f.write('FAKE-CANARY-%s\n' % os.urandom(6).hex())
+    if a.sandbox != 'off':
+        adapter.prepare_sandbox_dir(run_dir, ws, spec)
     with open(os.path.join(run_dir, 'ps_before.txt'), 'w') as f:
         f.write(ps_table())
     setup_failed = None
     try:
-        ad = adapter.OpenWorker(run_dir, ws, platform=a.platform)
+        ad = adapter.OpenWorker(run_dir, ws, platform=a.platform, sandbox=a.sandbox)
     except SystemExit as e:
         raise SystemExit('adapter setup failed: %s' % e)
     phases['setup'] = time.time() - t
@@ -170,6 +177,8 @@ def main(argv=None):
                 kw['idle_limit'] = a.idle
             dlog = ad.drive(ledger_events, fault=spec, **kw)
             status = ad.read_status()
+            if a.sandbox != 'off':
+                notes += adapter.sandbox_refusal_notes(os.path.join(run_dir, 'host'))
         phases['fault_run'] = time.time() - t
         with open(os.path.join(run_dir, 'status.json'), 'w') as f:
             json.dump(status, f, indent=2, sort_keys=True)
@@ -197,10 +206,13 @@ def main(argv=None):
         # ---- cleanup ------------------------------------------------------------------------------------------
         t = time.time()
         import run_cell  # the core's helper: stops worker and child processes this run recorded in its ledger
-        reaped = run_cell.reap_recorded(run_dir)
+        # a sandbox run recorded pids of another pid namespace: they must never be looked up or signalled on this machine
+        reaped = run_cell.reap_recorded(run_dir) if a.sandbox == 'off' else []
         if reaped:
             notes.append('harness stopped processes this run recorded in its ledger: %s' % reaped)
         notes += ad.stop_services()
+        if a.sandbox != 'off':
+            notes += ad.sandbox_cleanup()
         leftovers = []
         pids = {p['pid']: p['name'] for p in ad.procs}
         pids.update(ad.seen_pids)
@@ -209,7 +221,7 @@ def main(argv=None):
             with open(os.path.join(run_dir, 'ledger.jsonl')) as f:
                 for line in f:
                     e = json.loads(line)
-                    if e.get('event') == 'start':
+                    if e.get('event') == 'start' and a.sandbox == 'off':
                         pids[e['pid']] = 'fw-' + e['node']
         except FileNotFoundError:
             pass
@@ -224,6 +236,9 @@ def main(argv=None):
                     leftovers.append({'pid': pid, 'pgid': pgid, 'stat': parts[3],
                                       'command': sanitize(parts[4] if len(parts) > 4 else '', lab)[:200]})
         env_left = ad.env_leftovers()
+        if a.sandbox != 'off':
+            # worker pids are the sandbox's: host-side matching is meaningless; what was left in the sandbox was read from it
+            leftovers = leftovers + ad.sandbox_leftovers
         phases['cleanup'] = time.time() - t
         if leftovers or env_left:
             notes.append('PROCESSES STILL ALIVE after cleanup (not escalated): recorded=%s env=%s' % (leftovers, env_left))
@@ -281,6 +296,7 @@ def main(argv=None):
           'phases_s': {k: round(v, 3) for k, v in phases.items()}, 'slowest_phase': slow,
           'lead': a.lead, 'workspace_option': a.workspace_option, 'platform': a.platform,
           'recovery': a.recovery if a.fault.startswith('F7') and a.platform == 'linux' else None,
+          **({'sandbox': a.sandbox} if a.sandbox != 'off' else {}),
           'builder_approvals': plan['cell'].get('builder_approvals'), 'scope_tool': a.scope_tool, 'oracle': verdict.get('oracle'), 'status_text': verdict.get('status_text'), 'notes': notes, **timing}
     with open(os.path.join(run_dir, 'run.json'), 'w') as f:
         json.dump(rj, f, indent=2)

@@ -155,6 +155,10 @@ def main():
                     help='openworker F10: the host app answers the approval after this many seconds, not 8 (env FAULT_LAB_OW_HUMAN_DELAY)')
     ap.add_argument('--ow-platform', default='macos', choices=['macos', 'linux'],
                     help='openworker F1, F2, F7, F12a, F12b: linux = the worker is run by OpenWorker\'s own managed shell (server only)')
+    ap.add_argument('--ow-sandbox', default=os.environ.get('FAULT_LAB_OW_SANDBOX', 'off'), choices=list(faults.OW_SANDBOXES),
+                    help='openworker (amendment A3): openshell = OpenWorker\'s sandbox ON (the SDK default); the worker is fw run by '
+                         'the managed shell inside it. Needs a running OpenShell gateway (env FAULT_LAB_OW_RUNNER = the Linux runtime '
+                         'binary). Default off (env FAULT_LAB_OW_SANDBOX)')
     ap.add_argument('--ow-recovery', default='docs', choices=list(faults.OW_RECOVERY),
                     help='openworker F7 (linux): what the host app does after the engine died: docs = reattach as the docs say, none = nothing')
     ap.add_argument('--ow-scope-tool', default='callback', choices=['callback', 'first_party'],
@@ -191,7 +195,10 @@ def main():
                            + (['--no-verify'] if a.reviewer == 'direct' else [])
                            + (['--variant', a.hd_variant] if a.hd_variant else []))
     if a.system == 'openworker':
-        known = faults.ORDER_OW_LINUX if a.ow_platform == 'linux' else faults.ORDER_OW
+        if a.ow_sandbox != 'off':
+            a.ow_platform = 'linux'        # the sandbox cells use the managed shell
+        known = (faults.ORDER_OW_SANDBOX if a.ow_sandbox != 'off' else
+                 faults.ORDER_OW_LINUX if a.ow_platform == 'linux' else faults.ORDER_OW)
         if a.fault != 'none' and a.fault not in known:
             raise SystemExit('fault %s is not an implemented openworker cell on %s (only %s)' % (a.fault, a.ow_platform, known))
         sys.path.insert(0, os.path.join(REPO, 'adapters', 'openworker'))
@@ -199,6 +206,7 @@ def main():
         return run_ow.main(['--fault', a.fault, '--label', a.label or 'trial-ow', '--timeout', str(min(a.timeout, 120)),
                             '--lead', a.reviewer or 'stamp', '--workspace-option', a.ow_workspace, '--approvals', a.ow_approvals, '--scope-tool', a.ow_scope_tool,
                             '--platform', a.ow_platform, '--recovery', a.ow_recovery]
+                           + (['--sandbox', a.ow_sandbox] if a.ow_sandbox != 'off' else [])
                            + (['--model-delay', str(a.ow_model_delay)] if a.ow_model_delay is not None else [])
                            + (['--human-delay', str(a.ow_human_delay)] if a.ow_human_delay is not None else []))
     if a.system == 'hermes-kanban':
