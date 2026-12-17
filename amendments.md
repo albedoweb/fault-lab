@@ -383,3 +383,15 @@ Added December 6, 2026, after an independent review. These are departures from `
 
 See also `results/reading_notes.md` (what the verdict texts do and do not show) and `results/baseline_scan.md` (the
 system's own record in the baseline runs).
+
+## 2026-12-17: maintainer notice
+
+The plan (`prereg/PREREG.md` section 8, item 8) named a short private note to each project's maintainers with a 7-day
+window before publication, and left the channel to the owner. The owner chose public GitHub issues: every run record
+here has been public since December 5, and no finding is a vulnerability under the projects' SECURITY.md. The notes go
+out one at a time.
+
+- Multica: https://github.com/multica-ai/multica/issues/12944 (December 17, 2026, 01:47 UTC), the retry that runs while
+  the first agent is still alive after a daemon crash.
+
+The article is published no earlier than 7 days after the first notice.
