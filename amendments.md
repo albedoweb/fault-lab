@@ -397,4 +397,6 @@ SECURITY.md. The notes went out one at a time.
   that finished but was not yet settled runs again after a gateway restart.
 - OpenWorker: https://github.com/andrewyng/openworker/issues/1074 (December 17, 2026, 05:37 UTC), `team_wait_agent` returning at once while a child waits
   for approval, so the lead spends its model-call budget.
+- Hermes: a comment with the data on the open issue #77862, https://github.com/NousResearch/hermes-agent/issues/77862#issuecomment-7817805679 (December 17, 2026,
+  19:18 UTC): its proposed fixes kill the worker's process group, which misses children that leave it.
 
