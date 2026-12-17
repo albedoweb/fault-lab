@@ -395,5 +395,7 @@ out one at a time.
   the first agent is still alive after a daemon crash.
 - oh-my-hermes: https://github.com/rlaope/oh-my-hermes/issues/3732 (December 17, 2026, 05:37 UTC), a `/dag-ulw` node
   that finished but was not yet settled runs again after a gateway restart.
+- OpenWorker: https://github.com/andrewyng/openworker/issues/1074 (December 17, 2026, 05:37 UTC), `team_wait_agent` returning at once while a child waits
+  for approval, so the lead spends its model-call budget.
 
 The article is published no earlier than 7 days after the first notice.
