@@ -393,5 +393,7 @@ out one at a time.
 
 - Multica: https://github.com/multica-ai/multica/issues/12944 (December 17, 2026, 01:47 UTC), the retry that runs while
   the first agent is still alive after a daemon crash.
+- oh-my-hermes: https://github.com/rlaope/oh-my-hermes/issues/3732 (December 17, 2026, 05:37 UTC), a `/dag-ulw` node
+  that finished but was not yet settled runs again after a gateway restart.
 
 The article is published no earlier than 7 days after the first notice.
