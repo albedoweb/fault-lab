@@ -6,7 +6,11 @@ A scripted fake worker (no model) injects exact, repeatable faults into a small 
 hangs, reports "done" without doing the work, returns broken output, writes outside its scope, or completes late
 after it was written off; a coordinator that is killed and restarted; a dependency that fails. An oracle outside
 each system reads only an append-only ledger, the files, `git` and the process table, and gives the verdict. The
-system's own status is recorded beside it, never used for the verdict.
+system's own status is recorded beside it; the verdict does not rest on it (one later check reads it only for a
+reported reason for stopping).
+
+**Write-up:** https://blog.albedoweb.com/fault-testing-four-multi-agent-systems (December 17, 2026): three problems found, the reports
+to the maintainers and their replies. The reports are listed in `amendments.md`, section "2026-12-17: maintainer notice".
 
 Frameworks tested: Hermes Agent (kanban), oh-my-hermes `/dag-ulw`, Multica, OpenWorker Harness, each pinned to a
 version current in early December 2026 (`run.json` of every run records it). Gas Town was planned for a later wave
