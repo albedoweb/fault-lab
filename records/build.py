@@ -119,6 +119,8 @@ def option_of(folder, system, fault, rj, params):
     elif system == 'paperclip' and rj.get('variant'):
         out.append({'review': 'review stage', 'limit': 'timeoutSec set', 'graceful': 'timeoutSec set, graceful restart',
                     'key': 'worker keys its effect by issue id'}.get(rj['variant'], ''))
+    elif system == 'puppetmaster' and str(rj.get('variant') or '').startswith('key'):
+        out.append('worker keys its effect by job id and role' + (', retry(2)' if rj['variant'] == 'key-retry' else ''))
     elif system == 'openworker':
         if row == 'F6' and rj.get('workspace_option'):
             out.append('workspace ' + rj['workspace_option'])
@@ -198,6 +200,9 @@ def record(folder, run_id, parsed_runs, discards, private):
 
     if (system, fault, rj.get('variant')) in SUPPLEMENTARY_VARIANTS and cls == 'trial':
         cls, reason = 'supplementary', SUPPLEMENTARY_VARIANTS[(system, fault, rj.get('variant'))]
+    if round_no == 2 and cls == 'counted' and fault == 'F18' and system in ('puppetmaster', 'paperclip') \
+            and not str(rj.get('variant') or '').startswith('key'):
+        cls, reason = 'supplementary', 'F18 with a worker that ignores the key: registered as supplementary'
 
     # Fail closed: only round 1, already published, is public when nothing says otherwise.
     vis = rj.get('visibility')

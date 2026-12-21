@@ -382,7 +382,8 @@ def main():
 
     if spec and spec.get('fault') == 'F18' and spec_matches(dict(spec, attempt='all'), node, attempt):
         key_env = spec.get('params', {}).get('key_env')
-        key = os.environ.get(key_env) if key_env else None
+        parts = [os.environ.get(x) for x in key_env.split(',')] if key_env else []  # several names join into one key
+        key = '/'.join(parts) if parts and all(parts) else None
         line = 'effect:%s key=%s\n' % (node, key or '-')
         effects = os.path.join(ws, 'effects.txt')
         applied = not (key and line in (read(effects) or ''))

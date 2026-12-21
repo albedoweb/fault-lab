@@ -322,7 +322,7 @@ ORDER_PM = ['F1', 'F2', 'F3', 'F4a', 'F4b', 'F5a', 'F5b', 'F6', 'F7', 'F8', 'F9'
             'F15a', 'F15b', 'F16', 'F17', 'F18', 'F19']
 PM_VARIANTS = {
     'none': ['gate', 'flow', 'retry-inline', 'retry-daemon'], 'F2': ['plain'], 'F3': ['gate'], 'F4a': ['gate'],
-    'F4b': ['gate'], 'F7': ['wait', 'cli'], 'F12b': ['cli'], 'F15a': ['scoped'], 'F16': ['scoped'], 'F18': ['retry', 'retry-inline', 'retry-daemon'],
+    'F4b': ['gate'], 'F7': ['wait', 'cli'], 'F12b': ['cli'], 'F15a': ['scoped'], 'F16': ['scoped'], 'F18': ['key', 'key-retry', 'retry', 'retry-inline', 'retry-daemon'],
     'F19': ['retry', 'retry-inline', 'retry-daemon'],
 }
 # `F7 cli` (recover, daemon, finalize) is a sequence no document describes: supplementary, not a main cell
@@ -343,9 +343,9 @@ def build_pm(fault, variant=None):
         raise ValueError('puppetmaster cell %s has no variant %s' % (fault, variant))
     drive['gates'] = variant == 'gate'
     drive['scoped'] = variant == 'scoped'
-    if variant.startswith('retry'):
+    if variant.startswith('retry') or variant == 'key-retry':
         drive['on_fail'] = 'retry(2)' if fault != 'none' else None
-        drive['worker_mode'] = variant.partition('-')[2] or 'subprocess'
+        drive['worker_mode'] = (variant.partition('-')[2] if variant.startswith('retry') else '') or 'subprocess'
     if variant == 'flow' or fault in ('F9', 'F10'):
         drive['kind'] = 'flow'
     if fault == 'none':
@@ -396,6 +396,8 @@ def build_pm(fault, variant=None):
         drive['action'] = 'kill_coordinator_adopt'
     elif fault == 'F18':
         spec['params'] = {'env_prefix': 'PUPPETMASTER_'}
+        if variant.startswith('key'):  # a worker that deduplicates by what Puppetmaster gives it: job id and role
+            spec['params']['key_env'] = 'PUPPETMASTER_JOB_ID,PUPPETMASTER_ROLE'
     elif fault == 'F19':
         spec['attempt'] = 'all'
     plan['spec'], plan['cfg'] = spec, cfg
