@@ -473,6 +473,7 @@ class Paperclip:
         log = [{'t': time.time(), 'event': 'created', 'issues': {n: i.get('identifier') for n, i in self.issues.items()}}]
         t0 = last_change = last_sample = time.time()
         last, done_action = None, action is None
+        flagged, last_flag = set(), t0
         while time.time() - t0 < timeout:
             led = ledger_events()
             if not done_action and self.act(action, led, None):
@@ -483,6 +484,9 @@ class Paperclip:
             if time.time() - last_sample > 2:
                 self.sample()
                 last_sample = time.time()
+            if time.time() - last_flag > 10:
+                last_flag = time.time()
+                self.note_flags(runs, flagged)
             state = (tuple(issues[n]['status'] for n in NODES), len(led), len(others),
                      tuple(sorted((r['id'], r['status'], r.get('errorCode') or '') for rs in runs.values() for r in rs)))
             if state != last:
@@ -503,6 +507,19 @@ class Paperclip:
         else:
             log.append({'t': time.time(), 'event': 'timeout', 'timeout_s': timeout})
         return log
+
+    def note_flags(self, runs, flagged):
+        """Ledger line `operator_flag` the first time the API shows each output-silence level on a running run."""
+        for n, rs in runs.items():
+            for r in rs:
+                if r.get('status') != 'running':
+                    continue
+                s = self.api('GET', '/heartbeat-runs/%s' % r['id']).get('outputSilence') or {}
+                if s.get('level') in ('suspicious', 'critical') and (n, s['level']) not in flagged:
+                    flagged.add((n, s['level']))
+                    self.append({'event': 'operator_flag', 'node': n, 'flag': s['level'],
+                                 'threshold_s': (s.get('suspicionThresholdMs' if s['level'] == 'suspicious'
+                                                       else 'criticalThresholdMs') or 0) / 1000})
 
     def read_status(self):
         out = map_status(*self.snapshot())

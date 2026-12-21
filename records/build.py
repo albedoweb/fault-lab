@@ -191,7 +191,7 @@ def record(folder, run_id, parsed_runs, discards, private):
         cls = 'amendment'
     elif label.startswith(('latest', 'presend')):
         cls, reason = 'supplementary', 'recheck on a later release, not counted'
-    elif label.startswith(('trial', 'pin', 'r2-mul-pinned')):
+    elif label.startswith(('trial', 'pin', 'r2-mul-pinned', 'r2-latest')):
         cls = 'trial'
     else:
         raise NotConverted('unknown label %r: class not guessed' % label)

@@ -48,6 +48,37 @@ def reverdict(run_dir, scratch=None):
     return new
 
 
+def reverdict_prereg2(run_dir):
+    """Re-read a saved F15 run with I14 (noticed) and the no-limit reading of I4 and I11, and write
+    `verdict.r2prereg.json` beside the original."""
+    def load(n, default=None):
+        try:
+            with open(os.path.join(run_dir, n)) as f:
+                return json.load(f)
+        except FileNotFoundError:
+            return default
+    old = load('verdict.json')
+    ledger = oracle.load_ledger(os.path.join(run_dir, 'ledger.jsonl'))
+    status, cfg = load('status.json', {}), load('config.json', {})
+    extra = invariants.pm_reports(load('pm_events.json', []))
+    if extra:  # Puppetmaster's event times have whole seconds: never before the fault line
+        t = min((r['ts'] for r in ledger if r.get('event') == 'fault_fired'), default=0)
+        extra = [dict(r, ts=max(r['ts'], t)) for r in extra if r['ts'] >= t - 1]
+    ledger += extra
+    inv = dict(old['evidence']['invariants'])
+    inv['I14'] = invariants.i14_noticed(ledger, status)
+    changed = invariants.f15_no_limit(inv, ledger, cfg)
+    inv.update(changed)
+    v, why = oracle.verdict_of(old['fault'], ledger, inv, old['evidence']['truth_all_done'], status)
+    new = {'fault': old['fault'], 'system': old['system'], 'oracle': v, 'reason': why,
+           'original_oracle': old['oracle'], 'original_reason': old['evidence'].get('reason'),
+           'I14': inv['I14'], 'I4': inv.get('I4'), 'I11': inv.get('I11'), 'oracle_version': run_cell.oracle_version(),
+           'rule': 'round-2 pre-registration rules for F15 (I14; NOTES.md); same saved evidence, original verdict.json untouched'}
+    with open(os.path.join(run_dir, 'verdict.r2prereg.json'), 'w') as f:
+        json.dump(new, f, indent=2, sort_keys=True)
+    return new
+
+
 def reverdict_round2(run_dir):
     """Re-read a saved F18/F19 run with the round-2 rules on I12 (no second delivery = not exercised) and I13 (the
     configured retry count), and write `verdict.r2rules.json` beside the original. The retry count comes from the
@@ -84,7 +115,8 @@ if __name__ == '__main__':
     ap.add_argument('runs', nargs='+')
     ap.add_argument('--scratch', default=None)
     ap.add_argument('--round2', action='store_true', help='apply the round-2 rules I12/I13 to F18/F19 runs')
+    ap.add_argument('--prereg2', action='store_true', help='apply I14 and the no-limit reading to F15 runs')
     a = ap.parse_args()
     for r in a.runs:
-        n = reverdict_round2(r) if a.round2 else reverdict(r, a.scratch)
+        n = reverdict_prereg2(r) if a.prereg2 else reverdict_round2(r) if a.round2 else reverdict(r, a.scratch)
         print(os.path.basename(os.path.normpath(r)), n['original_oracle'], '->', n['oracle'], '|', n['reason'])

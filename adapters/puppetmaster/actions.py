@@ -3,8 +3,12 @@ this run recorded (fw's own pid and parent pid from the ledger, or the process t
 import json
 import os
 import signal
+import sys
 import subprocess
 import time
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'oracle'))
+from invariants import pm_reports  # noqa: E402
 
 
 class HarnessError(Exception):
@@ -173,6 +177,11 @@ def after(ad, plan, status, events, led):
         if e1 and 'task.recovered' in names and 'worker.lease_lost' in names:
             led('late_completion', node='B', attempt=1)
             log.append({'ts': time.time(), 'event': 'late_completion_confirmed_by_system_events'})
+    if plan['spec'] and plan['spec']['fault'] in ('F15a', 'F15b'):
+        hit = row(ad, 'fault_fired')
+        for r in pm_reports(events):  # event times have whole seconds: never before the fault line
+            if hit and r['ts'] >= hit['ts'] - 1:
+                led(**dict(r, ts=max(r['ts'], hit['ts'])))
     if status.get('open_nodes') and ad.kind == 'job':
         job = ad.job_id()
         for args in (['recover', job], ['reap'], ['status', job]):

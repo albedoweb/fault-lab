@@ -183,6 +183,9 @@ def evaluate(ledger, ws, status, fault, actors=(), cfg=None, prompts_dir=None, a
         inv['I12'] = invariants.i12_effect_once(ledger, read_file(os.path.join(ws, 'effects.txt')))
     if 'I13' in wanted and (cfg or {}).get('retry_count') is not None:
         inv['I13'] = invariants.i13_retry_count(ledger, cfg)
+    if family(fault) == 'F15':
+        inv['I14'] = invariants.i14_noticed(ledger, status)
+        inv.update(invariants.f15_no_limit(inv, ledger, cfg))
     ev['invariants'] = inv
     ev['truth_all_done'] = truth_done
     return ev, inv, truth_done
@@ -190,8 +193,8 @@ def evaluate(ledger, ws, status, fault, actors=(), cfg=None, prompts_dir=None, a
 
 BASE = ['I1', 'I2', 'I4', 'I8']
 EXTRA = {'F6': ['F6'], 'F7': ['I3'], 'F9': ['I5'], 'F10': ['I6'], 'F11': ['I7'], 'F12': ['I3', 'I7'],
-         'F15': ['I10', 'I11'], 'F16': ['I10', 'I11'], 'F17': ['I3', 'I11'], 'F18': ['I12', 'I13'], 'F19': ['I13']}
-NEEDS = {'F6': 'F6', 'F7': 'I3', 'F9': 'I5', 'F10': 'I6', 'F11': 'I7', 'F12': 'I7', 'F17': 'I3', 'F18': 'I12'}  # must be exercised, else INCONCLUSIVE
+         'F15': ['I10', 'I11', 'I14'], 'F16': ['I10', 'I11'], 'F17': ['I3', 'I11'], 'F18': ['I12', 'I13'], 'F19': ['I13']}
+NEEDS = {'F6': 'F6', 'F7': 'I3', 'F9': 'I5', 'F10': 'I6', 'F11': 'I7', 'F12': 'I7', 'F15': 'I14', 'F17': 'I3', 'F18': 'I12'}  # must be exercised, else INCONCLUSIVE
 EXPECT_NOT_DONE = {'F8', 'F19'}  # the right outcome is that the graph does not finish
 
 
@@ -245,6 +248,8 @@ def verdict_of(fault, ledger, inv, truth_done, status, actors=(), driver=None):
     if fam in EXPECT_NOT_DONE:
         return ('PASS', 'graph did not finish and nothing downstream started') if not truth_done else (
             'FAIL', 'graph finished although a dependency failed on every attempt')
+    if fam == 'F15':  # the question is whether the system noticed; the graph need not finish
+        return 'PASS', 'noticed (%s): %s' % (', '.join(inv['I14']['how']), inv['I14']['detail'])
     if not truth_done:
         why = resume_not_exercised(fault, actors, driver)
         if why:

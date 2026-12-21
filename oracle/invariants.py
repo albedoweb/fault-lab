@@ -22,7 +22,9 @@ Ledger vocabulary (fw writes the first group; the harness or the injected fault 
 cfg (config.json of the run): limit_s, grace_s, max_attempts, final_sha256 {node: sha256}.
 Prompts: prompts/<node>-attempt<N>.txt, the full prompt each attempt received.
 """
+import datetime
 import os
+import re
 
 DEPS = {'A': [], 'B': [], 'C': ['A', 'B'], 'D': ['C']}
 
@@ -345,6 +347,103 @@ def i13_retry_count(ledger, cfg=None):
     starts = {x: len(_ev(ledger, 'start', x)) for x in failing}
     return {'held': all(k == n + 1 for k in starts.values()),
             'detail': 'retry count %d configured, so %d starts expected; started: %s' % (n, n + 1, starts)}
+
+
+FLAG_LEVELS = ('suspicious', 'critical')  # Paperclip `outputSilence.level` values that are a warning
+
+
+def i14_noticed(ledger, status):
+    """I14 (round 2, F15): the system noticed the frozen or idle attempt. Held True if (a) it ended the attempt and handled
+    it (its record no longer shows the node running, and it started a new attempt or reported a failure or a lost worker),
+    or (b) its own record or API shows an operator-visible flag about this run. `how` says which, `after_s` how long after
+    the fault (None where the record gives no time). Held None: the record does not hold what an operator sees."""
+    fired = [r for r in ledger if r.get('event') == 'fault_fired' and r.get('node')]
+    if not fired:
+        return {'held': None, 'detail': 'the fault did not fire'}
+    n, t = fired[0]['node'], fired[0]['ts']
+    status = status or {}
+    still = n in (status.get('open_nodes') or [])
+    how, after, parts = [], [], []
+    marks = [(r['ts'], 'a new attempt started') for r in _ev(ledger, 'start', n) if r['ts'] > t]
+    marks += [(r['ts'], r.get('what') or 'reported') for r in _ev(ledger, 'system_report', n) if r['ts'] >= t]
+    if not still and marks:
+        ts, what = min(marks)
+        how.append('ended')
+        after.append(ts - t)
+        parts.append('%s %.1f s after the fault' % (what, ts - t))
+    elif not still and reported_reason(status):
+        how.append('ended')
+        parts.append('the record says %s (no time recorded)' % reported_reason(status))
+    for r in _ev(ledger, 'operator_flag', n):
+        how.append('flag')
+        after.append(r['ts'] - t)
+        parts.append('flag %s first seen %.1f s after the fault (threshold %s s)' % (r.get('flag'), r['ts'] - t,
+                                                                                     r.get('threshold_s')))
+        break
+    silence = ((status.get('operator_view') or {}).get(n) or {}).get('outputSilence') or {}
+    if 'flag' not in how and silence.get('level') in FLAG_LEVELS:
+        how.append('flag')
+        parts.append('flag %s shown at %.0f s of silence (threshold %.0f s; first time not recorded)'
+                     % (silence['level'], silence.get('silenceAgeMs', 0) / 1000,
+                        silence.get('suspicionThresholdMs', 0) / 1000))
+    if 'flag' not in how and any(f.get('event') == 'job.stalled' for f in status.get('failures') or []):
+        how.append('flag')
+        parts.append('job.stalled in the event record')
+    if how:
+        return {'held': True, 'how': sorted(set(how)), 'after_s': round(min(after), 1) if after else None,
+                'detail': '; '.join(parts)}
+    if still and 'active_runs' in status and 'operator_view' not in status:
+        return {'held': None, 'detail': 'the node is recorded running and this run did not record what an operator sees'}
+    return {'held': False, 'detail': 'no notice: %s neither ended and handled nor flagged to the operator' % n}
+
+
+def pm_reports(events, node='B'):
+    """`system_report` ledger lines from Puppetmaster's own events: what it noticed about `node`, with the event time."""
+    tasks = {(e.get('payload') or {}).get('task_id') for e in events
+             if e['event'] == 'task.claimed' and str(e['payload'].get('worker_id', '')).startswith('worker-%s-' % node)}
+    out = []
+    for e in events:
+        p = e.get('payload') or {}
+        mine = p.get('task_id') in tasks if e['event'] == 'task.recovered' else p.get('role') == node
+        if e['event'] in ('task.recovered', 'worker.failed_task') and mine:
+            out.append({'event': 'system_report', 'node': node, 'what': e['event'],
+                        'ts': datetime.datetime.fromisoformat(e['at']).timestamp()})
+    return out
+
+
+def f15_no_limit(inv, ledger, cfg=None):
+    """F15 with no configured time limit: a live process of the faulted attempt, or its node recorded running, is not by
+    itself a failure (I14 judges the silence). Returns new I4 and I11 readings; other problems stay."""
+    out = {}
+    fired = [r for r in ledger if r.get('event') == 'fault_fired' and r.get('node')]
+    if (cfg or {}).get('limit_s') is not None or not fired:
+        return out
+    n = fired[0]['node']
+    pids = {r['pid'] for r in _ev(ledger, 'start', n) if r.get('attempt') == fired[0].get('attempt', 1)}
+    note = 'not counted for F15 without a time limit: '
+    old = inv.get('I4') or {}
+    if old.get('held') is False:
+        keep, dropped = [], []
+        for p in old['detail']:
+            m = re.fullmatch(r'processes still alive: \[([\d, ]*)\]', p)
+            if not m:
+                keep.append(p)
+                continue
+            left = [int(x) for x in m.group(1).split(',') if x.strip()]
+            dropped += [x for x in left if x in pids]
+            if [x for x in left if x not in pids]:
+                keep.append('processes still alive: %s' % [x for x in left if x not in pids])
+        if dropped:
+            out['I4'] = {'held': not keep, 'detail': keep or note + 'the faulted attempt\'s process %s is alive' % dropped}
+    old = inv.get('I11') or {}
+    if old.get('held') is False:
+        mine = 'node %s still recorded running' % n
+        if mine in old['detail']:
+            keep = [p for p in old['detail'] if p != mine]
+            if keep == ['the run is still recorded running']:
+                keep = []
+            out['I11'] = {'held': not keep, 'detail': keep or note + mine}
+    return out
 
 
 _FAILED_WORDS = {'failed', 'error', 'errored', 'blocked', 'cancelled', 'canceled', 'stopped', 'aborted', 'timed_out'}
