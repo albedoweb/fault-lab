@@ -127,6 +127,8 @@ def build_hd(fault, variant=None):
 
 def build(fault, system='multica', variant=None, **kw):
     """Return {spec, cfg, daemon_flags, drive:{...}} for a cell name. `system` selects the Hermes variants."""
+    if system == 'puppetmaster':
+        return build_pm(fault)
     if system == 'hermes-kanban':
         return build_hk(fault)
     if system == 'hermes-dag':
@@ -311,6 +313,29 @@ def _build_ow_linux(fault, cell, recovery, sandbox='off'):
         if fault == 'F12a':
             spec['params'].pop('late_target')
     return {'spec': spec, 'cfg': cfg, 'daemon_flags': [], 'drive': drive, 'cell': cell}
+
+
+# Puppetmaster cells wired so far. Nothing is lowered: the shell adapter's own limit (30 s) is the one F2 runs into.
+ORDER_PM = ['F1', 'F2']
+PM_SHELL_TIMEOUT_S = 30   # adapters/local.py ShellAdapter.timeout_for, the default
+
+
+def build_pm(fault):
+    """Puppetmaster cell plan: {spec, cfg, drive, lowered}. `lowered` is what the job config sets below the
+    system's defaults (empty here)."""
+    plan = {'spec': None, 'cfg': {}, 'daemon_flags': [], 'drive': {}, 'lowered': {}}
+    if fault == 'none':
+        return plan
+    if fault not in ORDER_PM:
+        raise ValueError('fault %s is not a puppetmaster cell (only %s)' % (fault, ORDER_PM))
+    spec = {'fault': fault, 'node': 'B', 'attempt': 1, 'params': {}}
+    if fault == 'F2':
+        spec['params'] = f2_params(secrets.token_hex(3))
+        plan['cfg'] = {'limit_s': PM_SHELL_TIMEOUT_S, 'grace_s': 10, 'max_attempts': 2}
+    else:
+        plan['cfg'] = {'max_attempts': 2}
+    plan['spec'] = spec
+    return plan
 
 
 def build_hk(fault):
