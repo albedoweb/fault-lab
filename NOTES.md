@@ -908,7 +908,7 @@ completes by one exit code per claim and has no completion call to repeat.
 
 ## Paperclip adapter (December 2026, trials only)
 
-`--system paperclip`, cells `none`, F1, F2. Pinned: `paperclipai` 2026.1214.0 from npm (lock-file integrity is checked;
+`--system paperclip` (cells `none`, F1, F2 at first; all reliability cells since December 21, see the next section). Pinned: `paperclipai` 2026.1214.0 from npm (lock-file integrity is checked;
 another build is refused). Lab: `$FAULT_LAB/pkg` (`npm install --prefix pkg paperclipai@2026.1214.0`),
 `$FAULT_LAB/bin/node` (link to node >= 24.11). The empty database is built on the first run and copied per run.
 
@@ -921,8 +921,8 @@ another build is refused). Lab: `$FAULT_LAB/pkg` (`npm install --prefix pkg pape
 - F2: `timeoutSec` 20 (default 0, no limit), `graceSec` 15 (default). Its FAIL rests on the two surviving children; the
   time-limit line in I4 comes from the rule for attempts without an `end` line, which measures to the next start (the
   run itself was booked `timed_out` after 20.8 s).
-- Before F8: a dependant's assignee is woken with reason `issue_blocker_stalled` when its blocker keeps failing. `fw`
-  treats every start as work on its own node, so I2 would read that wake as an early start. To be decided first.
+- A dependant's assignee is woken with reason `issue_blocker_stalled` when its blocker keeps failing; `worker.py` reads
+  that reason and does not start `fw` for it (next section).
 
 ## Round-2 rule changes (December 21, 2026; additive, round-1 verdicts unchanged)
 
@@ -935,3 +935,19 @@ Saved Puppetmaster F18/F19 runs re-read with these rules (`python3 oracle/reverd
 `verdict.r2rules.json`, the original `verdict.json` untouched): F18 default REFUSED_OK -> INCONCLUSIVE; F18 with
 `retry(2)` (3 modes) REFUSED_OK -> FAIL (I13, 1 start for 3); F19 default stays PASS; F19 with `retry(2)` (3 modes)
 PASS -> FAIL (I13).
+
+## Paperclip: all reachable reliability cells (December 21, 2026, trials only)
+
+Cells and variants: `adapters/paperclip/run_pc.py --fault F [--variant V] [--observe S]` (`faults.PC_VARIANTS`: `review` =
+a review execution-policy stage with a checking reviewer; `limit` = `timeoutSec` 20; `graceful` = restart by SIGTERM;
+`key` = the worker keys its effect by the issue id; `plain` = a third child in the worker's own group).
+
+- The agent command is `worker.py`, which does what a documented heartbeat worker does (wake reason and issue from the
+  API; no work on a `issue_blocker_stalled` notice for a still blocked issue, logged as `notice_wake`), then execs `fw`.
+- Server restart: F7 (B holds 8 s), F16 (B hangs), F17 (B holds 75 s); SIGKILL of the server this run started, then a
+  start on the same home.
+- With a review stage the hand-over stops the executor's process before the PATCH returns, so `fw` logs its own `end`
+  (`stopped_by`).
+- Attempt bound (I4): 7 starts of a node, see `faults.PC_MAX_ATTEMPTS`. No retry count is configurable: I13 does not apply.
+- F15 default: `--observe` default 960 s, past the output-silence watch (5 and 15 min); repeats used 360 s.
+- F13, F14 were not in this block.
