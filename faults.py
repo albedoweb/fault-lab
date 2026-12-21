@@ -407,7 +407,7 @@ def build_pm(fault, variant=None):
 ORDER_PC = ['F1', 'F2', 'F3', 'F4a', 'F4b', 'F5a', 'F5b', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12a', 'F12b',
             'F15a', 'F15b', 'F16', 'F17', 'F18', 'F19']
 PC_VARIANTS = {'none': ['review'], 'F2': ['plain'], 'F3': ['review'], 'F4a': ['review'], 'F4b': ['review'], 'F15a': ['limit'],
-               'F15b': ['limit'], 'F16': ['limit'], 'F17': ['limit', 'graceful'], 'F18': ['key']}
+               'F15b': ['limit'], 'F16': ['limit', 'graceful'], 'F17': ['limit', 'graceful'], 'F18': ['key']}
 PC_LIMIT_S = 20       # `timeoutSec` where a cell sets one
 PC_F12_LIMIT_S = 8    # F12: the reclaim is the time limit itself
 PC_GRACE_S = 15
@@ -482,9 +482,9 @@ def build_pc(fault, variant=None):
             drive['min_s'] = 960
             drive['timeout'] = 1000
     elif fault == 'F16':
-        drive['action'] = {'kind': 'restart', 'on': 'fault_fired'}
+        drive['action'] = {'kind': 'restart', 'on': 'fault_fired', 'graceful': variant == 'graceful'}
         drive['min_s'], drive['timeout'] = 420, 460    # past the 5-minute orphan-reaper staleness threshold
-        if variant == 'limit':
+        if variant in ('limit', 'graceful'):
             limit(PC_LIMIT_S)
     elif fault == 'F18':
         spec['params'] = {'env_prefix': 'PAPERCLIP_'}
