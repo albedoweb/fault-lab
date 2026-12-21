@@ -133,9 +133,9 @@ class HermesDag:
             raise RuntimeError('missing pristine plugin copy: ' + src)
         shutil.copytree(src, os.path.join(self.home, 'plugins', 'omh'), ignore=shutil.ignore_patterns('__pycache__'))
         settings = dict(self.plan.get('plugin_settings') or {})
-        # oh-my-hermes 6 treats a loopback model endpoint (our fake) as a local model and hides omh_dag behind its
+        # oh-my-hermes with a local posture (local_runtime.py; seen in 5.0.8 and 6.0.1) treats a loopback model endpoint (our fake) as a local model and hides omh_dag behind its
         # lean tool set. Its documented override gives the lead the tools a cloud model would get.
-        if omh_major(os.path.join(self.home, 'plugins', 'omh')) >= 6:
+        if os.path.exists(os.path.join(self.home, 'plugins', 'omh', 'local_runtime.py')):
             settings['local_profile'] = "'off'"
         with open(os.path.join(self.home, 'config.yaml'), 'w') as f:
             f.write(config_text(PORT, self.store, delegation=self.plan.get('delegation'),
