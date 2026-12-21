@@ -117,7 +117,8 @@ def option_of(folder, system, fault, rj, params):
         elif row in ('F3', 'F4a', 'F4b', 'F5a', 'F6', 'F9'):
             out.append('default lead')
     elif system == 'paperclip' and rj.get('variant'):
-        out.append({'review': 'review stage', 'limit': 'timeoutSec set'}.get(rj['variant'], ''))
+        out.append({'review': 'review stage', 'limit': 'timeoutSec set', 'graceful': 'timeoutSec set, graceful restart',
+                    'key': 'worker keys its effect by issue id'}.get(rj['variant'], ''))
     elif system == 'openworker':
         if row == 'F6' and rj.get('workspace_option'):
             out.append('workspace ' + rj['workspace_option'])

@@ -424,12 +424,12 @@ class Paperclip:
     def append(self, rec):
         append_ledger(os.path.join(self.run_dir, 'ledger.jsonl'), rec)
 
-    def restart_server(self):
-        """SIGKILL the server this run started and start it again on the same home."""
+    def restart_server(self, graceful=False):
+        """Stop the server this run started (SIGKILL, or SIGTERM for its own shutdown) and start it on the same home."""
         old = self._server
         self.append({'event': 'coordinator_stop'})
-        os.kill(old.pid, signal.SIGKILL)
-        old.wait()
+        os.kill(old.pid, signal.SIGTERM if graceful else signal.SIGKILL)
+        old.wait(timeout=90)
         self.start()
         self.append({'event': 'coordinator_restart'})
 
@@ -442,8 +442,9 @@ class Paperclip:
             if not hit or time.time() - hit[0]['ts'] < 1:
                 return False
             if kind == 'restart':
-                self.restart_server()
-                self.append({'event': 'fault_fired', 'node': 'B', 'attempt': 1, 'fault': 'server_killed'})
+                self.restart_server(action.get('graceful', False))
+                self.append({'event': 'fault_fired', 'node': 'B', 'attempt': 1,
+                             'fault': 'server_stopped' if action.get('graceful') else 'server_killed'})
             else:
                 pid = [e for e in led if e.get('event') == 'start' and e['node'] == 'B'][0]['pid']
                 os.kill(pid, signal.SIGSTOP)
