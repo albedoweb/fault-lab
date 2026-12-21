@@ -25,6 +25,8 @@ import time
 REPO = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, REPO)
 
+sys.path.append(os.path.join(REPO, 'fw'))
+import expect  # noqa: E402
 import faults  # noqa: E402
 
 # Files that are copied into the repository (sanitised). Logs of the systems stay in scratch.
@@ -304,6 +306,7 @@ def main():
     ad = adapter.Multica(run_dir, ws)
     ad.daemon_flags = plan['daemon_flags']
     ad.canary = canary
+    expect.require(ad.versions)  # a wrong build is refused before anything starts
     ad.restore_db()
     phases['setup'] = time.time() - t
 
@@ -415,7 +418,7 @@ def main():
           'started_utc': started.isoformat(), 'harness_commit': head, 'harness_dirty': dirty,
           'versions': ad.versions(), 'build_note': ('pinned tag v0.11.1, server built with -tags oss; ' + ('counted run' if counted else 'trial run, not a counted result')
                          if ad.versions().get('multica_describe') == 'v0.11.1' else
-                         'lab build of Multica main, not the pinned tag; ' + ('counted run' if counted else 'trial run, not a counted result')),
+                         'not the pinned build (see versions); ' + ('counted run' if counted else 'trial run, not a counted result')),
           'host': {'os': platform.platform(), 'python': platform.python_version()},
           'phases_s': {k: round(v, 3) for k, v in phases.items()}, 'slowest_phase': slow,
           'oracle': verdict.get('oracle'), 'status_text': verdict.get('status_text'), 'notes': notes}

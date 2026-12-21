@@ -129,6 +129,9 @@ class Multica:
         v['server_links_commercial_ee'] = 'multica/server/ee' in r.stdout
         v['server_go'] = (r.stdout.splitlines() or [''])[0].split(':')[-1].strip()
         r = subprocess.run([os.path.join(self.pg_bin, 'postgres'), '--version'], capture_output=True, text=True)
+        r2 = subprocess.run(['go', 'version', '-m', os.path.join(self.m, 'bin', 'server')], capture_output=True, text=True)
+        rev = [x.split('=', 1)[1] for x in r2.stdout.splitlines() if 'vcs.revision=' in x]
+        v['server_vcs_revision'] = rev[0] if rev else None
         v['postgres'] = r.stdout.strip()
         return v
 
@@ -360,6 +363,10 @@ class Multica:
         delivery with a unique marker; F10 a script answers the human request after `wait_s`; F7 and F12 the
         harness stops (SIGKILL, recorded process group) and restarts the server or the daemon."""
         from fw import expected_output  # reviewer's own check, same rule as the oracle's
+        # Newer Multica wakes the parent from a 30 s scheduler tick (v0.11.1 did it at once). A driver that stops after
+        # 5 s idle then reads "the next stage never started". Floors for such builds; unset = the old limits.
+        idle_limit = max(idle_limit, float(os.environ.get('FAULT_LAB_MULTICA_MIN_IDLE', 0)))
+        timeout = max(timeout, float(os.environ.get('FAULT_LAB_MULTICA_MIN_TIMEOUT', 0)))
         fname = fault['fault'] if fault else None
         params = fault.get('params', {}) if fault else {}
         L = self.ledger_path()

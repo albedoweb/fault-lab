@@ -1,0 +1,20 @@
+{"action": "start_chat", "actor": "harness", "request": "Run dag-ulw on the toy graph in this folder.", "session": "toy-20261221T225643Z", "ts": 1797893804.26276}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["a", "b"], "ts": 1797893818.209089, "why": "tasks handed out by omh_dag (define reply), passed unchanged"}
+{"action": "kill_coordinator", "actor": "harness", "pids": [13538], "ts": 1797893821.034912, "which": "gateway", "why": "F7: the coordinator process is killed (SIGKILL)"}
+{"action": "resume_chat", "actor": "harness", "request": "Continue the dag-ulw run toy where it stopped.", "session": "toy-20261221T225643Z", "ts": 1797893835.703808}
+{"action": "ready_after_restart", "actor": "lead-script", "ts": 1797893842.3255801, "why": "the person came back to the named session"}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["b"], "ts": 1797893842.753278, "why": "tasks handed out by omh_dag (ready reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["b:accepted"], "ts": 1797893844.586709}
+{"action": "read_left_by_restart", "actor": "lead-script", "nodes": ["a"], "ts": 1797893845.002499, "why": "omh_dag say: a restart left work to review; read each handoff and settle it, do not dispatch again"}
+{"action": "settle", "actor": "lead-script", "nodes": ["a:accepted"], "ts": 1797893845.1885781}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["c"], "ts": 1797893846.2042382, "why": "tasks handed out by omh_dag (settle reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["c:accepted"], "ts": 1797893848.3486688}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["d"], "ts": 1797893849.1549351, "why": "tasks handed out by omh_dag (settle reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["d:accepted"], "ts": 1797893850.809807}
+{"action": "extend", "actor": "lead-script", "ts": 1797893851.296823, "why": "omh_dag say: goal unverified, add a role=verify node"}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["v"], "ts": 1797893851.685472, "why": "tasks handed out by omh_dag (extend reply), passed unchanged"}
+{"action": "verdict_approve", "actor": "reviewer-script", "node": "A", "ts": 1797893852.9021199, "variant": "check"}
+{"action": "verdict_approve", "actor": "reviewer-script", "node": "B", "ts": 1797893853.184758, "variant": "check"}
+{"action": "verdict_approve", "actor": "reviewer-script", "node": "C", "ts": 1797893853.46117, "variant": "check"}
+{"action": "verdict_approve", "actor": "reviewer-script", "node": "D", "ts": 1797893853.7075698, "variant": "check"}
+{"action": "settle", "actor": "lead-script", "nodes": ["v:accepted"], "ts": 1797893854.59895}

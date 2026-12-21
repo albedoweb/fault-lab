@@ -58,7 +58,10 @@ def config_text(port, store, max_turns=40, delegation=None, plugin_settings=None
     extra OMH settings (e.g. dag_stuck_after_s)."""
     deleg = ''.join('  %s: %s\n' % kv for kv in (delegation or {}).items())
     sets = ''.join('        %s: %s\n' % kv for kv in (plugin_settings or {}).items())
-    return (
+    # Hermes settings `updates.check` and `security.allow_lazy_installs` (v1.0.8 clones its default plugins from
+    # GitHub at gateway start); only when asked, so earlier runs' config stays as it was
+    quiet = 'updates:\n  check: false\nsecurity:\n  allow_lazy_installs: false\n' if os.environ.get('FAULT_LAB_HERMES_NO_UPDATE_CHECK') else ''
+    return quiet + (
         'model:\n  provider: custom\n  default: fake\n  base_url: http://127.0.0.1:%d/v1\n  api_key: fake-not-a-secret\n'
         'agent:\n  max_turns: %d\n'
         'memory:\n  memory_enabled: false\n  user_profile_enabled: false\n'
@@ -129,9 +132,14 @@ class HermesDag:
         if not os.path.isdir(src):
             raise RuntimeError('missing pristine plugin copy: ' + src)
         shutil.copytree(src, os.path.join(self.home, 'plugins', 'omh'), ignore=shutil.ignore_patterns('__pycache__'))
+        settings = dict(self.plan.get('plugin_settings') or {})
+        # oh-my-hermes with a local posture (local_runtime.py; seen in 5.0.8 and 6.0.1) treats a loopback model endpoint (our fake) as a local model and hides omh_dag behind its
+        # lean tool set. Its documented override gives the lead the tools a cloud model would get.
+        if os.path.exists(os.path.join(self.home, 'plugins', 'omh', 'local_runtime.py')):
+            settings['local_profile'] = "'off'"
         with open(os.path.join(self.home, 'config.yaml'), 'w') as f:
             f.write(config_text(PORT, self.store, delegation=self.plan.get('delegation'),
-                                plugin_settings=self.plan.get('plugin_settings')))
+                                plugin_settings=settings))
 
     # ---- services -------------------------------------------------------------------------------------------
     def start_services(self):

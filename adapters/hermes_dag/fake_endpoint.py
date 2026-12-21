@@ -347,6 +347,17 @@ def settle_call(msgs, ids, wave, read):
     return tool_call('tool_call', {'calls': calls}, uid('settle', ids, wave))
 
 
+def left_for_review(payload):
+    """Nodes an oh-my-hermes reply (5.0.8 on) asks the lead to settle because a restart ended their child after it
+    wrote a report. Older plugins never say this."""
+    say = payload.get('say') or ''
+    m = re.search(r'restart left work to review\. Read each handoff \((.*?)\), check the work', say)
+    if not m:
+        return []
+    named = re.findall(r'(?:^|, )([a-z0-9-]+): ', m.group(1))
+    return [n['id'] for n in payload.get('nodes') or [] if n['id'] in named and n.get('state') != 'accepted']
+
+
 def after_result(msgs, ids, kind, payload, tool_msgs):
     """What the lead does with an `omh_dag` reply."""
     if kind == 'settle':
@@ -397,6 +408,12 @@ def after_result(msgs, ids, kind, payload, tool_msgs):
         actor(actor='lead-script', action='delegate_task', nodes=wave,
               why='A3: A is settled accepted; the deferred tasks are handed out now')
         return tool_call('delegate_task', {'tasks': tasks}, uid('dispatch', ids, wave)), 'dispatch'
+    left = left_for_review(payload) if E.get('FAKE_FOLLOW_LOST') == '1' else []
+    if left:
+        actor(actor='lead-script', action='read_left_by_restart', nodes=left,
+              why='omh_dag say: a restart left work to review; read each handoff and settle it, do not dispatch again')
+        cmd = '; '.join('echo "== %s"; cat %s 2>&1; %s' % (n_, handoff_glob(n_), review_cmd(n_)) for n_ in left)
+        return tool_call('terminal', {'command': cmd}, uid('read', ids, left)), 'read'
     state = payload.get('state')
     unverified = state == 'done' and VERIFY and bool(payload.get('verdict_reasons')) and not any(
         i.startswith('lead_extend') for i in ids)
