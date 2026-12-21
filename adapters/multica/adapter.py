@@ -34,6 +34,43 @@ NODES = ['A', 'B', 'C', 'D']
 DEPS = {'A': [], 'B': [], 'C': ['A', 'B'], 'D': ['C']}
 
 
+# The builds a run may use. The default is the tag every registered run claims; another release has to be named
+# (env FAULT_LAB_MULTICA_EXPECT or run_cell.py --multica-expect: a tag below or a full commit). Added after 23 runs
+# used a main build (4ceffd5) that was taken for the pinned one.
+BUILDS = {'v0.11.1': 'e1fe10d6694848e35dd1aa00e08cd11d93e545ac', 'v0.14.1': '49e38a0be816eccb2da9fe466aeda74e791cc410'}
+PINNED = 'v0.11.1'
+
+
+def build_info(path):
+    """The vcs settings Go stamped into a binary ({} if there are none)."""
+    r = subprocess.run(['go', 'version', '-m', path], capture_output=True, text=True)
+    out = {}
+    for line in r.stdout.splitlines():
+        words = line.split()
+        if len(words) == 2 and words[0] == 'build' and words[1].startswith('vcs.'):
+            k, _, v = words[1].partition('=')
+            out[k] = v
+    return out
+
+
+def check_build(directory, expected=None, info=build_info):
+    """Refuse a build other than the expected one. Reads the server and CLI binaries, not the source tree beside them.
+    Returns the commit; raises RuntimeError."""
+    expected = expected or os.environ.get('FAULT_LAB_MULTICA_EXPECT') or PINNED
+    want = BUILDS.get(expected, expected if re.fullmatch(r'[0-9a-f]{40}', expected) else None)
+    if want is None:
+        raise RuntimeError('unknown expected Multica build %r: give a tag of %s or a full commit' % (
+            expected, sorted(BUILDS)))
+    for name in ('server', 'multica'):
+        got = info(os.path.join(directory, 'bin', name))
+        if got.get('vcs.revision') != want:
+            raise RuntimeError('bin/%s is built from %s, expected %s (%s): refusing to run'
+                               % (name, got.get('vcs.revision') or 'an unknown commit', want, expected))
+        if got.get('vcs.modified') != 'false':
+            raise RuntimeError('bin/%s was built from a modified tree: refusing to run' % name)
+    return want
+
+
 def _need_lab():
     """Directory of the Multica build under test: $FAULT_LAB_MULTICA_DIR, else $FAULT_LAB/multica."""
     d = os.environ.get('FAULT_LAB_MULTICA_DIR')

@@ -18,6 +18,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(REPO, 'results'))
 import build_table as bt  # noqa: E402
+sys.path.insert(0, REPO)
+from run_cell import round_of  # noqa: E402
 
 SCHEMA = 1
 TIMERS_REF = 'prereg/PREREG.md section 5'
@@ -26,6 +28,11 @@ F12B_RULE_DATE = '2026-12-06'   # amendments.md, "One label rule for F12b": forw
 RANDOM_PARAMS = ('sleep_s', 'answer_id', 'marker')
 TIMER_KEYS = ('dispatch_interval_seconds_used', 'dispatch_interval_seconds_default', 'ow_model_delay_s',
               'ow_human_delay_s')
+
+
+SUPPLEMENTARY_VARIANTS = {  # (system, fault, variant): why it is not a main cell
+    ('puppetmaster', 'F7', 'cli'): 'a three-command sequence that no document describes: supplementary, not a main cell',
+}
 
 
 class NotConverted(Exception):
@@ -65,6 +72,11 @@ def version_of(system, v):
     if system == 'multica':
         commits['multica'] = v.get('multica_commit')
         label = v.get('multica_describe')
+    elif system == 'paperclip':
+        commits['paperclip'] = v.get('server_commit')
+        label = v.get('@paperclipai/server')
+    elif system == 'puppetmaster':
+        label = v.get('puppetmaster_ai')
     elif system in ('hermes-kanban', 'hermes-dag'):
         commits['hermes'] = v.get('hermes_commit')
         words = (v.get('hermes_version') or '').split()
@@ -131,7 +143,7 @@ def option_of(folder, system, fault, rj, params):
     return ', '.join(out)
 
 
-def record(folder, run_id, parsed_runs, discards, round_no, private):
+def record(folder, run_id, parsed_runs, discards, private):
     rj = _json_or_none(os.path.join(folder, 'run.json'))
     if rj is None:
         raise NotConverted('no run.json')
@@ -142,6 +154,7 @@ def record(folder, run_id, parsed_runs, discards, round_no, private):
         raise NotConverted('run.json names no system or fault')
     params = (_json_or_none(os.path.join(folder, 'fault.json')) or {}).get('params') or {}
     params = {k: v for k, v in params.items() if k not in RANDOM_PARAMS}
+    round_no = rj.get('round') or round_of(label)
     platform = platform_of(rj)
     version, commits = version_of(system, rj.get('versions') or {})
     reviewer = reviewer_of(system, run_id, rj)
@@ -174,10 +187,13 @@ def record(folder, run_id, parsed_runs, discards, round_no, private):
         cls = 'amendment'
     elif label.startswith(('latest', 'presend')):
         cls, reason = 'supplementary', 'recheck on a later release, not counted'
-    elif label.startswith(('trial', 'pin')):
+    elif label.startswith(('trial', 'pin', 'r2-mul-pinned')):
         cls = 'trial'
     else:
         raise NotConverted('unknown label %r: class not guessed' % label)
+
+    if (system, fault, rj.get('variant')) in SUPPLEMENTARY_VARIANTS and cls == 'trial':
+        cls, reason = 'supplementary', SUPPLEMENTARY_VARIANTS[(system, fault, rj.get('variant'))]
 
     # Fail closed: only round 1, already published, is public when nothing says otherwise.
     vis = rj.get('visibility')
@@ -198,6 +214,10 @@ def record(folder, run_id, parsed_runs, discards, round_no, private):
         'harness_commit': rj.get('harness_commit'), 'visibility': vis,
     }
     nulls = {}
+    if round_no > 1:  # round 1 records stay as published
+        rec['oracle_version'] = rj.get('oracle_version')
+        if rec['oracle_version'] is None:
+            nulls['oracle_version'] = 'not recorded in run.json'
     if version is None:
         nulls['version'] = 'run.json versions name no version'
     for k, c in commits.items():
@@ -213,8 +233,9 @@ def record(folder, run_id, parsed_runs, discards, round_no, private):
     return rec
 
 
-def convert(runs_dir, round_no=1, private=()):
-    """(records of every convertible run folder, [(folder, reason)] for the rest). Includes private records."""
+def convert(runs_dir, round_no=None, private=()):
+    """(records of every convertible run folder, [(folder, reason)] for the rest), of one round or (None) of all.
+    Includes private records."""
     path = os.path.join(runs_dir, 'discards.jsonl')
     discards = {x['run_id']: x['reason'] for x in _lines(path)}
     parsed_runs = {r.run_id: r for r in bt.load_runs(runs_dir)[0]}
@@ -224,9 +245,11 @@ def convert(runs_dir, round_no=1, private=()):
         if not os.path.isdir(folder):
             continue
         try:
-            records.append(record(folder, name, parsed_runs, discards, round_no, set(private)))
+            records.append(record(folder, name, parsed_runs, discards, set(private)))
         except (NotConverted, ValueError, KeyError) as e:
             skipped.append((name, '%s: %s' % (type(e).__name__, e)))
+    if round_no is not None:
+        records = [r for r in records if r['round'] == round_no]
     return records, skipped
 
 

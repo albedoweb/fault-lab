@@ -298,6 +298,7 @@ def main(argv=None):
           'recovery': a.recovery if a.fault.startswith('F7') and a.platform == 'linux' else None,
           **({'sandbox': a.sandbox} if a.sandbox != 'off' else {}),
           'builder_approvals': plan['cell'].get('builder_approvals'), 'scope_tool': a.scope_tool, 'oracle': verdict.get('oracle'), 'status_text': verdict.get('status_text'), 'notes': notes, **timing}
+    rj.update(run_cell.run_meta(a.label))
     with open(os.path.join(run_dir, 'run.json'), 'w') as f:
         json.dump(rj, f, indent=2)
 

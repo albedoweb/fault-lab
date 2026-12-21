@@ -18,7 +18,8 @@ bt = build.bt
 RUNS = os.path.join(ROOT, 'runs')
 
 
-def make_run(root, name, verdict='PASS', visibility=None, version='v1.0.0', fault='F1', variant='check'):
+def make_run(root, name, verdict='PASS', visibility=None, version='v1.0.0', fault='F1', variant='check',
+             round_no=None):
     folder = os.path.join(root, name)
     os.makedirs(folder)
     rj = {'system': 'hermes-kanban', 'fault': fault, 'variant': variant, 'label': name.rsplit('-', 3)[0],
@@ -26,6 +27,8 @@ def make_run(root, name, verdict='PASS', visibility=None, version='v1.0.0', faul
           'versions': {'hermes_version': 'Hermes Agent %s (x)' % version, 'hermes_commit': 'abc'}}
     if visibility:
         rj['visibility'] = visibility
+    if round_no:
+        rj['round'] = round_no
     with open(os.path.join(folder, 'run.json'), 'w') as f:
         json.dump(rj, f)
     with open(os.path.join(folder, 'verdict.json'), 'w') as f:
@@ -40,7 +43,8 @@ def rec(verdict, version, cls='counted', option='', broken=(), fault='F1'):
 class RoundOne(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.records, cls.skipped = build.convert(RUNS)
+        cls.records, cls.skipped = build.convert(RUNS, 1)
+        cls.every = build.convert(RUNS)[0]
 
     def test_published_totals(self):
         self.assertEqual(build.totals(self.records), {
@@ -51,10 +55,10 @@ class RoundOne(unittest.TestCase):
     def test_every_run_folder_is_converted(self):
         folders = [n for n in os.listdir(RUNS) if os.path.isdir(os.path.join(RUNS, n))]
         self.assertEqual(self.skipped, [])
-        self.assertEqual(sorted(r['run_id'] for r in self.records), sorted(folders))
+        self.assertEqual(sorted(r['run_id'] for r in self.every), sorted(folders))
 
     def test_same_words_as_build_table(self):
-        by_id = {r['run_id']: r for r in self.records}
+        by_id = {r['run_id']: r for r in self.every}
         for run in bt.load_runs(RUNS)[0]:
             r = by_id[run.run_id]
             self.assertEqual(r['verdict'], run.verdict, run.run_id)
@@ -68,7 +72,7 @@ class RoundOne(unittest.TestCase):
     def test_committed_file_is_current_and_public(self):
         with open(os.path.join(ROOT, 'records', 'round1.jsonl')) as f:
             self.assertEqual(f.read(), build.dumps(build.public_only(self.records)))
-        self.assertEqual(build.dumps(self.records), build.dumps(build.convert(RUNS)[0]))
+        self.assertEqual(build.dumps(self.records), build.dumps(build.convert(RUNS, 1)[0]))
 
     def test_null_values_have_a_reason(self):
         for r in self.records:
@@ -100,7 +104,10 @@ class Private(unittest.TestCase):
         self.assertEqual(self.ids(), ['1', '4'])
 
     def test_later_round_needs_an_explicit_public(self):
-        self.assertEqual(self.ids('--round', '2'), ['1'])
+        make_run(self.runs, 'trial-pc-hk-f1-check-20261220T000007Z', round_no=2)
+        make_run(self.runs, 'trial-pc-hk-f1-check-20261220T000008Z', visibility='public', round_no=2)
+        self.assertEqual(self.ids('--round', '2'), ['8'])
+        self.assertEqual(self.ids(), ['1', '4'])
 
     def test_private_list_and_include(self):
         listing = os.path.join(self.tmp, 'private.txt')
@@ -120,6 +127,32 @@ class Private(unittest.TestCase):
         make_run(self.runs, 'mystery-hk-f1-check-20261220T000005Z')
         _, skipped = build.convert(self.runs)
         self.assertEqual([n for n, _ in skipped], ['mystery-hk-f1-check-20261220T000005Z'])
+
+
+class RoundTwo(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.records = build.convert(RUNS, 2)[0]
+
+    def test_labels_are_trials_of_round_two(self):
+        prefixes = ('r2-mul-pinned-', 'trial-pm-', 'trial-pc-')
+        for prefix in prefixes:
+            mine = [r for r in self.records if r['run_id'].startswith(prefix)]
+            self.assertTrue(mine, prefix)
+            self.assertLessEqual({r['class'] for r in mine}, {'trial', 'supplementary'}, prefix)
+        self.assertFalse([r for r in build.convert(RUNS, 1)[0] if r['run_id'].startswith(prefixes)])
+
+    def test_round_two_runs_record_oracle_version_and_visibility(self):
+        for r in self.records:
+            with open(os.path.join(RUNS, r['run_id'], 'run.json')) as f:
+                rj = json.load(f)
+            self.assertTrue(rj.get('oracle_version'), r['run_id'])
+            self.assertIn(rj.get('visibility'), ('private', 'public'), r['run_id'])
+
+    def test_cli_resume_variant_is_supplementary(self):
+        cli = [r for r in self.records if r['system'] == 'puppetmaster' and r['run_id'].startswith('trial-pm-puppetmaster-f7-cli')]
+        self.assertTrue(cli)
+        self.assertEqual({r['class'] for r in cli}, {'supplementary'})
 
 
 class Compare(unittest.TestCase):

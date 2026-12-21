@@ -11,6 +11,7 @@ repository.
 """
 import argparse
 import datetime
+import hashlib
 import json
 import os
 import platform
@@ -30,6 +31,31 @@ import faults  # noqa: E402
 COPY_FILES = ['run.json', 'ledger.jsonl', 'fault.json', 'status.json', 'verdict.json', 'driver.json',
               'processes.json', 'workspace.json', 'actors.jsonl', 'attribution.json', 'fake_model.jsonl',
               'decisions.jsonl']
+
+
+ROUND2_LABELS = ('r2-', 'trial-pm', 'trial-pc')
+
+
+def round_of(label):
+    """1 for the published test round, 2 for labels of round 2."""
+    return 2 if (label or '').startswith(ROUND2_LABELS) else 1
+
+
+def oracle_version():
+    """Hash of the files that decide a verdict, so a changed word can be told apart from a changed rule."""
+    h = hashlib.sha256()
+    for n in ('oracle.py', 'invariants.py'):
+        with open(os.path.join(REPO, 'oracle', n), 'rb') as f:
+            h.update(f.read())
+    return 'sha256:' + h.hexdigest()[:16]
+
+
+def run_meta(label):
+    """Fields every run.json gets. Round 2 also records the round and the visibility (private unless said otherwise)."""
+    out = {'oracle_version': oracle_version()}
+    if round_of(label) == 2:
+        out.update(round=2, visibility=os.environ.get('FAULT_LAB_VISIBILITY') or 'private')
+    return out
 
 
 def sh(*a, **k):
@@ -177,7 +203,12 @@ def main():
     ap.add_argument('--multica-real-claude', default=None, metavar='PATH',
                     help='multica (amendment A3): run the real claude binary at PATH as the agent, against the fake '
                          'Anthropic endpoint (dummy key, loopback only), instead of the stand-in')
+    ap.add_argument('--multica-expect', default=None, metavar='TAG_OR_COMMIT',
+                    help='multica: the build that must be under test (default: the pinned tag; see adapter.BUILDS); a '
+                         'build that differs is refused before anything is started')
     a = ap.parse_args()
+    if a.multica_expect:
+        os.environ['FAULT_LAB_MULTICA_EXPECT'] = a.multica_expect
     if a.f2_plain_child:
         os.environ['FAULT_LAB_F2_PLAIN_CHILD'] = '1'
     if a.f5a_garbage_only:
@@ -237,6 +268,7 @@ def main():
     a.label = a.label or 'trial2'
     sys.path.insert(0, os.path.join(REPO, 'adapters', 'multica'))
     import adapter  # noqa: E402
+    adapter.check_build(adapter._need_lab())  # a wrong build stops here, before any run folder exists
 
     t_total = time.time()
     phases = {}
@@ -387,6 +419,7 @@ def main():
           'host': {'os': platform.platform(), 'python': platform.python_version()},
           'phases_s': {k: round(v, 3) for k, v in phases.items()}, 'slowest_phase': slow,
           'oracle': verdict.get('oracle'), 'status_text': verdict.get('status_text'), 'notes': notes}
+    rj.update(run_meta(a.label))
     with open(os.path.join(run_dir, 'run.json'), 'w') as f:
         json.dump(rj, f, indent=2)
 

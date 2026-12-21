@@ -230,6 +230,7 @@ def main(argv=None):
           'host': {'os': platform.platform(), 'python': platform.python_version()},
           'phases_s': {k: round(v, 3) for k, v in phases.items()}, 'slowest_phase': slow,
           'oracle': verdict.get('oracle'), 'status_text': verdict.get('status_text'), 'notes': notes}
+    rj.update(run_cell.run_meta(a.label))
     with open(os.path.join(run_dir, 'run.json'), 'w') as f:
         json.dump(rj, f, indent=2)
 

@@ -80,6 +80,7 @@ cell() {
 
 use_multica() {  # dir, "server-port postgres-port"
   local ports=($2)
+  unset FAULT_LAB_MULTICA_EXPECT
   export FAULT_LAB="$A3_LAB" FAULT_LAB_MULTICA_DIR="$1"
   export FAULT_LAB_MULTICA_PORT="${ports[0]}" FAULT_LAB_PG_PORT="${ports[1]}"
 }
@@ -103,6 +104,7 @@ multica_latest() {
   # Multica v0.14.1 rerun with the fixed stand-in; F7b and F12a had one run each, F2 and F12b were
   # withdrawn. 3 runs each, reviewer check as in the counted cells.
   use_multica "$A3_MULTICA_LATEST_DIR" "$A3_MULTICA_LATEST_PORTS"
+  export FAULT_LAB_MULTICA_EXPECT=v0.14.1
   cell amend3-mul-v0141 3 --system multica --fault F7b --reviewer check
   cell amend3-mul-v0141 3 --system multica --fault F12a --reviewer check
   cell amend3-mul-v0141 3 --system multica --fault F2 --reviewer check
