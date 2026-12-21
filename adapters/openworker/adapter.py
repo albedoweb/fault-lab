@@ -241,8 +241,13 @@ class OpenWorker:
             # and the record says so (the package, not the commit, is what runs)
             try:
                 with open(os.path.join(HERE, '..', '..', 'prereg', 'pins.json')) as f:
-                    v['openworker_source_commit'] = json.load(f)['openworker']['commit']
-                v['source_commit_note'] = 'docs commit from prereg/pins.json; no source clone on this machine, the npm package is what ran'
+                    pin = json.load(f)['openworker']
+                # the pinned docs commit belongs to the pinned package only; never claim it for another version
+                if v.get('sdk_package', '').rsplit('@', 1)[-1] == pin.get('sdk_version'):
+                    v['openworker_source_commit'] = pin['commit']
+                    v['source_commit_note'] = 'docs commit from prereg/pins.json; no source clone on this machine, the npm package is what ran'
+                else:
+                    v['source_commit_note'] = 'unknown: npm publishes no source commit for this package version'
             except Exception:
                 pass
         v['mode'] = 'team (lead + builder instances), scripted lead behind a fake Responses endpoint'

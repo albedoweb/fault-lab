@@ -28,6 +28,8 @@ REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE)
 sys.path.insert(0, REPO)
 
+sys.path.append(os.path.join(REPO, 'fw'))
+import expect  # noqa: E402
 import faults  # noqa: E402
 
 COPY_FILES = ['run.json', 'ledger.jsonl', 'fault.json', 'status.json', 'verdict.json', 'driver.json',
@@ -147,6 +149,7 @@ def main(argv=None):
         raise SystemExit('adapter setup failed: %s' % e)
     phases['setup'] = time.time() - t
 
+    expect.require(ad.versions)  # a wrong build is refused before any service starts
     dlog, status = [], {}
     start_failed = setup_failed
     try:

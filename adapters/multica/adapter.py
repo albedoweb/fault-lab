@@ -92,6 +92,9 @@ class Multica:
         v['server_links_commercial_ee'] = 'multica/server/ee' in r.stdout
         v['server_go'] = (r.stdout.splitlines() or [''])[0].split(':')[-1].strip()
         r = subprocess.run([os.path.join(self.pg_bin, 'postgres'), '--version'], capture_output=True, text=True)
+        r2 = subprocess.run(['go', 'version', '-m', os.path.join(self.m, 'bin', 'server')], capture_output=True, text=True)
+        rev = [x.split('=', 1)[1] for x in r2.stdout.splitlines() if 'vcs.revision=' in x]
+        v['server_vcs_revision'] = rev[0] if rev else None
         v['postgres'] = r.stdout.strip()
         return v
 

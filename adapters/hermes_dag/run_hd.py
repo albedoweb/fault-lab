@@ -27,6 +27,8 @@ REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE)
 sys.path.insert(0, REPO)
 
+sys.path.append(os.path.join(REPO, 'fw'))
+import expect  # noqa: E402
 import faults  # noqa: E402
 
 COPY_FILES = ['run.json', 'ledger.jsonl', 'fault.json', 'status.json', 'verdict.json', 'driver.json',
@@ -106,6 +108,7 @@ def main(argv=None):
     setup_failed = None
     try:
         ad.setup_home()
+        expect.require(ad.versions)  # a wrong build is refused before any service starts
     except Exception as e:
         setup_failed = repr(e)
     phases['setup'] = time.time() - t
