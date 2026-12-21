@@ -320,7 +320,9 @@ def _build_ow_linux(fault, cell, recovery, sandbox='off'):
 ORDER_PC = ['F1', 'F2']
 PC_F2_TIMEOUT_S = 20
 PC_GRACE_S = 15
-PC_MAX_ATTEMPTS = 3   # the attempt limit Paperclip reports for a run (`execution.maxAttempts`)
+# The attempt limit a run reports (`execution.maxAttempts`). Not confirmed as the bound on starts of a node (an untracked
+# probe with a node failing every time saw 7): settle it before any counted cell. The trials saw at most 2 starts.
+PC_MAX_ATTEMPTS = 3
 
 
 def build_pc(fault):

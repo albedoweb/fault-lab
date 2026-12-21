@@ -876,3 +876,21 @@ after cleanup (`leftover_after_cleanup` empty in all 17); every run records the 
 On the server (see `python3 counted_runs.py --linux-commands`, which prints the commands and connects to nothing):
 `FAULT_LAB=~/fault-lab-ow/lab python3 run_cell.py --system openworker --fault F7 --label trial-ow-linux --ow-platform linux
 --ow-recovery docs`; then copy `runs/trial-ow-linux-*` back and run `python3 prereg/check_clean.py`.
+
+## Paperclip adapter (December 2026, trials only)
+
+`--system paperclip`, cells `none`, F1, F2. Pinned: `paperclipai` 2026.1214.0 from npm (lock-file integrity is checked;
+another build is refused). Lab: `$FAULT_LAB/pkg` (`npm install --prefix pkg paperclipai@2026.1214.0`),
+`$FAULT_LAB/bin/node` (link to node >= 24.11). The empty database is built on the first run and copied per run.
+
+- Graph: four `process` agents and four issues; the dependencies are Paperclip's own `blockedByIssueIds`.
+- The server is started directly (`@paperclipai/server/dist/index.js`), not through the CLI. Telemetry, announcements,
+  update check and backups are off (`adapter.QUIET`); loopback only; sockets are sampled into `processes.json`.
+- `PAPERCLIP_AGENT_JWT_SECRET` is set (random per run), as `paperclipai onboard` does; without it the worker gets no
+  `PAPERCLIP_API_KEY`. The `process` adapter sets no `PAPERCLIP_TASK_ID`, so `complete.py` looks up its issue.
+- Recorded done = issue status `done`; a `succeeded` run is not.
+- F2: `timeoutSec` 20 (default 0, no limit), `graceSec` 15 (default). Its FAIL rests on the two surviving children; the
+  time-limit line in I4 comes from the rule for attempts without an `end` line, which measures to the next start (the
+  run itself was booked `timed_out` after 20.8 s).
+- Before F8: a dependant's assignee is woken with reason `issue_blocker_stalled` when its blocker keeps failing. `fw`
+  treats every start as work on its own node, so I2 would read that wake as an early start. To be decided first.
