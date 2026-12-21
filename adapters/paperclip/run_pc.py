@@ -207,6 +207,7 @@ def main(argv=None):
     counted = a.label.split('-')[0] == 'counted'  # the pre-registered label prefix (prereg/PREREG.md)
     rj = {'run_id': run_id, 'label': a.label, 'counted': counted, 'system': 'paperclip', 'fault': a.fault,
           'variant': a.variant, 'action': plan['drive'].get('action'), 'review': plan['review'],
+          'worker_finishes_on_sigterm': plan['review'] is not None,
           'settings_changed': {k: {'value': v, 'default': adapter.DEFAULTS.get('process_' + k)}
                                for k, v in plan['lowered'].items()},
           'started_utc': started.isoformat(), 'harness_commit': head, 'harness_dirty': dirty,

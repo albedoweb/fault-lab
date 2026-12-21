@@ -13,9 +13,14 @@ the run's `contextSnapshot` (`wakeReason`, `issueId`) and the issue itself (`blo
   * Otherwise the worker reads the issue's comments and interactions (handed to `fw` as `--fetched-file`), remembers the
     issue id for the completion call (FW_ISSUE_ID), and replaces itself with `fw`, so the pid the server recorded is
     the worker's. With --detach (F12) `fw` runs in a session of its own, as a background job would, and this process waits.
+  * With --finish-on-term (review setups) the worker finishes its last lines on SIGTERM: in 2026.1214.0 the hand-over to
+    the reviewer cancels the executor's still-running process ("Cancelled before issue reassignment"), a moment after
+    the completion call was accepted. Without it `fw` dies before it can log that it finished. SIGKILL still applies
+    after `graceSec`.
 """
 import argparse
 import os
+import signal
 import subprocess
 import sys
 
@@ -47,6 +52,7 @@ def main():
     ap.add_argument('--node', required=True)
     ap.add_argument('--ledger', required=True)
     ap.add_argument('--detach', action='store_true')
+    ap.add_argument('--finish-on-term', action='store_true')
     a = ap.parse_args(argv[:i])
     cmd = argv[i + 1:]
     reason, issue, error = None, None, None
@@ -77,6 +83,8 @@ def main():
         except Exception as e:
             append_ledger(a.ledger, {'event': 'fetch_failed', 'node': a.node, 'error': repr(e)[:200]})
     sys.stdout.flush()
+    if a.finish_on_term:
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)  # inherited by fw and its completion call
     if not a.detach:
         os.execv(cmd[0], cmd)
     with open(os.path.join(os.path.dirname(a.ledger), 'fw-%s-%d.out' % (a.node, os.getpid())), 'w') as out:

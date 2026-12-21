@@ -406,7 +406,7 @@ def build_pm(fault, variant=None):
 # `lowered` says otherwise: the `process` adapter has no time limit by default (`timeoutSec` 0), `graceSec` is 15.
 ORDER_PC = ['F1', 'F2', 'F3', 'F4a', 'F4b', 'F5a', 'F5b', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12a', 'F12b',
             'F15a', 'F15b', 'F16', 'F17', 'F18', 'F19']
-PC_VARIANTS = {'F2': ['plain'], 'F3': ['review'], 'F4a': ['review'], 'F4b': ['review'], 'F15a': ['limit'],
+PC_VARIANTS = {'none': ['review'], 'F2': ['plain'], 'F3': ['review'], 'F4a': ['review'], 'F4b': ['review'], 'F15a': ['limit'],
                'F15b': ['limit'], 'F16': ['limit'], 'F17': ['limit']}
 PC_LIMIT_S = 20       # `timeoutSec` where a cell sets one
 PC_F12_LIMIT_S = 8    # F12: the reclaim is the time limit itself

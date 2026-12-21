@@ -117,10 +117,11 @@ def server_env(root, lab, port, canary=''):
     return env
 
 
-def agent_config(node, run_dir, ws, fault, timeout_sec=None, python=None, detach=False):
+def agent_config(node, run_dir, ws, fault, timeout_sec=None, python=None, detach=False, finish_on_term=False):
     python = python or sys.executable
     ledger = os.path.join(run_dir, 'ledger.jsonl')
-    args = [WORKER, '--node', node, '--ledger', ledger] + (['--detach'] if detach else []) + ['--',
+    args = [WORKER, '--node', node, '--ledger', ledger] + (['--detach'] if detach else []) + (
+        ['--finish-on-term'] if finish_on_term else []) + ['--',
             python, FW, '--node', node, '--workspace', ws, '--ledger', ledger,
             '--prompt-dir', os.path.join(run_dir, 'prompts'),
             '--comment-cmd', json.dumps([python, SAY, 'comment', '{text}']),
@@ -384,7 +385,8 @@ class Paperclip:
         for n in NODES:
             a = self.api('POST', '/companies/%s/agents' % self.company, {
                 'name': 'worker-' + n, 'adapterType': 'process',
-                'adapterConfig': agent_config(n, self.run_dir, self.workspace, fault, timeout_sec, detach=n == detach)})
+                'adapterConfig': agent_config(n, self.run_dir, self.workspace, fault, timeout_sec, detach=n == detach,
+                                              finish_on_term=review is not None)})
             self.agents[n] = a['id']
         if review is not None:
             a = self.api('POST', '/companies/%s/agents' % self.company, {
