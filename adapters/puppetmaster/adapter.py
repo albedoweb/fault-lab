@@ -46,7 +46,7 @@ DEFAULTS = {
 
 
 def build_config(run_dir, ws, fw_python=None, fw=FW, fault=True, lowered=None, gates=False, on_fail=None,
-                 on_fail_node='B'):
+                 on_fail_node='B', scoped=False):
     """The job config: one `shell` worker per node, the graph as `depends_on`. No timer is set unless `lowered`
     (a dict of `timeout_seconds` / `lease_seconds`) says so."""
     lowered = lowered or {}
@@ -59,6 +59,8 @@ def build_config(run_dir, ws, fw_python=None, fw=FW, fault=True, lowered=None, g
         payload = {'command': cmd, 'cwd': ws}
         if lowered.get('timeout_seconds') is not None:
             payload['timeout_seconds'] = lowered['timeout_seconds']
+        if scoped:  # each worker declares the one file it writes, so admission does not queue them behind each other
+            payload['write_scope'] = ['out/%s.txt' % n]
         if gates:  # the completion gate (`puppetmaster gate`, task.payload['gates']): a command that must exit 0
             payload['gates'] = [{'kind': 'command', 'command': [
                 fw_python or sys.executable, fw, '--node', n, '--workspace', ws,
@@ -239,7 +241,7 @@ class Puppetmaster:
             cfg = build_flow(self.run_dir, self.ws, fault=fault_name if fault else None)
         else:
             cfg = build_config(self.run_dir, self.ws, fault=fault, lowered=lowered, gates=drive.get('gates', False),
-                               on_fail=drive.get('on_fail'))
+                               on_fail=drive.get('on_fail'), scoped=drive.get('scoped', False))
         with open(self.config, 'w') as f:
             json.dump(cfg, f, indent=1)
 

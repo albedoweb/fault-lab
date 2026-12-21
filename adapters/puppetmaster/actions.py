@@ -80,6 +80,29 @@ def run(ad, plan, led, timeout):
     if worker == ad.proc.pid:
         raise HarnessError('B runs inside the coordinator: no separate worker process to signal')
 
+    if action in ('kill_coordinator_cli', 'kill_coordinator_and_worker_cli'):
+        # Resume with documented commands only: `recover` (requeue stale leases), `daemon` ("consumes existing jobs"),
+        # `finalize` ("recover a job whose orchestrator died before it could finalize")
+        job = ad.job_id()
+        kill_coordinator(ad, led, log)
+        fired()
+        if action == 'kill_coordinator_cli':
+            wait_for(ad, lambda: row(ad, 'end'), 40, "B's end while the coordinator is down")
+        else:
+            os.kill(worker, signal.SIGKILL)
+            note('worker_runtime_killed', pid=worker)
+        time.sleep(7)  # the 5 s lease of a dead worker lapses
+        led('coordinator_restart', how='recover, daemon, finalize')
+        for name, args in (('recover', ['recover', job]),
+                           ('daemon', ['daemon', '--job-id', job, '--max-idle-seconds', '8']),
+                           ('finalize', ['finalize', job])):
+            ad.proc = ad.spawn(ad.cli(*args), 'puppetmaster-' + name)
+            note('cli_' + name)
+            log += ad.drive(timeout=timeout)
+        if action == 'kill_coordinator_and_worker_cli':
+            wait_for(ad, lambda: row(ad, 'end'), 40, 'the end of attempt 1')
+        return log
+
     if action in ('kill_coordinator_adopt', 'kill_coordinator_late_adopt', 'kill_coordinator_wait'):
         kill_coordinator(ad, led, log)
         fired()

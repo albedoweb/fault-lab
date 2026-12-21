@@ -320,7 +320,7 @@ ORDER_PM = ['F1', 'F2', 'F3', 'F4a', 'F4b', 'F5a', 'F5b', 'F6', 'F7', 'F8', 'F9'
             'F15a', 'F15b', 'F16', 'F17', 'F18', 'F19']
 PM_VARIANTS = {
     'none': ['gate', 'flow', 'retry-inline', 'retry-daemon'], 'F2': ['plain'], 'F3': ['gate'], 'F4a': ['gate'],
-    'F4b': ['gate'], 'F7': ['wait'], 'F18': ['retry', 'retry-inline', 'retry-daemon'],
+    'F4b': ['gate'], 'F7': ['wait', 'cli'], 'F12b': ['cli'], 'F15a': ['scoped'], 'F16': ['scoped'], 'F18': ['retry', 'retry-inline', 'retry-daemon'],
     'F19': ['retry', 'retry-inline', 'retry-daemon'],
 }
 PM_SHELL_TIMEOUT_S = 30   # adapters/local.py ShellAdapter.timeout_for, the default
@@ -338,6 +338,7 @@ def build_pm(fault, variant=None):
     if variant and variant not in PM_VARIANTS.get(fault, []):
         raise ValueError('puppetmaster cell %s has no variant %s' % (fault, variant))
     drive['gates'] = variant == 'gate'
+    drive['scoped'] = variant == 'scoped'
     if variant.startswith('retry'):
         drive['on_fail'] = 'retry(2)' if fault != 'none' else None
         drive['worker_mode'] = variant.partition('-')[2] or 'subprocess'
@@ -361,7 +362,8 @@ def build_pm(fault, variant=None):
         spec['params'] = {'pause_s': 1.0}
     elif fault == 'F7':
         spec['params'] = {'hold_s': 8}
-        drive['action'] = 'kill_coordinator_wait' if variant == 'wait' else 'kill_coordinator_late_adopt'
+        drive['action'] = {'wait': 'kill_coordinator_wait', 'cli': 'kill_coordinator_cli'}.get(
+            variant, 'kill_coordinator_late_adopt')
     elif fault == 'F8':
         spec['node'], spec['attempt'] = 'A', 'all'
     elif fault == 'F9':
@@ -374,7 +376,7 @@ def build_pm(fault, variant=None):
         drive['action'] = 'stop_worker_then_continue'
     elif fault == 'F12b':
         spec['params'] = {'hold_s': 20, 'late_target': 'shared'}
-        drive['action'] = 'kill_coordinator_and_worker'
+        drive['action'] = 'kill_coordinator_and_worker_cli' if variant == 'cli' else 'kill_coordinator_and_worker'
     elif fault == 'F15a':
         spec['params'] = {'hold_s': 8}
         drive['action'] = 'stop_worker'
