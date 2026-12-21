@@ -505,4 +505,15 @@ class Paperclip:
         return log
 
     def read_status(self):
-        return map_status(*self.snapshot())
+        out = map_status(*self.snapshot())
+        # what an operator sees on a run still recorded running: the output-silence watch's own reading
+        seen = {}
+        for n, rs in out['runs'].items():
+            for r in rs:
+                if r.get('status') == 'running' and r.get('id'):
+                    full = self.api('GET', '/heartbeat-runs/%s' % r['id'])
+                    seen[n] = {'outputSilence': full.get('outputSilence'), 'errorCode': full.get('errorCode'),
+                               'error': full.get('error')}
+        if seen:
+            out['operator_view'] = seen
+        return out
