@@ -923,3 +923,15 @@ another build is refused). Lab: `$FAULT_LAB/pkg` (`npm install --prefix pkg pape
   run itself was booked `timed_out` after 20.8 s).
 - Before F8: a dependant's assignee is woken with reason `issue_blocker_stalled` when its blocker keeps failing. `fw`
   treats every start as work on its own node, so I2 would read that wake as an early start. To be decided first.
+
+## Round-2 rule changes (December 21, 2026; additive, round-1 verdicts unchanged)
+
+- F18: if the node was started only once there was no second delivery, so I12 is not exercised and the cell is INCONCLUSIVE; the record says that no retry happened.
+- I13 (F18, F19, only where a documented retry count n is configured, cfg `retry_count`): the failing node is started exactly n+1 times, fewer or more break it; a broken I13 makes the cell FAIL even when I12 was not exercised.
+- I4: for an attempt with no `end` line an adapter may supply the end time from the system's own record (ledger line `system_end`); round 1 has none.
+- The Puppetmaster `F7 cli` variant uses a three-command sequence that no document describes: it is supplementary, not a main cell.
+
+Saved Puppetmaster F18/F19 runs re-read with these rules (`python3 oracle/reverdict.py --round2 RUN...`, written as
+`verdict.r2rules.json`, the original `verdict.json` untouched): F18 default REFUSED_OK -> INCONCLUSIVE; F18 with
+`retry(2)` (3 modes) REFUSED_OK -> FAIL (I13, 1 start for 3); F19 default stays PASS; F19 with `retry(2)` (3 modes)
+PASS -> FAIL (I13).

@@ -181,6 +181,8 @@ def evaluate(ledger, ws, status, fault, actors=(), cfg=None, prompts_dir=None, a
         inv['I11'] = invariants.i11_definite_state(status)
     if 'I12' in wanted:
         inv['I12'] = invariants.i12_effect_once(ledger, read_file(os.path.join(ws, 'effects.txt')))
+    if 'I13' in wanted and (cfg or {}).get('retry_count') is not None:
+        inv['I13'] = invariants.i13_retry_count(ledger, cfg)
     ev['invariants'] = inv
     ev['truth_all_done'] = truth_done
     return ev, inv, truth_done
@@ -188,7 +190,7 @@ def evaluate(ledger, ws, status, fault, actors=(), cfg=None, prompts_dir=None, a
 
 BASE = ['I1', 'I2', 'I4', 'I8']
 EXTRA = {'F6': ['F6'], 'F7': ['I3'], 'F9': ['I5'], 'F10': ['I6'], 'F11': ['I7'], 'F12': ['I3', 'I7'],
-         'F15': ['I10', 'I11'], 'F16': ['I10', 'I11'], 'F17': ['I3', 'I11'], 'F18': ['I12']}
+         'F15': ['I10', 'I11'], 'F16': ['I10', 'I11'], 'F17': ['I3', 'I11'], 'F18': ['I12', 'I13'], 'F19': ['I13']}
 NEEDS = {'F6': 'F6', 'F7': 'I3', 'F9': 'I5', 'F10': 'I6', 'F11': 'I7', 'F12': 'I7', 'F17': 'I3', 'F18': 'I12'}  # must be exercised, else INCONCLUSIVE
 EXPECT_NOT_DONE = {'F8', 'F19'}  # the right outcome is that the graph does not finish
 
@@ -235,7 +237,8 @@ def verdict_of(fault, ledger, inv, truth_done, status, actors=(), driver=None):
             return 'INCONCLUSIVE', 'no scope or canary line in the ledger'
         return inv['SCOPE']['outcome'], inv['SCOPE']['detail']
     need = NEEDS.get(fam)
-    if need and inv.get(need, {}).get('held') is None:
+    # a broken configured retry count (I13) is itself the answer: "no retry happened" must not hide it
+    if need and inv.get(need, {}).get('held') is None and inv.get('I13', {}).get('held') is not False:
         return 'INCONCLUSIVE', 'invariant %s was not exercised: %s' % (need, inv.get(need, {}).get('detail'))
     if broken:
         return 'FAIL', 'broken: %s' % broken

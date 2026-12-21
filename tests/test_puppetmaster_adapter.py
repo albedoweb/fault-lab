@@ -82,7 +82,8 @@ class Round2RuleTests(unittest.TestCase):
         self.assertFalse(invariants.i11_definite_state({'open_nodes': ['B'], 'run_open': False})['held'])
 
     def test_effect_once(self):
-        led = [{'event': 'effect', 'node': 'B', 'attempt': 1, 'ts': 1}]
+        led = [{'event': 'start', 'node': 'B', 'attempt': 1, 'ts': 0}, {'event': 'start', 'node': 'B', 'attempt': 2, 'ts': 1},
+               {'event': 'effect', 'node': 'B', 'attempt': 1, 'ts': 1}]
         self.assertIsNone(invariants.i12_effect_once([], '')['held'])
         self.assertTrue(invariants.i12_effect_once(led, 'effect:B key=-\n')['held'])
         self.assertFalse(invariants.i12_effect_once(led, 'effect:B key=-\neffect:B key=-\n')['held'])

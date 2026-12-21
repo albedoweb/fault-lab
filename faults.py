@@ -325,6 +325,8 @@ PM_VARIANTS = {
     'F4b': ['gate'], 'F7': ['wait', 'cli'], 'F12b': ['cli'], 'F15a': ['scoped'], 'F16': ['scoped'], 'F18': ['retry', 'retry-inline', 'retry-daemon'],
     'F19': ['retry', 'retry-inline', 'retry-daemon'],
 }
+# `F7 cli` (recover, daemon, finalize) is a sequence no document describes: supplementary, not a main cell
+PM_SUPPLEMENTARY = (('F7', 'cli'),)
 PM_SHELL_TIMEOUT_S = 30   # adapters/local.py ShellAdapter.timeout_for, the default
 PM_NA = {'F11': 'a shell worker completes by one exit code per claim; it has no completion call to repeat'}
 
@@ -352,6 +354,8 @@ def build_pm(fault, variant=None):
     spec = {'fault': fault, 'node': 'B', 'attempt': 1, 'params': {}}
     cfg = {'max_attempts': 3}  # store.py max_task_attempts
     limit = {'limit_s': PM_SHELL_TIMEOUT_S, 'grace_s': 10, 'max_attempts': 2}
+    if drive['on_fail'] and fault in ('F18', 'F19'):
+        cfg['retry_count'] = 2      # `on_fail: retry(2)`
     if fault == 'F1':
         cfg = {'max_attempts': 2}
     elif fault == 'F2':

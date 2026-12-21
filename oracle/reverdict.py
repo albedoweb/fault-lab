@@ -11,10 +11,14 @@ the text of the resume turn (`chat2.out` in the scratch run folder, if it was ke
 import argparse
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+import invariants  # noqa: E402
 import oracle  # noqa: E402
+import run_cell  # noqa: E402
 
 
 def reverdict(run_dir, scratch=None):
@@ -44,11 +48,43 @@ def reverdict(run_dir, scratch=None):
     return new
 
 
+def reverdict_round2(run_dir):
+    """Re-read a saved F18/F19 run with the round-2 rules on I12 (no second delivery = not exercised) and I13 (the
+    configured retry count), and write `verdict.r2rules.json` beside the original. The retry count comes from the
+    run.json the run saved (`drive.on_fail` = `retry(n)`)."""
+    def load(n, default=None):
+        try:
+            with open(os.path.join(run_dir, n)) as f:
+                return json.load(f)
+        except FileNotFoundError:
+            return default
+    old, run = load('verdict.json'), load('run.json')
+    ledger = oracle.load_ledger(os.path.join(run_dir, 'ledger.jsonl'))
+    inv = dict(old['evidence']['invariants'])
+    m = re.fullmatch(r'retry\((\d+)\)', (run.get('drive') or {}).get('on_fail') or '')
+    cfg = {'retry_count': int(m.group(1))} if m else {}
+    if oracle.family(old['fault']) == 'F18':
+        again = invariants.i12_effect_once(ledger, '')
+        if again['held'] is None:  # otherwise keep the saved reading of the effects file
+            inv['I12'] = again
+    if cfg:
+        inv['I13'] = invariants.i13_retry_count(ledger, cfg)
+    v, why = oracle.verdict_of(old['fault'], ledger, inv, old['evidence']['truth_all_done'], load('status.json', {}))
+    new = {'fault': old['fault'], 'system': old['system'], 'oracle': v, 'reason': why,
+           'original_oracle': old['oracle'], 'original_reason': old['evidence'].get('reason'), 'retry_count': cfg.get('retry_count'),
+           'I12': inv.get('I12'), 'I13': inv.get('I13'), 'oracle_version': run_cell.oracle_version(),
+           'rule': 'round-2 rules I12 and I13 (NOTES.md); same saved evidence, original verdict.json untouched'}
+    with open(os.path.join(run_dir, 'verdict.r2rules.json'), 'w') as f:
+        json.dump(new, f, indent=2, sort_keys=True)
+    return new
+
+
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('runs', nargs='+')
     ap.add_argument('--scratch', default=None)
+    ap.add_argument('--round2', action='store_true', help='apply the round-2 rules I12/I13 to F18/F19 runs')
     a = ap.parse_args()
     for r in a.runs:
-        n = reverdict(r, a.scratch)
+        n = reverdict_round2(r) if a.round2 else reverdict(r, a.scratch)
         print(os.path.basename(os.path.normpath(r)), n['original_oracle'], '->', n['oracle'], '|', n['reason'])

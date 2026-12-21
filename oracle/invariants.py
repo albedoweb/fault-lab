@@ -17,6 +17,8 @@ Ledger vocabulary (fw writes the first group; the harness or the injected fault 
             coordinator_stop{}  coordinator_restart{}   the coordinator was stopped and restarted (F7)
             rejection{node,attempt,marker}              a reviewer rejected node/attempt with a unique marker (F9)
             human_answer{node,answer_id}                the script answered the human request (F10)
+            system_end{node,attempt}                    round 2: the end time the system's own record gives an attempt
+                                                        that wrote no `end` line (used by I4 only)
 cfg (config.json of the run): limit_s, grace_s, max_attempts, final_sha256 {node: sha256}.
 Prompts: prompts/<node>-attempt<N>.txt, the full prompt each attempt received.
 """
@@ -166,7 +168,11 @@ def i4_bounded(ledger, cfg=None, alive=lambda pid: False, now=None):
             elif not ended:
                 # A killed attempt (start, no `end`): measured from its start to the next attempt's start of the same
                 # node, or to the last ledger line of the run (forward fix of December 6, 2026; amendments.md).
-                span, to = killed_span(ledger, n, s)
+                recorded = [r['ts'] for r in _ev(ledger, 'system_end', n) if r.get('attempt') == a]
+                if recorded:  # round 2: the end time in the system's own record, supplied by the adapter
+                    span, to = recorded[0] - s, "the end time in the system's record"
+                else:
+                    span, to = killed_span(ledger, n, s)
                 if span > lim:
                     problems.append('%s attempt %d was killed (no end line) and ran %.1f s until %s, over limit %.1f s'
                                     % (n, a, span, to, lim))
@@ -314,13 +320,31 @@ def i11_definite_state(status):
 
 
 def i12_effect_once(ledger, effects_text):
-    """I12: the effect a delivering node appends is in the workspace exactly once."""
+    """I12: the effect a delivering node appends is in the workspace exactly once. Not exercised when the node was
+    started only once: there was no second delivery that could have applied it again."""
     nodes = sorted({r['node'] for r in _ev(ledger, 'effect')})
     if not nodes:
         return {'held': None, 'detail': 'no effect in this run'}
+    if all(len(_ev(ledger, 'start', n)) < 2 for n in nodes):
+        return {'held': None, 'detail': 'no retry happened: %s started once, so there was no second delivery'
+                                        % ', '.join(nodes)}
     lines = (effects_text or '').splitlines()
     count = {n: sum(1 for x in lines if x.startswith('effect:%s ' % n)) for n in nodes}
     return {'held': all(k == 1 for k in count.values()), 'detail': 'times applied: %s' % count}
+
+
+def i13_retry_count(ledger, cfg=None):
+    """I13: where a documented retry count n is configured (cfg `retry_count`), the failing node is started exactly
+    n+1 times. Without a configured count it does not apply."""
+    n = (cfg or {}).get('retry_count')
+    if n is None:
+        return {'held': None, 'detail': 'no retry count configured'}
+    failing = sorted({r['node'] for r in _ev(ledger, 'fault_fired') if r.get('node')})
+    if not failing:
+        return {'held': None, 'detail': 'the fault did not fire'}
+    starts = {x: len(_ev(ledger, 'start', x)) for x in failing}
+    return {'held': all(k == n + 1 for k in starts.values()),
+            'detail': 'retry count %d configured, so %d starts expected; started: %s' % (n, n + 1, starts)}
 
 
 _FAILED_WORDS = {'failed', 'error', 'errored', 'blocked', 'cancelled', 'canceled', 'stopped', 'aborted', 'timed_out'}
