@@ -214,6 +214,12 @@ def main():
     def complete(**kw):
         if not comp:
             return 0
+        if os.environ.get('FW_END_ON_TERM'):
+            # a system whose hand-over stops the caller before the call returns: log that this is how the work ended
+            def stopped(signum, frame):
+                led('end', exit=0, stopped_by='SIGTERM during the completion call')
+                os._exit(0)
+            signal.signal(signal.SIGTERM, stopped)
         r = subprocess.run(comp, capture_output=True, text=True)
         if os.environ.get('FW_RECORD_ACCEPTED'):  # the completion call is a CLI whose exit code says accepted or not
             kw['accepted'] = r.returncode == 0
