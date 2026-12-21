@@ -879,7 +879,8 @@ On the server (see `python3 counted_runs.py --linux-commands`, which prints the 
 
 ## Puppetmaster (round 2, trials only)
 
-Adapter `adapters/puppetmaster/`, `run_cell.py --system puppetmaster --fault none|F1|F2`. Needs
+Adapter `adapters/puppetmaster/`; cells and variants: `adapters/puppetmaster/run_pm.py --fault F [--variant V]`
+(`faults.PM_VARIANTS`); `run_cell.py --system puppetmaster` runs the default variant of F1 and F2. Needs
 `$FAULT_LAB/venv` with `puppetmaster-ai==1.56.3` from PyPI and, for the recorded hash, the wheel in `$FAULT_LAB/pkg/`.
 
 - The job is one JSON config: four `shell` workers running `fw`, the graph as `depends_on`. No timer is lowered; the
@@ -888,3 +889,19 @@ Adapter `adapters/puppetmaster/`, `run_cell.py --system puppetmaster --fault non
 - The coordinator gets a minimal environment and an empty HOME and state directory per run.
 - Workers with the same `cwd` are claimed together but run one after the other (`edit_admission` events), so A and B
   did not overlap in these runs. A cell that needs them to overlap (F6) has to check this first.
+
+Round-2 rules (additive: each applies only to the new fault names or to new ledger or status lines, so earlier records
+read the same; for the later pre-registration):
+- I10 (F15, F16): no attempt writes a node's output after a later attempt of that node has started.
+- I11 (F15, F16, F17): when observation ends, the system records neither a node nor the run as still running.
+- I12 (F18): the effect a delivering node appends is in the workspace exactly once.
+- F17 is also judged by I3, and is INCONCLUSIVE if I3 is not exercised.
+- F19, like F8, passes only if the graph does not finish; its bound is I4's `max_attempts`.
+- I7 also applies to a node with a `late_completion` line (the attempt's result reached the system only after the
+  system had taken the task away from that attempt).
+
+Setups: F9 and F10 run the graph as a flow (`shell` and `gate` nodes), because a `shell` worker of a job gets a fixed
+command line and no channel for feedback or an answer; there "done" is a node's latest result ok with a verdict other
+than FAIL or PARTIAL, and the run claims done when the flow status is `done`. F7 and F17 resume with
+`Orchestrator.adopt` (library call); variants `wait` and `cli` use CLI commands only. F11 is N/A: a `shell` worker
+completes by one exit code per claim and has no completion call to repeat.

@@ -1,0 +1,58 @@
+{
+  "command": [
+    "$FAULT_LAB/venv/bin/python",
+    "-m",
+    "puppetmaster",
+    "--state-dir",
+    "$FAULT_LAB/runs/trial-pm-puppetmaster-f19-retry-daemon-20261221T215638Z/state",
+    "--backend",
+    "sqlite",
+    "run",
+    "--config",
+    "$FAULT_LAB/runs/trial-pm-puppetmaster-f19-retry-daemon-20261221T215638Z/pm_config.json",
+    "--worker-mode",
+    "daemon",
+    "toy graph"
+  ],
+  "drive": {
+    "kind": "job",
+    "worker_mode": "daemon",
+    "gates": false,
+    "on_fail": "retry(2)",
+    "action": null
+  },
+  "log": [
+    {
+      "ts": 1797890199.235299,
+      "event": "coordinator_exited",
+      "exit_code": 2,
+      "after_s": 0.615
+    }
+  ],
+  "admission": [
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-21T21:56:39+00:00",
+      "role": null,
+      "task_id": "task_9b7821bd6b0b"
+    },
+    {
+      "event": "edit_admission.released",
+      "at": "2026-12-21T21:56:39+00:00",
+      "role": null,
+      "task_id": "task_9b7821bd6b0b"
+    },
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-21T21:56:39+00:00",
+      "role": null,
+      "task_id": "task_2f85b3b8ccd2"
+    },
+    {
+      "event": "edit_admission.released",
+      "at": "2026-12-21T21:56:39+00:00",
+      "role": null,
+      "task_id": "task_2f85b3b8ccd2"
+    }
+  ]
+}

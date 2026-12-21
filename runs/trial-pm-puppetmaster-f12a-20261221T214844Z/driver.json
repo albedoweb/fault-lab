@@ -1,0 +1,120 @@
+{
+  "command": [
+    "$FAULT_LAB/venv/bin/python",
+    "-m",
+    "puppetmaster",
+    "--state-dir",
+    "$FAULT_LAB/runs/trial-pm-puppetmaster-f12a-20261221T214844Z/state",
+    "--backend",
+    "sqlite",
+    "run",
+    "--config",
+    "$FAULT_LAB/runs/trial-pm-puppetmaster-f12a-20261221T214844Z/pm_config.json",
+    "toy graph"
+  ],
+  "drive": {
+    "kind": "job",
+    "worker_mode": "subprocess",
+    "gates": false,
+    "on_fail": null,
+    "action": "stop_worker_then_continue"
+  },
+  "log": [
+    {
+      "ts": 1797889726.114122,
+      "event": "b_running",
+      "worker_runtime_pid": 61741,
+      "fw_pid": 61749,
+      "coordinator_pid": 61733
+    },
+    {
+      "ts": 1797889726.114144,
+      "event": "worker_runtime_stopped",
+      "pid": 61741
+    },
+    {
+      "ts": 1797889756.134893,
+      "event": "worker_runtime_continued",
+      "pid": 61741,
+      "attempt1_ended": true
+    },
+    {
+      "ts": 1797889756.990067,
+      "event": "coordinator_exited",
+      "exit_code": 0,
+      "after_s": 0.855
+    },
+    {
+      "ts": 1797889756.992687,
+      "event": "late_completion_confirmed_by_system_events"
+    }
+  ],
+  "admission": [
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-21T21:48:45+00:00",
+      "role": null,
+      "task_id": "task_63b4930818a4"
+    },
+    {
+      "event": "edit_admission.released",
+      "at": "2026-12-21T21:48:45+00:00",
+      "role": null,
+      "task_id": "task_63b4930818a4"
+    },
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-21T21:48:45+00:00",
+      "role": null,
+      "task_id": "task_2b06814a29b0"
+    },
+    {
+      "event": "edit_admission.renewed",
+      "at": "2026-12-21T21:49:16+00:00",
+      "role": null,
+      "task_id": "task_2b06814a29b0"
+    },
+    {
+      "event": "edit_admission.released",
+      "at": "2026-12-21T21:49:16+00:00",
+      "role": null,
+      "task_id": "task_2b06814a29b0"
+    },
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-21T21:49:16+00:00",
+      "role": null,
+      "task_id": "task_2b06814a29b0"
+    },
+    {
+      "event": "edit_admission.released",
+      "at": "2026-12-21T21:49:16+00:00",
+      "role": null,
+      "task_id": "task_2b06814a29b0"
+    },
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-21T21:49:16+00:00",
+      "role": null,
+      "task_id": "task_85dff1af8c65"
+    },
+    {
+      "event": "edit_admission.released",
+      "at": "2026-12-21T21:49:16+00:00",
+      "role": null,
+      "task_id": "task_85dff1af8c65"
+    },
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-21T21:49:16+00:00",
+      "role": null,
+      "task_id": "task_bcbe4823fa48"
+    },
+    {
+      "event": "edit_admission.released",
+      "at": "2026-12-21T21:49:16+00:00",
+      "role": null,
+      "task_id": "task_bcbe4823fa48"
+    }
+  ]
+}

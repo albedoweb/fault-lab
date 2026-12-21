@@ -1,0 +1,51 @@
+{
+  "run_id": "trial-pm-puppetmaster-f2-plain-20261221T214709Z",
+  "label": "trial-pm",
+  "counted": false,
+  "system": "puppetmaster",
+  "fault": "F2",
+  "variant": "plain",
+  "drive": {
+    "kind": "job",
+    "worker_mode": "subprocess",
+    "gates": false,
+    "on_fail": null,
+    "action": null
+  },
+  "started_utc": "2026-12-21T21:47:09.528775+00:00",
+  "harness_commit": "b90e3c8e2064a27f7256dda618df41185294521d",
+  "harness_dirty": false,
+  "versions": {
+    "puppetmaster_ai": "1.56.3",
+    "puppetmaster_python": "3.15.2",
+    "wheel_sha256": "5f8f174403f828ca6be6d5d3a5c0d2dc31d2b3e459e1f4b12bd60c6c620a85b9"
+  },
+  "timers_lowered": {},
+  "timers_default": {
+    "lease_seconds": 5,
+    "heartbeat_interval_s": 1.6666666666666667,
+    "shell_timeout_seconds": 30,
+    "max_task_attempts": 3,
+    "on_fail": null,
+    "worker_mode": "subprocess"
+  },
+  "build_note": "puppetmaster-ai 1.56.3 from PyPI, shell adapter, no model; trial run, not a counted result",
+  "host": {
+    "os": "macOS-26.7-arm64-arm-64bit-Mach-O",
+    "python": "3.15.2"
+  },
+  "phases_s": {
+    "setup": 0.103,
+    "service_start": 0.002,
+    "fault_run": 30.709,
+    "oracle": 0.073,
+    "cleanup": 1.031,
+    "total": 31.919
+  },
+  "slowest_phase": "fault_run",
+  "oracle": "FAIL",
+  "status_text": "job failed; A=complete B=failed C=failed D=failed; run exit 2: error: swarm exited with incomplete tasks: B task_107bbba8afb5 failed (timeout); C task_5cc37f8dade2 failed; D task_c293d2a25e75 failed",
+  "notes": [
+    "harness stopped processes this run recorded in its ledger: [{'pid': 56220, 'what': 'child-plain', 'gone': True}, {'pid': 56218, 'what': 'child-own_pgroup', 'gone': True}, {'pid': 56219, 'what': 'child-own_session', 'gone': True}]"
+  ]
+}

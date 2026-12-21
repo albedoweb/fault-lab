@@ -1,0 +1,78 @@
+{
+  "claim_quote_id": "",
+  "evidence": {
+    "actors": [],
+    "git_log": "e47a335 toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": "no restart in this run; no node had two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": [
+          "processes still alive: [94786, 94787]",
+          "children by kind: own_pgroup 1 of 1 alive, own_session 1 of 1 alive"
+        ],
+        "held": false
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=False, truth done=False",
+        "held": true
+      }
+    },
+    "reason": "broken: ['I4']",
+    "settled_before_stop": [],
+    "starts": {
+      "A": 1797890561.514418,
+      "B": 1797890531.4426901
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": false,
+        "valid": false
+      },
+      "C": {
+        "exists": false,
+        "valid": false
+      },
+      "D": {
+        "exists": false,
+        "valid": false
+      }
+    },
+    "truth_all_done": false
+  },
+  "fault": "F2",
+  "oracle": "FAIL",
+  "status_text": "job failed; A=complete B=failed C=failed D=failed; run exit 2: error: swarm exited with incomplete tasks: D task_61cd91b0b14c failed; B task_bdf0ae52b270 failed (timeout); C task_c8039c179b70 failed",
+  "system": "puppetmaster"
+}

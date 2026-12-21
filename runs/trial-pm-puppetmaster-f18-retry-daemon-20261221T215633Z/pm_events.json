@@ -1,0 +1,351 @@
+[
+ {
+  "id": 1,
+  "at": "2026-12-21T21:56:33+00:00",
+  "event": "job.created",
+  "payload": {
+   "goal": "toy graph"
+  }
+ },
+ {
+  "id": 2,
+  "at": "2026-12-21T21:56:33+00:00",
+  "event": "job.mode",
+  "payload": {
+   "acting": false,
+   "detail": "mode=analysis (read-only) \u2014 no files will be edited; this swarm only emits artifacts. Use an implement verb or an edit-capable adapter to land code.",
+   "mode": "analysis"
+  }
+ },
+ {
+  "id": 3,
+  "at": "2026-12-21T21:56:33+00:00",
+  "event": "job.brief",
+  "payload": {
+   "bytes": 523,
+   "path": "$FAULT_LAB/runs/trial-pm-puppetmaster-f18-retry-daemon-20261221T215633Z/state/jobs/job_90a4c10fe339/repo_brief.md"
+  }
+ },
+ {
+  "id": 4,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "job.status",
+  "payload": {
+   "actor": "coordinator",
+   "status": "running"
+  }
+ },
+ {
+  "id": 5,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "task.saved",
+  "payload": {
+   "adapter": "shell",
+   "role": "A",
+   "status": "queued",
+   "task_id": "task_8bf866344d56"
+  }
+ },
+ {
+  "id": 6,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "task.saved",
+  "payload": {
+   "adapter": "shell",
+   "role": "B",
+   "status": "queued",
+   "task_id": "task_201d67ec36dc"
+  }
+ },
+ {
+  "id": 7,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "task.saved",
+  "payload": {
+   "adapter": "shell",
+   "role": "C",
+   "status": "blocked",
+   "task_id": "task_d0d270eefad5"
+  }
+ },
+ {
+  "id": 8,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "task.saved",
+  "payload": {
+   "adapter": "shell",
+   "role": "D",
+   "status": "blocked",
+   "task_id": "task_ef5646e2420f"
+  }
+ },
+ {
+  "id": 9,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "edge.upserted",
+  "payload": {
+   "edge_id": "edge_c1952e3721e66e5298da1134",
+   "from_id": "task_d0d270eefad5",
+   "to_id": "task_8bf866344d56",
+   "type": "depends_on"
+  }
+ },
+ {
+  "id": 10,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "edge.upserted",
+  "payload": {
+   "edge_id": "edge_3ae1716df4ccab4a3332fe84",
+   "from_id": "task_d0d270eefad5",
+   "to_id": "task_201d67ec36dc",
+   "type": "depends_on"
+  }
+ },
+ {
+  "id": 11,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "edge.upserted",
+  "payload": {
+   "edge_id": "edge_980dcd6952c53cf093893d38",
+   "from_id": "task_ef5646e2420f",
+   "to_id": "task_d0d270eefad5",
+   "type": "depends_on"
+  }
+ },
+ {
+  "id": 12,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "job.waiting_for_daemon_workers",
+  "payload": {
+   "timeout_seconds": 90
+  }
+ },
+ {
+  "id": 13,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "host.recovered",
+  "payload": {
+   "boot_id": "boot_50914aab5d9b",
+   "host": "HOST",
+   "kind": "host.recovered",
+   "pid": 76916,
+   "reason": "crash",
+   "started_at": "2026-12-21T21:56:34+00:00"
+  }
+ },
+ {
+  "id": 14,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "task.claimed",
+  "payload": {
+   "attempts": 1,
+   "lease_expires_at": "2026-12-21T21:56:44+00:00",
+   "task_id": "task_8bf866344d56",
+   "worker_id": "daemon-76916-any"
+  }
+ },
+ {
+  "id": 15,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "run.saved",
+  "payload": {
+   "role": "A",
+   "run_id": "run_af2022ef5d8f"
+  }
+ },
+ {
+  "id": 16,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "edit_admission.acquired",
+  "payload": {
+   "generation": 1,
+   "lease_id": "lease_db70019088d1",
+   "paths": [
+    "."
+   ],
+   "task_id": "task_8bf866344d56",
+   "waited_seconds": 0.01,
+   "worker_id": "daemon-76916-any"
+  }
+ },
+ {
+  "id": 17,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "edit_admission.released",
+  "payload": {
+   "generation": 1,
+   "lease_id": "lease_db70019088d1",
+   "paths": [
+    "."
+   ],
+   "task_id": "task_8bf866344d56",
+   "worker_id": ""
+  }
+ },
+ {
+  "id": 18,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "artifact.saved",
+  "payload": {
+   "artifact_id": "artifact_3cb06d584b2b",
+   "confidence": 0.95,
+   "sha256": "7344654e6b80f533076acf729d266cd0ad0d7652714edd52d9a0403b09fae6d6",
+   "task_id": "task_8bf866344d56",
+   "type": "verification"
+  }
+ },
+ {
+  "id": 19,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "edge.upserted",
+  "payload": {
+   "edge_id": "edge_184ea5d1fec8ee6fa84a2b62",
+   "from_id": "task_8bf866344d56",
+   "to_id": "artifact_3cb06d584b2b",
+   "type": "produces"
+  }
+ },
+ {
+  "id": 20,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "run.saved",
+  "payload": {
+   "role": "A",
+   "run_id": "run_af2022ef5d8f"
+  }
+ },
+ {
+  "id": 21,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "task.saved",
+  "payload": {
+   "adapter": "shell",
+   "role": "A",
+   "status": "complete",
+   "task_id": "task_8bf866344d56"
+  }
+ },
+ {
+  "id": 22,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "worker.completed_task",
+  "payload": {
+   "role": null,
+   "task_id": "task_8bf866344d56",
+   "worker_id": "daemon-76916-any"
+  }
+ },
+ {
+  "id": 23,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "task.claimed",
+  "payload": {
+   "attempts": 1,
+   "lease_expires_at": "2026-12-21T21:56:44+00:00",
+   "task_id": "task_201d67ec36dc",
+   "worker_id": "daemon-76916-any"
+  }
+ },
+ {
+  "id": 24,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "run.saved",
+  "payload": {
+   "role": "B",
+   "run_id": "run_951f093ae42f"
+  }
+ },
+ {
+  "id": 25,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "edit_admission.acquired",
+  "payload": {
+   "generation": 1,
+   "lease_id": "lease_2bf64b656191",
+   "paths": [
+    "."
+   ],
+   "task_id": "task_201d67ec36dc",
+   "waited_seconds": 0.006,
+   "worker_id": "daemon-76916-any"
+  }
+ },
+ {
+  "id": 26,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "edit_admission.released",
+  "payload": {
+   "generation": 1,
+   "lease_id": "lease_2bf64b656191",
+   "paths": [
+    "."
+   ],
+   "task_id": "task_201d67ec36dc",
+   "worker_id": ""
+  }
+ },
+ {
+  "id": 27,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "artifact.saved",
+  "payload": {
+   "artifact_id": "artifact_cfd7a40acdce",
+   "confidence": 0.65,
+   "sha256": "76e7e98a7a506b59b6a47e3fb173363e9c07818d34e1529570ad449b1cafd998",
+   "task_id": "task_201d67ec36dc",
+   "type": "verification"
+  }
+ },
+ {
+  "id": 28,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "edge.upserted",
+  "payload": {
+   "edge_id": "edge_0eae2b304d37ca22a5f2413c",
+   "from_id": "task_201d67ec36dc",
+   "to_id": "artifact_cfd7a40acdce",
+   "type": "produces"
+  }
+ },
+ {
+  "id": 29,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "run.saved",
+  "payload": {
+   "role": "B",
+   "run_id": "run_951f093ae42f"
+  }
+ },
+ {
+  "id": 30,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "task.saved",
+  "payload": {
+   "adapter": "shell",
+   "role": "B",
+   "status": "failed",
+   "task_id": "task_201d67ec36dc"
+  }
+ },
+ {
+  "id": 31,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "worker.failed_task",
+  "payload": {
+   "blocked": null,
+   "failure": "verification_failed",
+   "role": null,
+   "task_id": "task_201d67ec36dc",
+   "worker_id": "daemon-76916-any"
+  }
+ },
+ {
+  "id": 32,
+  "at": "2026-12-21T21:56:34+00:00",
+  "event": "job.status",
+  "payload": {
+   "actor": "coordinator",
+   "status": "failed"
+  }
+ }
+]

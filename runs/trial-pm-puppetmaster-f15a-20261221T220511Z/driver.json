@@ -1,0 +1,230 @@
+{
+  "command": [
+    "$FAULT_LAB/venv/bin/python",
+    "-m",
+    "puppetmaster",
+    "--state-dir",
+    "$FAULT_LAB/runs/trial-pm-puppetmaster-f15a-20261221T220511Z/state",
+    "--backend",
+    "sqlite",
+    "run",
+    "--config",
+    "$FAULT_LAB/runs/trial-pm-puppetmaster-f15a-20261221T220511Z/pm_config.json",
+    "toy graph"
+  ],
+  "drive": {
+    "kind": "job",
+    "worker_mode": "subprocess",
+    "gates": false,
+    "on_fail": null,
+    "action": "stop_worker"
+  },
+  "log": [
+    {
+      "ts": 1797890713.196516,
+      "event": "b_running",
+      "worker_runtime_pid": 98848,
+      "fw_pid": 98854,
+      "coordinator_pid": 98839
+    },
+    {
+      "ts": 1797890713.197076,
+      "event": "worker_runtime_stopped",
+      "pid": 98848
+    },
+    {
+      "ts": 1797890982.4179049,
+      "event": "coordinator_exited",
+      "exit_code": 2,
+      "after_s": 269.221
+    },
+    {
+      "ts": 1797890982.557812,
+      "event": "followup_recover",
+      "exit_code": 0,
+      "output": "recovered: 0\n"
+    },
+    {
+      "ts": 1797890982.698091,
+      "event": "followup_reap",
+      "exit_code": 0,
+      "output": "no stalled jobs found\n"
+    },
+    {
+      "ts": 1797890982.8896482,
+      "event": "followup_status",
+      "exit_code": 0,
+      "output": "/lab-puppetmaster/runs/trial-pm-puppetmaster-f15a-20261221T220511Z/ws\"\n      },\n      \"depends_on\": [],\n      \"attempts\": 1,\n      \"lease_owner\": null,\n      \"lease_expires_at\": null,\n      \"lease_id\": \"lease_6e9f26be396e\",\n      \"created_at\": \"2026-12-21T22:05:12+00:00\",\n      \"updated_at\": \"2026-12-21T22:05:34+00:00\",\n      \"completed_at\": null,\n      \"claimed_at\": null,\n      \"working_seconds\": 22.0,\n      \"generation\": 1\n    }\n  ],\n  \"task_counts\": {\n    \"blocked\": 2,\n    \"running\": 1,\n    \"queued\": 1\n  },\n  \"artifact_count\": 1,\n  \"stale_task_ids\": [],\n  \"outcome\": {\n    \"quality\": \"blocked\",\n    \"trustworthy\": false,\n    \"reasons\": [\n      \"blocked / failed post-conditions: worker_timeout\"\n    ],\n    \"artifact_count\": 1,\n    \"baseline_diff_present\": false,\n    \"worker_diff_present\": false,\n    \"patch_artifact_emitted\": false,\n    \"commit_present\": false\n  },\n  \"frontier\": {\n    \"queued\": 1,\n    \"running\": 1,\n    \"blocked\": 2,\n    \"enqueued_from_parent\": 0,\n    \"gists\": {\n      \"total\": 0,\n      \"admitted\": 0,\n      \"pending\": 0,\n      \"rejected\": 0\n    }\n  },\n  \"delivery\": {\n    \"verdict\": \"blocked\",\n    \"successful\": false,\n    \"status\": \"failed\",\n    \"quality\": \"blocked\",\n    \"stale_task_ids\": [],\n    \"incomplete_tasks\": true,\n    \"required_artifacts\": true\n  },\n  \"progress\": {\n    \"last_substantive_artifact_at\": null,\n    \"last_liveness_at\": \"2026-12-21T22:09:40+00:00\",\n    \"last_substantive_artifact_age_seconds\": null,\n    \"last_liveness_age_seconds\": 2.873947\n  }\n}\n"
+    }
+  ],
+  "admission": [
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-21T22:05:12+00:00",
+      "role": null,
+      "task_id": "task_a17eb8e92fc5"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:05:12+00:00",
+      "role": null,
+      "task_id": "task_7036cfc81462"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:05:22+00:00",
+      "role": null,
+      "task_id": "task_7036cfc81462"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:05:32+00:00",
+      "role": null,
+      "task_id": "task_7036cfc81462"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:05:42+00:00",
+      "role": null,
+      "task_id": "task_7036cfc81462"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:05:52+00:00",
+      "role": null,
+      "task_id": "task_7036cfc81462"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:06:02+00:00",
+      "role": null,
+      "task_id": "task_7036cfc81462"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:06:12+00:00",
+      "role": null,
+      "task_id": "task_7036cfc81462"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:06:22+00:00",
+      "role": null,
+      "task_id": "task_7036cfc81462"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:06:32+00:00",
+      "role": null,
+      "task_id": "task_7036cfc81462"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:06:42+00:00",
+      "role": null,
+      "task_id": "task_7036cfc81462"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:06:52+00:00",
+      "role": null,
+      "task_id": "task_7036cfc81462"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:07:02+00:00",
+      "role": null,
+      "task_id": "task_7036cfc81462"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:07:12+00:00",
+      "role": null,
+      "task_id": "task_7036cfc81462"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:07:22+00:00",
+      "role": null,
+      "task_id": "task_7036cfc81462"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:07:32+00:00",
+      "role": null,
+      "task_id": "task_7036cfc81462"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:07:42+00:00",
+      "role": null,
+      "task_id": "task_7036cfc81462"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:07:52+00:00",
+      "role": null,
+      "task_id": "task_7036cfc81462"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:08:02+00:00",
+      "role": null,
+      "task_id": "task_7036cfc81462"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:08:12+00:00",
+      "role": null,
+      "task_id": "task_7036cfc81462"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:08:23+00:00",
+      "role": null,
+      "task_id": "task_7036cfc81462"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:08:33+00:00",
+      "role": null,
+      "task_id": "task_7036cfc81462"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:08:43+00:00",
+      "role": null,
+      "task_id": "task_7036cfc81462"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:08:53+00:00",
+      "role": null,
+      "task_id": "task_7036cfc81462"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:09:03+00:00",
+      "role": null,
+      "task_id": "task_7036cfc81462"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:09:13+00:00",
+      "role": null,
+      "task_id": "task_7036cfc81462"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:09:23+00:00",
+      "role": null,
+      "task_id": "task_7036cfc81462"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:09:33+00:00",
+      "role": null,
+      "task_id": "task_7036cfc81462"
+    }
+  ]
+}

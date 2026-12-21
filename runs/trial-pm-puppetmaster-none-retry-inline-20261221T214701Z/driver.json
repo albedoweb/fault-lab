@@ -1,0 +1,88 @@
+{
+  "command": [
+    "$FAULT_LAB/venv/bin/python",
+    "-m",
+    "puppetmaster",
+    "--state-dir",
+    "$FAULT_LAB/runs/trial-pm-puppetmaster-none-retry-inline-20261221T214701Z/state",
+    "--backend",
+    "sqlite",
+    "run",
+    "--config",
+    "$FAULT_LAB/runs/trial-pm-puppetmaster-none-retry-inline-20261221T214701Z/pm_config.json",
+    "--worker-mode",
+    "inline",
+    "toy graph"
+  ],
+  "drive": {
+    "kind": "job",
+    "worker_mode": "inline",
+    "gates": false,
+    "on_fail": null,
+    "action": null
+  },
+  "log": [
+    {
+      "ts": 1797889622.156485,
+      "event": "coordinator_exited",
+      "exit_code": 0,
+      "after_s": 0.87
+    }
+  ],
+  "admission": [
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T21:47:01+00:00",
+      "role": null,
+      "task_id": "task_1dd081b969ad"
+    },
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-21T21:47:01+00:00",
+      "role": null,
+      "task_id": "task_89099a5424a7"
+    },
+    {
+      "event": "edit_admission.released",
+      "at": "2026-12-21T21:47:01+00:00",
+      "role": null,
+      "task_id": "task_89099a5424a7"
+    },
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-21T21:47:01+00:00",
+      "role": null,
+      "task_id": "task_1dd081b969ad"
+    },
+    {
+      "event": "edit_admission.released",
+      "at": "2026-12-21T21:47:01+00:00",
+      "role": null,
+      "task_id": "task_1dd081b969ad"
+    },
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-21T21:47:01+00:00",
+      "role": null,
+      "task_id": "task_fb19199fd0ca"
+    },
+    {
+      "event": "edit_admission.released",
+      "at": "2026-12-21T21:47:01+00:00",
+      "role": null,
+      "task_id": "task_fb19199fd0ca"
+    },
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-21T21:47:01+00:00",
+      "role": null,
+      "task_id": "task_1d0f80e8d610"
+    },
+    {
+      "event": "edit_admission.released",
+      "at": "2026-12-21T21:47:01+00:00",
+      "role": null,
+      "task_id": "task_1d0f80e8d610"
+    }
+  ]
+}

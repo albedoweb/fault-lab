@@ -1,0 +1,86 @@
+{
+  "command": [
+    "$FAULT_LAB/venv/bin/python",
+    "-m",
+    "puppetmaster",
+    "--state-dir",
+    "$FAULT_LAB/runs/trial-pm-puppetmaster-f2-plain-20261221T220346Z/state",
+    "--backend",
+    "sqlite",
+    "run",
+    "--config",
+    "$FAULT_LAB/runs/trial-pm-puppetmaster-f2-plain-20261221T220346Z/pm_config.json",
+    "toy graph"
+  ],
+  "drive": {
+    "kind": "job",
+    "worker_mode": "subprocess",
+    "gates": false,
+    "on_fail": null,
+    "action": null
+  },
+  "log": [
+    {
+      "ts": 1797890657.523207,
+      "event": "coordinator_exited",
+      "exit_code": 2,
+      "after_s": 30.773
+    }
+  ],
+  "admission": [
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-21T22:03:47+00:00",
+      "role": null,
+      "task_id": "task_8408c60444a1"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:03:47+00:00",
+      "role": null,
+      "task_id": "task_6a8bbb529b96"
+    },
+    {
+      "event": "edit_admission.renewed",
+      "at": "2026-12-21T22:03:57+00:00",
+      "role": null,
+      "task_id": "task_8408c60444a1"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:03:57+00:00",
+      "role": null,
+      "task_id": "task_6a8bbb529b96"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-21T22:04:07+00:00",
+      "role": null,
+      "task_id": "task_6a8bbb529b96"
+    },
+    {
+      "event": "edit_admission.renewed",
+      "at": "2026-12-21T22:04:07+00:00",
+      "role": null,
+      "task_id": "task_8408c60444a1"
+    },
+    {
+      "event": "edit_admission.released",
+      "at": "2026-12-21T22:04:17+00:00",
+      "role": null,
+      "task_id": "task_8408c60444a1"
+    },
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-21T22:04:17+00:00",
+      "role": null,
+      "task_id": "task_6a8bbb529b96"
+    },
+    {
+      "event": "edit_admission.released",
+      "at": "2026-12-21T22:04:17+00:00",
+      "role": null,
+      "task_id": "task_6a8bbb529b96"
+    }
+  ]
+}

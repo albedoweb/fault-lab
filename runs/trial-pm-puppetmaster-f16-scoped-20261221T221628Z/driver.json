@@ -1,0 +1,85 @@
+{
+  "command": [
+    "$FAULT_LAB/venv/bin/python",
+    "-m",
+    "puppetmaster",
+    "--state-dir",
+    "$FAULT_LAB/runs/trial-pm-puppetmaster-f16-scoped-20261221T221628Z/state",
+    "--backend",
+    "sqlite",
+    "run",
+    "--config",
+    "$FAULT_LAB/runs/trial-pm-puppetmaster-f16-scoped-20261221T221628Z/pm_config.json",
+    "toy graph"
+  ],
+  "drive": {
+    "kind": "job",
+    "worker_mode": "subprocess",
+    "gates": false,
+    "on_fail": null,
+    "action": "kill_worker",
+    "scoped": true
+  },
+  "log": [
+    {
+      "ts": 1797891390.447158,
+      "event": "b_running",
+      "worker_runtime_pid": 20008,
+      "fw_pid": 20044,
+      "coordinator_pid": 20002
+    },
+    {
+      "ts": 1797891390.447221,
+      "event": "worker_runtime_killed",
+      "pid": 20008
+    },
+    {
+      "ts": 1797891390.585322,
+      "event": "coordinator_exited",
+      "exit_code": 2,
+      "after_s": 0.138
+    },
+    {
+      "ts": 1797891431.841124,
+      "event": "observed_until_limit_plus_grace"
+    },
+    {
+      "ts": 1797891432.0312588,
+      "event": "followup_recover",
+      "exit_code": 0,
+      "output": "recovered: 1\ntask_29ee6a8a0f1a\tB\tattempts=1\n"
+    },
+    {
+      "ts": 1797891432.2032158,
+      "event": "followup_reap",
+      "exit_code": 0,
+      "output": "no stalled jobs found\n"
+    },
+    {
+      "ts": 1797891432.402928,
+      "event": "followup_status",
+      "exit_code": 0,
+      "output": "master-f16-scoped-20261221T221628Z/ws\",\n        \"write_scope\": [\n          \"out/C.txt\"\n        ]\n      },\n      \"depends_on\": [\n        \"task_5826a35cab03\",\n        \"task_29ee6a8a0f1a\"\n      ],\n      \"attempts\": 0,\n      \"lease_owner\": null,\n      \"lease_expires_at\": null,\n      \"lease_id\": null,\n      \"created_at\": \"2026-12-21T22:16:28+00:00\",\n      \"updated_at\": \"2026-12-21T22:16:28+00:00\",\n      \"completed_at\": null,\n      \"claimed_at\": null,\n      \"working_seconds\": 0.0,\n      \"generation\": 0\n    }\n  ],\n  \"task_counts\": {\n    \"queued\": 1,\n    \"complete\": 1,\n    \"blocked\": 2\n  },\n  \"artifact_count\": 3,\n  \"stale_task_ids\": [],\n  \"outcome\": {\n    \"quality\": \"ok\",\n    \"trustworthy\": true,\n    \"reasons\": [],\n    \"artifact_count\": 3,\n    \"baseline_diff_present\": false,\n    \"worker_diff_present\": true,\n    \"patch_artifact_emitted\": true,\n    \"commit_present\": false\n  },\n  \"frontier\": {\n    \"queued\": 1,\n    \"running\": 0,\n    \"blocked\": 2,\n    \"enqueued_from_parent\": 0,\n    \"gists\": {\n      \"total\": 0,\n      \"admitted\": 0,\n      \"pending\": 0,\n      \"rejected\": 0\n    }\n  },\n  \"delivery\": {\n    \"verdict\": \"blocked\",\n    \"successful\": false,\n    \"status\": \"failed\",\n    \"quality\": \"ok\",\n    \"stale_task_ids\": [],\n    \"incomplete_tasks\": true,\n    \"required_artifacts\": true\n  },\n  \"progress\": {\n    \"last_substantive_artifact_at\": \"2026-12-21T22:16:29+00:00\",\n    \"last_liveness_at\": null,\n    \"last_substantive_artifact_age_seconds\": 43.387887,\n    \"last_liveness_age_seconds\": null\n  }\n}\n"
+    }
+  ],
+  "admission": [
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-21T22:16:29+00:00",
+      "role": null,
+      "task_id": "task_5826a35cab03"
+    },
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-21T22:16:29+00:00",
+      "role": null,
+      "task_id": "task_29ee6a8a0f1a"
+    },
+    {
+      "event": "edit_admission.released",
+      "at": "2026-12-21T22:16:29+00:00",
+      "role": null,
+      "task_id": "task_5826a35cab03"
+    }
+  ]
+}

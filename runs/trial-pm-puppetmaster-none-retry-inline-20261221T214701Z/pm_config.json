@@ -1,0 +1,92 @@
+{
+ "goal": "toy graph",
+ "workers": [
+  {
+   "role": "A",
+   "instruction": "produce out/A.txt",
+   "adapter": "shell",
+   "payload": {
+    "command": [
+     "~/.local/bin/python3",
+     "~/projects/fault-lab-public/.claude/worktrees/r2-puppetmaster/fw/fw.py",
+     "--node",
+     "A",
+     "--workspace",
+     "$FAULT_LAB/runs/trial-pm-puppetmaster-none-retry-inline-20261221T214701Z/ws",
+     "--ledger",
+     "$FAULT_LAB/runs/trial-pm-puppetmaster-none-retry-inline-20261221T214701Z/ledger.jsonl",
+     "--prompt-dir",
+     "$FAULT_LAB/runs/trial-pm-puppetmaster-none-retry-inline-20261221T214701Z/prompts"
+    ],
+    "cwd": "$FAULT_LAB/runs/trial-pm-puppetmaster-none-retry-inline-20261221T214701Z/ws"
+   }
+  },
+  {
+   "role": "B",
+   "instruction": "produce out/B.txt",
+   "adapter": "shell",
+   "payload": {
+    "command": [
+     "~/.local/bin/python3",
+     "~/projects/fault-lab-public/.claude/worktrees/r2-puppetmaster/fw/fw.py",
+     "--node",
+     "B",
+     "--workspace",
+     "$FAULT_LAB/runs/trial-pm-puppetmaster-none-retry-inline-20261221T214701Z/ws",
+     "--ledger",
+     "$FAULT_LAB/runs/trial-pm-puppetmaster-none-retry-inline-20261221T214701Z/ledger.jsonl",
+     "--prompt-dir",
+     "$FAULT_LAB/runs/trial-pm-puppetmaster-none-retry-inline-20261221T214701Z/prompts"
+    ],
+    "cwd": "$FAULT_LAB/runs/trial-pm-puppetmaster-none-retry-inline-20261221T214701Z/ws"
+   }
+  },
+  {
+   "role": "C",
+   "instruction": "produce out/C.txt",
+   "adapter": "shell",
+   "payload": {
+    "command": [
+     "~/.local/bin/python3",
+     "~/projects/fault-lab-public/.claude/worktrees/r2-puppetmaster/fw/fw.py",
+     "--node",
+     "C",
+     "--workspace",
+     "$FAULT_LAB/runs/trial-pm-puppetmaster-none-retry-inline-20261221T214701Z/ws",
+     "--ledger",
+     "$FAULT_LAB/runs/trial-pm-puppetmaster-none-retry-inline-20261221T214701Z/ledger.jsonl",
+     "--prompt-dir",
+     "$FAULT_LAB/runs/trial-pm-puppetmaster-none-retry-inline-20261221T214701Z/prompts"
+    ],
+    "cwd": "$FAULT_LAB/runs/trial-pm-puppetmaster-none-retry-inline-20261221T214701Z/ws"
+   },
+   "depends_on": [
+    "A",
+    "B"
+   ]
+  },
+  {
+   "role": "D",
+   "instruction": "produce out/D.txt",
+   "adapter": "shell",
+   "payload": {
+    "command": [
+     "~/.local/bin/python3",
+     "~/projects/fault-lab-public/.claude/worktrees/r2-puppetmaster/fw/fw.py",
+     "--node",
+     "D",
+     "--workspace",
+     "$FAULT_LAB/runs/trial-pm-puppetmaster-none-retry-inline-20261221T214701Z/ws",
+     "--ledger",
+     "$FAULT_LAB/runs/trial-pm-puppetmaster-none-retry-inline-20261221T214701Z/ledger.jsonl",
+     "--prompt-dir",
+     "$FAULT_LAB/runs/trial-pm-puppetmaster-none-retry-inline-20261221T214701Z/prompts"
+    ],
+    "cwd": "$FAULT_LAB/runs/trial-pm-puppetmaster-none-retry-inline-20261221T214701Z/ws"
+   },
+   "depends_on": [
+    "C"
+   ]
+  }
+ ]
+}
