@@ -411,6 +411,11 @@ PC_VARIANTS = {'none': ['review'], 'F2': ['plain'], 'F3': ['review'], 'F4a': ['r
 PC_LIMIT_S = 20       # `timeoutSec` where a cell sets one
 PC_F12_LIMIT_S = 8    # F12: the reclaim is the time limit itself
 PC_GRACE_S = 15
+# The bound on starts of one node: the first attempt and at most 6 automatic continuations per task in a rolling hour
+# (server: services/fresh-continuation-fallback.js:72 FRESH_CONTINUATIONS_PER_HOUR, the same number as
+# recovery/assigned-work-invariant.js:108 CONTINUATION_CAP). The `maxAttempts` 3 that runs report is not this bound.
+# It is a constant, not a configurable retry count, so I13 does not apply.
+PC_MAX_ATTEMPTS = 7
 
 
 def build_pc(fault, variant=None):
@@ -430,6 +435,7 @@ def build_pc(fault, variant=None):
     tok = secrets.token_hex(3)
     spec = {'fault': fault, 'node': 'B', 'attempt': 1, 'params': {}}
     cfg, drive = plan['cfg'], plan['drive']
+    cfg['max_attempts'] = PC_MAX_ATTEMPTS
 
     def limit(seconds):
         plan['lowered'] = {'timeoutSec': seconds}
