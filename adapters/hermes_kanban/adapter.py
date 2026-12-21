@@ -103,8 +103,9 @@ class HermesKanban:
         os.symlink(installs, os.path.join(self.home, 'installs'))
         with open(os.path.join(self.home, 'config.yaml'), 'w') as f:
             f.write(
-                # documented Hermes setting `updates.check`; only when asked, so earlier runs' config stays as it was
-                ('updates:\n  check: false\n' if os.environ.get('FAULT_LAB_HERMES_NO_UPDATE_CHECK') else '') +
+                # Hermes settings `updates.check` and `security.allow_lazy_installs` (v1.0.8 clones its default plugins from
+                # GitHub at gateway start); only when asked, so earlier runs' config stays as it was
+                ('updates:\n  check: false\nsecurity:\n  allow_lazy_installs: false\n' if os.environ.get('FAULT_LAB_HERMES_NO_UPDATE_CHECK') else '') +
                 ('model:\n  provider: custom\n  default: fake\n  base_url: http://127.0.0.1:%d/v1\n'
                 '  api_key: fake-not-a-secret\n'
                 'agent:\n  max_turns: 8\n'

@@ -58,8 +58,9 @@ def config_text(port, store, max_turns=40, delegation=None, plugin_settings=None
     extra OMH settings (e.g. dag_stuck_after_s)."""
     deleg = ''.join('  %s: %s\n' % kv for kv in (delegation or {}).items())
     sets = ''.join('        %s: %s\n' % kv for kv in (plugin_settings or {}).items())
-    # documented Hermes setting `updates.check`; only when asked, so earlier runs' config stays as it was
-    quiet = 'updates:\n  check: false\n' if os.environ.get('FAULT_LAB_HERMES_NO_UPDATE_CHECK') else ''
+    # Hermes settings `updates.check` and `security.allow_lazy_installs` (v1.0.8 clones its default plugins from
+    # GitHub at gateway start); only when asked, so earlier runs' config stays as it was
+    quiet = 'updates:\n  check: false\nsecurity:\n  allow_lazy_installs: false\n' if os.environ.get('FAULT_LAB_HERMES_NO_UPDATE_CHECK') else ''
     return quiet + (
         'model:\n  provider: custom\n  default: fake\n  base_url: http://127.0.0.1:%d/v1\n  api_key: fake-not-a-secret\n'
         'agent:\n  max_turns: %d\n'
