@@ -876,3 +876,15 @@ after cleanup (`leftover_after_cleanup` empty in all 17); every run records the 
 On the server (see `python3 counted_runs.py --linux-commands`, which prints the commands and connects to nothing):
 `FAULT_LAB=~/fault-lab-ow/lab python3 run_cell.py --system openworker --fault F7 --label trial-ow-linux --ow-platform linux
 --ow-recovery docs`; then copy `runs/trial-ow-linux-*` back and run `python3 prereg/check_clean.py`.
+
+## Puppetmaster (round 2, trials only)
+
+Adapter `adapters/puppetmaster/`, `run_cell.py --system puppetmaster --fault none|F1|F2`. Needs
+`$FAULT_LAB/venv` with `puppetmaster-ai==1.56.3` from PyPI and, for the recorded hash, the wheel in `$FAULT_LAB/pkg/`.
+
+- The job is one JSON config: four `shell` workers running `fw`, the graph as `depends_on`. No timer is lowered; the
+  defaults are written into every `run.json`. F2 runs into the shell adapter's own 30 s limit.
+- "Recorded done" for a node is the task status `complete`; the run claims done when the job status is `complete`.
+- The coordinator gets a minimal environment and an empty HOME and state directory per run.
+- Workers with the same `cwd` are claimed together but run one after the other (`edit_admission` events), so A and B
+  did not overlap in these runs. A cell that needs them to overlap (F6) has to check this first.
