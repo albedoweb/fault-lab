@@ -50,6 +50,7 @@ def main(argv=None):
     ap.add_argument('--label', default='trial-pc')
     ap.add_argument('--timeout', type=int, default=None, help='watch limit, s (default: the cell plan\'s)')
     ap.add_argument('--variant', default='')
+    ap.add_argument('--observe', type=int, default=None, help='watch at least this long, s (longer than the plan\'s)')
     a = ap.parse_args(argv)
     lab = os.environ.get('FAULT_LAB')
     if not lab:
@@ -125,6 +126,8 @@ def main(argv=None):
                 drive = dict(plan['drive'])
                 if a.timeout:
                     drive['timeout'] = a.timeout
+                if a.observe:
+                    drive['min_s'], drive['timeout'] = a.observe, a.observe + 40
                 dlog = ad.drive(ledger_events, **drive)
                 status = ad.read_status()
                 for rec in adapter.system_ends(ledger_events(), status['runs']):
@@ -207,7 +210,7 @@ def main(argv=None):
     counted = a.label.split('-')[0] == 'counted'  # the pre-registered label prefix (prereg/PREREG.md)
     rj = {'run_id': run_id, 'label': a.label, 'counted': counted, 'system': 'paperclip', 'fault': a.fault,
           'variant': a.variant, 'action': plan['drive'].get('action'), 'review': plan['review'],
-          'worker_finishes_on_sigterm': plan['review'] is not None,
+          'worker_finishes_on_sigterm': plan['review'] is not None, 'observe_min_s': a.observe or plan['drive'].get('min_s'),
           'settings_changed': {k: {'value': v, 'default': adapter.DEFAULTS.get('process_' + k)}
                                for k, v in plan['lowered'].items()},
           'started_utc': started.isoformat(), 'harness_commit': head, 'harness_dirty': dirty,
