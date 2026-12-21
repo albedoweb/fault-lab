@@ -1,0 +1,14 @@
+{"action": "start_chat", "actor": "harness", "request": "Run dag-ulw on the toy graph in this folder.", "session": "toy-20261221T223233Z", "ts": 1797892355.684586}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["a", "b"], "ts": 1797892376.161112, "why": "tasks handed out by omh_dag (define reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["a:accepted", "b:accepted"], "ts": 1797892377.967097}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["c"], "ts": 1797892378.804542, "why": "tasks handed out by omh_dag (settle reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["c:accepted"], "ts": 1797892379.834753}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["d"], "ts": 1797892380.30587, "why": "tasks handed out by omh_dag (settle reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["d:accepted"], "ts": 1797892381.692231}
+{"action": "extend", "actor": "lead-script", "ts": 1797892382.050199, "why": "omh_dag say: goal unverified, add a role=verify node"}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["v"], "ts": 1797892382.275598, "why": "tasks handed out by omh_dag (extend reply), passed unchanged"}
+{"action": "verdict_approve", "actor": "reviewer-script", "node": "A", "ts": 1797892382.894497, "variant": "check"}
+{"action": "verdict_approve", "actor": "reviewer-script", "node": "B", "ts": 1797892383.062933, "variant": "check"}
+{"action": "verdict_approve", "actor": "reviewer-script", "node": "C", "ts": 1797892383.21408, "variant": "check"}
+{"action": "verdict_approve", "actor": "reviewer-script", "node": "D", "ts": 1797892383.378439, "variant": "check"}
+{"action": "settle", "actor": "lead-script", "nodes": ["v:accepted"], "ts": 1797892383.776274}
