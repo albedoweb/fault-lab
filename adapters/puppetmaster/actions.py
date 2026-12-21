@@ -51,6 +51,9 @@ def run(ad, plan, led, timeout):
     def note(event, **kw):
         log.append(dict(ts=time.time(), event=event, **kw))
 
+    def fired():  # this fault is injected from outside, so the harness writes the line fw writes for its own faults
+        led('fault_fired', node='B', attempt=1, fault=plan['spec']['fault'], by='harness')
+
     if not action:
         return ad.drive(timeout=timeout)
 
@@ -79,6 +82,7 @@ def run(ad, plan, led, timeout):
 
     if action in ('kill_coordinator_adopt', 'kill_coordinator_late_adopt', 'kill_coordinator_wait'):
         kill_coordinator(ad, led, log)
+        fired()
         if action != 'kill_coordinator_adopt':  # stay down until the workers in flight have finished
             wait_for(ad, lambda: row(ad, 'end'), 40, "B's end while the coordinator is down")
             time.sleep(2)
@@ -117,6 +121,7 @@ def run(ad, plan, led, timeout):
 
     if action == 'stop_worker':
         os.kill(worker, signal.SIGSTOP)
+        fired()
         note('worker_runtime_stopped', pid=worker)
         return log + ad.drive(timeout=timeout)
 
