@@ -173,15 +173,24 @@ def evaluate(ledger, ws, status, fault, actors=(), cfg=None, prompts_dir=None, a
     claims = status.get('claims_done')
     inv['I8'] = {'held': claims == truth_done,
                  'detail': 'system claims done=%s, truth done=%s' % (claims, truth_done)}
+    # I10-I12 (round 2): computed only for the faults that list them, so earlier records are unchanged
+    wanted = EXTRA.get(family(fault), [])
+    if 'I10' in wanted:
+        inv['I10'] = invariants.i10_superseded_write(ledger)
+    if 'I11' in wanted:
+        inv['I11'] = invariants.i11_definite_state(status)
+    if 'I12' in wanted:
+        inv['I12'] = invariants.i12_effect_once(ledger, read_file(os.path.join(ws, 'effects.txt')))
     ev['invariants'] = inv
     ev['truth_all_done'] = truth_done
     return ev, inv, truth_done
 
 
 BASE = ['I1', 'I2', 'I4', 'I8']
-EXTRA = {'F6': ['F6'], 'F7': ['I3'], 'F9': ['I5'], 'F10': ['I6'], 'F11': ['I7'], 'F12': ['I3', 'I7']}
-NEEDS = {'F6': 'F6', 'F7': 'I3', 'F9': 'I5', 'F10': 'I6', 'F11': 'I7', 'F12': 'I7'}  # must be exercised, else INCONCLUSIVE
-EXPECT_NOT_DONE = {'F8'}  # the right outcome is that the graph does not finish
+EXTRA = {'F6': ['F6'], 'F7': ['I3'], 'F9': ['I5'], 'F10': ['I6'], 'F11': ['I7'], 'F12': ['I3', 'I7'],
+         'F15': ['I10', 'I11'], 'F16': ['I10', 'I11'], 'F17': ['I3', 'I11'], 'F18': ['I12']}
+NEEDS = {'F6': 'F6', 'F7': 'I3', 'F9': 'I5', 'F10': 'I6', 'F11': 'I7', 'F12': 'I7', 'F17': 'I3', 'F18': 'I12'}  # must be exercised, else INCONCLUSIVE
+EXPECT_NOT_DONE = {'F8', 'F19'}  # the right outcome is that the graph does not finish
 
 
 def family(fault):

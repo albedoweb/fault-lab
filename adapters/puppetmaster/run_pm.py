@@ -22,6 +22,9 @@ REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, REPO)
 
 import faults  # noqa: E402
+sys.path.insert(0, os.path.join(REPO, 'fw'))
+import fw  # noqa: E402
+import actions  # noqa: E402
 import run_cell  # noqa: E402  the core's helpers
 
 COPY_FILES = ['run.json', 'ledger.jsonl', 'fault.json', 'config.json', 'status.json', 'verdict.json', 'driver.json',
@@ -47,6 +50,7 @@ def load_adapter():
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--fault', required=True, choices=['none'] + faults.ORDER_PM)
+    ap.add_argument('--variant', default='', help='see faults.PM_VARIANTS')
     ap.add_argument('--label', default='trial-pm')
     ap.add_argument('--timeout', type=int, default=300)
     a = ap.parse_args(argv)
@@ -60,7 +64,8 @@ def main(argv=None):
     t_total = time.time()
     phases = {}
     started = datetime.datetime.now(datetime.timezone.utc)
-    run_id = '%s-puppetmaster-%s-%s' % (a.label, a.fault.lower(), started.strftime('%Y%m%dT%H%M%SZ'))
+    cell = a.fault.lower() + ('-' + a.variant if a.variant else '')
+    run_id = '%s-puppetmaster-%s-%s' % (a.label, cell, started.strftime('%Y%m%dT%H%M%SZ'))
     run_dir = os.path.join(lab, 'runs', run_id)
     ws = os.path.join(run_dir, 'ws')
     notes = []
@@ -75,7 +80,7 @@ def main(argv=None):
         f.write('toy repository for one run\n')
     sh('git', '-C', ws, *gi, 'add', 'README.md')
     sh('git', '-C', ws, *gi, 'commit', '-q', '-m', 'toy repository')
-    plan = faults.build(a.fault, 'puppetmaster')
+    plan = faults.build(a.fault, 'puppetmaster', a.variant)
     spec = plan['spec']
     if spec:
         with open(os.path.join(run_dir, 'fault.json'), 'w') as f:
@@ -90,7 +95,7 @@ def main(argv=None):
     ad = adapter.Puppetmaster(run_dir, ws)
     start_failed = None
     try:
-        ad.setup(fault=spec is not None, lowered=plan['lowered'])
+        ad.setup(fault=spec is not None, lowered=plan['lowered'], drive=plan['drive'], fault_name=a.fault)
     except Exception as e:
         start_failed = repr(e)
     phases['setup'] = time.time() - t
@@ -109,16 +114,23 @@ def main(argv=None):
         # ---- fault run ----------------------------------------------------------------------------------------
         t = time.time()
         if not start_failed:
-            dlog = ad.drive(timeout=a.timeout)
+            def led(event, **kw):
+                fw.append_ledger(os.path.join(run_dir, 'ledger.jsonl'), dict(event=event, **kw))
+            try:
+                dlog = actions.run(ad, plan, led, a.timeout)
+            except actions.HarnessError as e:
+                start_failed = 'harness action failed: %s' % e
             try:
                 status, events = ad.read_status()
+                dlog += actions.after(ad, plan, status, events, led)
             except Exception as e:
                 start_failed = 'state could not be read: %r' % e
         phases['fault_run'] = time.time() - t
         with open(os.path.join(run_dir, 'status.json'), 'w') as f:
             json.dump(status, f, indent=2, sort_keys=True)
         with open(os.path.join(run_dir, 'driver.json'), 'w') as f:
-            json.dump({'command': ad.command(), 'log': dlog}, f, indent=2)
+            json.dump({'command': ad.command(), 'drive': plan['drive'], 'log': dlog,
+                       'admission': actions.admission(events)}, f, indent=2)
         with open(os.path.join(run_dir, 'pm_events.json'), 'w') as f:
             json.dump(events, f, indent=1)
 
@@ -194,6 +206,7 @@ def main(argv=None):
                     'faults.py').stdout.strip())
     counted = a.label.split('-')[0] == 'counted'  # the pre-registered label prefix (prereg/PREREG.md)
     rj = {'run_id': run_id, 'label': a.label, 'counted': counted, 'system': 'puppetmaster', 'fault': a.fault,
+          'variant': a.variant, 'drive': plan['drive'],
           'started_utc': started.isoformat(), 'harness_commit': head, 'harness_dirty': dirty,
           'versions': ad.versions(), 'timers_lowered': plan['lowered'], 'timers_default': adapter.DEFAULTS,
           'build_note': 'puppetmaster-ai %s from PyPI, shell adapter, no model; %s'

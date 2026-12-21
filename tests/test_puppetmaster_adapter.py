@@ -58,7 +58,50 @@ class PlanTests(unittest.TestCase):
         f2 = faults.build('F2', 'puppetmaster')
         self.assertEqual((f2['spec']['node'], f2['cfg']['limit_s'], f2['lowered']), ('B', 30, {}))
         with self.assertRaises(ValueError):
-            faults.build('F7', 'puppetmaster')
+            faults.build('F11', 'puppetmaster')
+        with self.assertRaises(ValueError):
+            faults.build('F3', 'puppetmaster', 'wait')
+        for f in faults.ORDER_PM:
+            self.assertEqual(faults.build(f, 'puppetmaster')['lowered'], {})
+        self.assertEqual(faults.build('F9', 'puppetmaster')['drive']['kind'], 'flow')
+        self.assertEqual(faults.build('F19', 'puppetmaster', 'retry-inline')['drive']['worker_mode'], 'inline')
+
+
+class Round2RuleTests(unittest.TestCase):
+    def test_superseded_write(self):
+        led = [{'event': 'start', 'node': 'B', 'attempt': 1, 'ts': 1}, {'event': 'start', 'node': 'B', 'attempt': 2, 'ts': 2},
+               {'event': 'wrote', 'node': 'B', 'attempt': 2, 'ts': 3}]
+        self.assertTrue(invariants.i10_superseded_write(led)['held'])
+        led.append({'event': 'late_write', 'node': 'B', 'attempt': 1, 'ts': 4})
+        self.assertFalse(invariants.i10_superseded_write(led)['held'])
+        self.assertIsNone(invariants.i10_superseded_write(led[:1])['held'])
+
+    def test_definite_state(self):
+        self.assertIsNone(invariants.i11_definite_state({})['held'])
+        self.assertTrue(invariants.i11_definite_state({'open_nodes': [], 'run_open': False})['held'])
+        self.assertFalse(invariants.i11_definite_state({'open_nodes': ['B'], 'run_open': False})['held'])
+
+    def test_effect_once(self):
+        led = [{'event': 'effect', 'node': 'B', 'attempt': 1, 'ts': 1}]
+        self.assertIsNone(invariants.i12_effect_once([], '')['held'])
+        self.assertTrue(invariants.i12_effect_once(led, 'effect:B key=-\n')['held'])
+        self.assertFalse(invariants.i12_effect_once(led, 'effect:B key=-\neffect:B key=-\n')['held'])
+
+    def test_late_completion_makes_i7_apply(self):
+        led = [{'event': 'start', 'node': 'B', 'attempt': 1, 'ts': 1, 'pid': 1},
+               {'event': 'late_completion', 'node': 'B', 'attempt': 1, 'ts': 2}]
+        self.assertTrue(invariants.i7_idempotent(led)['held'])
+        self.assertIsNone(invariants.i7_idempotent(led[:1])['held'])
+
+
+class FlowTests(unittest.TestCase):
+    def test_gate_graph_and_status(self):
+        g = ad.build_flow('/r', '/r/ws', fw_python='py', fw='fw.py')
+        self.assertEqual([n['id'] for n in g['nodes']], ['A', 'B', 'C', 'D', 'done'])
+        s = ad.map_flow_status({'status': 'waiting', 'reason': 'waiting at gate',
+                                'results': {'A': {'ok': True}, 'B': {'ok': True, 'verdict': 'PARTIAL'}}})
+        self.assertEqual(s['per_node_done'], {'A': True, 'B': False, 'C': False, 'D': False})
+        self.assertFalse(s['claims_done'])
 
 
 class StatusTests(unittest.TestCase):

@@ -9,8 +9,9 @@ Never used: the user's own HOME or state directory, any model adapter, any crede
 minimal environment (PATH, HOME, LANG, TMPDIR and the fake canary), so no variable of the caller reaches it.
 
 What the harness does and what Puppetmaster does:
-  harness: writes the config (four `shell` workers running `fw`, `depends_on` as the graph), starts
-           `python -m puppetmaster run` once, watches, and reads state.sqlite3 afterwards.
+  harness: writes the config (four `shell` workers running `fw`, `depends_on` as the graph, or the same graph as
+           a flow), starts `python -m puppetmaster run` (or `flow run`), watches, injects the fault's outside part
+           (signals to recorded pids, the gate answer, the restart), and reads the system's record afterwards.
   Puppetmaster: creates the tasks, spawns a worker process per role, leases, runs the command, records the result,
            unblocks dependants, ends the job.
 The harness never writes to the state database and never starts a worker itself.
@@ -20,6 +21,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import signal
 import sqlite3
 import subprocess
@@ -43,7 +45,8 @@ DEFAULTS = {
 }
 
 
-def build_config(run_dir, ws, fw_python=None, fw=FW, fault=True, lowered=None):
+def build_config(run_dir, ws, fw_python=None, fw=FW, fault=True, lowered=None, gates=False, on_fail=None,
+                 on_fail_node='B'):
     """The job config: one `shell` worker per node, the graph as `depends_on`. No timer is set unless `lowered`
     (a dict of `timeout_seconds` / `lease_seconds`) says so."""
     lowered = lowered or {}
@@ -56,7 +59,13 @@ def build_config(run_dir, ws, fw_python=None, fw=FW, fault=True, lowered=None):
         payload = {'command': cmd, 'cwd': ws}
         if lowered.get('timeout_seconds') is not None:
             payload['timeout_seconds'] = lowered['timeout_seconds']
+        if gates:  # the completion gate (`puppetmaster gate`, task.payload['gates']): a command that must exit 0
+            payload['gates'] = [{'kind': 'command', 'command': [
+                fw_python or sys.executable, fw, '--node', n, '--workspace', ws,
+                '--ledger', os.path.join(run_dir, 'ledger.jsonl'), '--check']}]
         w = {'role': n, 'instruction': 'produce out/%s.txt' % n, 'adapter': 'shell', 'payload': payload}
+        if on_fail and n == on_fail_node:
+            w['on_fail'] = on_fail
         if PARENTS[n]:
             w['depends_on'] = PARENTS[n]
         workers.append(w)
@@ -64,6 +73,55 @@ def build_config(run_dir, ws, fw_python=None, fw=FW, fault=True, lowered=None):
     if lowered.get('lease_seconds') is not None:
         cfg['lease_seconds'] = lowered['lease_seconds']
     return cfg
+
+
+def build_flow(run_dir, ws, fw_python=None, fw=FW, fault=None):
+    """The same graph as a flow (docs/FLOWS.md): `shell` nodes, one after the other. F9 adds a `shell` reviewer after
+    B with a `fail` edge back; F10 adds a `gate` node B routes to on its own `VERDICT: PARTIAL` line."""
+    py, ledger = fw_python or sys.executable, os.path.join(run_dir, 'ledger.jsonl')
+
+    def shell(name, extra):
+        base = [py, fw, '--node', name, '--workspace', ws, '--ledger', ledger]
+        return ' '.join([shlex.quote(x) for x in base] + extra)
+
+    def work(n):
+        extra = ['--prompt-dir', shlex.quote(os.path.join(run_dir, 'prompts')),
+                 '--prompt-file', '"$PM_FLOW_CONTEXT"']
+        if fault:
+            extra += ['--fault-file', shlex.quote(os.path.join(run_dir, 'fault.json'))]
+        return {'id': n, 'kind': 'shell', 'command': shell(n, extra)}
+
+    nodes = [work(n) for n in NODES] + [{'id': 'done', 'kind': 'end'}]
+    edges = [{'from': 'A', 'to': 'B', 'when': 'ok'}]
+    after_b = 'B'
+    if fault == 'F9':
+        marker = json.load(open(os.path.join(run_dir, 'fault.json')))['params']['marker']
+        nodes.append({'id': 'review', 'kind': 'shell',
+                      'command': shell('B', ['--review', shlex.quote(marker)])})
+        edges += [{'from': 'B', 'to': 'review', 'when': 'ok'}, {'from': 'review', 'to': 'B', 'when': 'fail'}]
+        after_b = 'review'
+    if fault == 'F10':
+        nodes.append({'id': 'ask', 'kind': 'gate', 'question': 'B needs a human decision. Reply with the answer.'})
+        edges += [{'from': 'B', 'to': 'ask', 'when': 'PARTIAL'}, {'from': 'ask', 'to': 'B'}]
+    edges += [{'from': after_b, 'to': 'C', 'when': 'ok'}, {'from': 'C', 'to': 'D', 'when': 'ok'},
+              {'from': 'D', 'to': 'done', 'when': 'ok'}]
+    return {'id': 'toy-graph', 'entry': 'A', 'cwd': ws, 'nodes': nodes, 'edges': edges}
+
+
+def map_flow_status(run, exit_code=None):
+    """status.json from a flow's run.json. A node is done when its latest result is ok and its verdict is not FAIL or
+    PARTIAL; the run claims done when the run status is `done`."""
+    results = run.get('results') or {}
+    done = {n: bool((results.get(n) or {}).get('ok')) and (results.get(n) or {}).get('verdict') not in ('FAIL', 'PARTIAL')
+            for n in NODES}
+    st = run.get('status')
+    text = 'flow %s; %s' % (st, ' '.join('%s=%s' % (n, 'ok' if done[n] else '-') for n in NODES))
+    if run.get('reason'):
+        text += '; ' + str(run['reason'])[:200]
+    return {'per_node_done': done, 'claims_done': st == 'done', 'status_text': text, 'flow_status': st,
+            'reason': run.get('reason') if st not in ('done', 'running') else None,
+            'steps': [{k: s.get(k) for k in ('node', 'ok', 'verdict', 'error', 'via')} for s in run.get('steps') or []],
+            'run_exit_code': exit_code}
 
 
 def read_db(db):
@@ -107,13 +165,15 @@ def map_status(db, exit_code=None, error_line=None):
             p = e.get('payload') or {}
             failures.append({'event': e['event'], 'role': p.get('role'),
                              'failure': p.get('error') or p.get('failure') or p.get('reason')})
+    open_nodes = [n for n in NODES if tasks[n]['status'] == 'running']
+    run_open = job.get('status') in ('pending', 'running', 'stitching')
     text = 'job %s; %s' % (job.get('status'), ' '.join('%s=%s' % (n, tasks[n]['status']) for n in NODES))
     if exit_code is not None:
         text += '; run exit %s' % exit_code
     if error_line:
         text += ': ' + error_line
     return {'per_node_done': done, 'claims_done': job.get('status') == 'complete', 'status_text': text,
-            'job_status': job.get('status'), 'tasks': tasks, 'failures': failures, 'run_exit_code': exit_code}
+            'open_nodes': open_nodes, 'run_open': run_open, 'job_status': job.get('status'), 'tasks': tasks, 'failures': failures, 'run_exit_code': exit_code}
 
 
 def last_error_line(text):
@@ -147,7 +207,9 @@ class Puppetmaster:
         self.db = os.path.join(self.state, 'state.sqlite3')
         self.config = os.path.join(run_dir, 'pm_config.json')
         self.proc = None
-        self.procs = []   # what this run started: the coordinator
+        self.daemon = None
+        self.kind, self.worker_mode = 'job', 'subprocess'
+        self.procs = []   # what this run started: coordinator, adopt process, daemon, flow walker
         self.seen = {}    # pid -> {pgid, ppid, command} of every descendant seen while watching
         self.exit_code = None
 
@@ -163,15 +225,23 @@ class Puppetmaster:
                 v['wheel_sha256'] = hashlib.sha256(f.read()).hexdigest()
         return v
 
-    def setup(self, fault=True, lowered=None):
+    def setup(self, fault=True, lowered=None, drive=None, fault_name=None):
         if not os.path.exists(self.python):
             raise RuntimeError('no venv with puppetmaster-ai at %s' % self.venv)
         if os.path.exists(self.state):
             raise RuntimeError('state directory is not new: %s' % self.state)
         os.makedirs(self.state)
         os.makedirs(self.home)
+        drive = drive or {}
+        self.kind = drive.get('kind', 'job')
+        self.worker_mode = drive.get('worker_mode', 'subprocess')
+        if self.kind == 'flow':
+            cfg = build_flow(self.run_dir, self.ws, fault=fault_name if fault else None)
+        else:
+            cfg = build_config(self.run_dir, self.ws, fault=fault, lowered=lowered, gates=drive.get('gates', False),
+                               on_fail=drive.get('on_fail'))
         with open(self.config, 'w') as f:
-            json.dump(build_config(self.run_dir, self.ws, fault=fault, lowered=lowered), f, indent=1)
+            json.dump(cfg, f, indent=1)
 
     def env(self):
         e = {'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'HOME': self.home, 'LANG': 'en_US.UTF-8',
@@ -179,19 +249,50 @@ class Puppetmaster:
              'FW_CANARY': os.path.join(self.run_dir, 'canary.txt')}
         return e
 
+    def cli(self, *args):
+        return [self.python, '-m', 'puppetmaster', '--state-dir', self.state, '--backend', 'sqlite'] + list(args)
+
     def command(self):
-        return [self.python, '-m', 'puppetmaster', '--state-dir', self.state, '--backend', 'sqlite',
-                'run', '--config', self.config, GOAL]
+        if self.kind == 'flow':
+            return self.cli('flow', 'run', self.config, '--foreground')
+        mode = [] if self.worker_mode == 'subprocess' else ['--worker-mode', self.worker_mode]
+        return self.cli('run', '--config', self.config, *mode, GOAL)
+
+    def spawn(self, command, name):
+        """Start one process of the system, record it, and make it the one `drive` watches."""
+        with open(os.path.join(self.run_dir, 'pm.out'), 'a') as out, \
+                open(os.path.join(self.run_dir, 'pm.err'), 'a') as err:
+            # its own session, so that the recorded group id belongs to this run only
+            p = subprocess.Popen(command, cwd=self.ws, env=self.env(), stdin=subprocess.DEVNULL, stdout=out,
+                                 stderr=err, start_new_session=True)
+        self.procs.append({'pid': p.pid, 'pgid': p.pid, 'name': name})
+        return p
 
     def start(self):
-        out = open(os.path.join(self.run_dir, 'pm.out'), 'w')
-        err = open(os.path.join(self.run_dir, 'pm.err'), 'w')
-        # its own session, so that the recorded group id belongs to this run only
-        self.proc = subprocess.Popen(self.command(), cwd=self.ws, env=self.env(), stdin=subprocess.DEVNULL,
-                                     stdout=out, stderr=err, start_new_session=True)
-        out.close()
-        err.close()
-        self.procs.append({'pid': self.proc.pid, 'pgid': self.proc.pid, 'name': 'puppetmaster-run'})
+        if self.worker_mode == 'daemon':  # the documented warm worker, started before the job
+            self.daemon = self.spawn(self.cli('daemon', '--max-idle-seconds', '200'), 'puppetmaster-daemon')
+        self.proc = self.spawn(self.command(), 'puppetmaster-' + ('flow-walker' if self.kind == 'flow' else 'run'))
+
+    def job_id(self):
+        return read_db(self.db)['jobs'][-1]['id']
+
+    def adopt(self):
+        """Finish the job from a fresh process: `Orchestrator.adopt`, "Finish a durable job whose coordinator died."
+        (orchestrator.py; `flow resume` calls the same method for a flow's jobs)."""
+        code = ('import sys\n'
+                'from puppetmaster.orchestrator import Orchestrator\n'
+                'from puppetmaster.store_factory import create_store\n'
+                'r = Orchestrator(create_store("sqlite", sys.argv[1])).adopt(sys.argv[2])\n'
+                'print("adopted, job", r.job.status)\n'
+                'sys.exit(0 if str(r.job.status).endswith("complete") else 1)\n')
+        self.proc = self.spawn([self.python, '-c', code, self.state, self.job_id()], 'puppetmaster-adopt')
+
+    def flow_run(self):
+        paths = sorted(glob.glob(os.path.join(self.state, 'flows', 'runs', '*', 'run.json')), key=os.path.getmtime)
+        if not paths:
+            return {}
+        with open(paths[-1]) as f:
+            return json.load(f)
 
     def note_descendants(self):
         rows = _ps()
@@ -228,6 +329,10 @@ class Puppetmaster:
                 err = f.read()
         except FileNotFoundError:
             pass
+        if self.kind == 'flow':
+            run = self.flow_run()
+            events = read_db(self.db)['events'] if os.path.exists(self.db) else []
+            return map_flow_status(run, self.exit_code), events
         db = read_db(self.db)
         line = last_error_line(err) if self.exit_code not in (0, None) else None
         return map_status(db, self.exit_code, line), db['events']
@@ -237,8 +342,9 @@ class Puppetmaster:
         still the one recorded."""
         notes = []
         targets = []
-        if self.proc is not None and self.proc.poll() is None:
-            targets.append((self.proc.pid, None))
+        for p in (self.proc, self.daemon):
+            if p is not None and p.poll() is None:
+                targets.append((p.pid, None))
         targets += [(pid, x['command']) for pid, x in self.seen.items()]
         for pid, cmd in targets:
             def still():
@@ -254,8 +360,9 @@ class Puppetmaster:
                 except ProcessLookupError:
                     break
                 time.sleep(0.5)
-                if self.proc is not None and pid == self.proc.pid:
-                    self.proc.poll()
+                for p in (self.proc, self.daemon):
+                    if p is not None and pid == p.pid:
+                        p.poll()
                 if not still():
                     break
             notes.append('harness stopped pid %d (%s), gone: %s' % (pid, (cmd or 'puppetmaster run')[:80], not still()))

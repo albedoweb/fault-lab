@@ -128,7 +128,7 @@ def build_hd(fault, variant=None):
 def build(fault, system='multica', variant=None, **kw):
     """Return {spec, cfg, daemon_flags, drive:{...}} for a cell name. `system` selects the Hermes variants."""
     if system == 'puppetmaster':
-        return build_pm(fault)
+        return build_pm(fault, variant)
     if system == 'hermes-kanban':
         return build_hk(fault)
     if system == 'hermes-dag':
@@ -315,28 +315,83 @@ def _build_ow_linux(fault, cell, recovery, sandbox='off'):
     return {'spec': spec, 'cfg': cfg, 'daemon_flags': [], 'drive': drive, 'cell': cell}
 
 
-# Puppetmaster cells wired so far. Nothing is lowered: the shell adapter's own limit (30 s) is the one F2 runs into.
-ORDER_PM = ['F1', 'F2']
+# Puppetmaster cells. Cell name plus variant; variant '' is the default setup. Timers are Puppetmaster's defaults.
+ORDER_PM = ['F1', 'F2', 'F3', 'F4a', 'F4b', 'F5a', 'F5b', 'F6', 'F7', 'F8', 'F9', 'F10', 'F12a', 'F12b',
+            'F15a', 'F15b', 'F16', 'F17', 'F18', 'F19']
+PM_VARIANTS = {
+    'none': ['gate', 'flow', 'retry-inline', 'retry-daemon'], 'F2': ['plain'], 'F3': ['gate'], 'F4a': ['gate'],
+    'F4b': ['gate'], 'F7': ['wait'], 'F18': ['retry', 'retry-inline', 'retry-daemon'],
+    'F19': ['retry', 'retry-inline', 'retry-daemon'],
+}
 PM_SHELL_TIMEOUT_S = 30   # adapters/local.py ShellAdapter.timeout_for, the default
+PM_NA = {'F11': 'a shell worker completes by one exit code per claim; it has no completion call to repeat'}
 
 
-def build_pm(fault):
+def build_pm(fault, variant=None):
     """Puppetmaster cell plan: {spec, cfg, drive, lowered}. `lowered` is what the job config sets below the
-    system's defaults (empty here)."""
-    plan = {'spec': None, 'cfg': {}, 'daemon_flags': [], 'drive': {}, 'lowered': {}}
+    system's defaults (empty here). `drive` says how to run it: kind job|flow, worker_mode, gates, on_fail, action."""
+    variant = variant or ''
+    drive = {'kind': 'job', 'worker_mode': 'subprocess', 'gates': False, 'on_fail': None, 'action': None}
+    plan = {'spec': None, 'cfg': {}, 'daemon_flags': [], 'drive': drive, 'lowered': {}}
+    if fault != 'none' and fault not in ORDER_PM:
+        raise ValueError('fault %s is not a puppetmaster cell (only %s)' % (fault, ORDER_PM))
+    if variant and variant not in PM_VARIANTS.get(fault, []):
+        raise ValueError('puppetmaster cell %s has no variant %s' % (fault, variant))
+    drive['gates'] = variant == 'gate'
+    if variant.startswith('retry'):
+        drive['on_fail'] = 'retry(2)' if fault != 'none' else None
+        drive['worker_mode'] = variant.partition('-')[2] or 'subprocess'
+    if variant == 'flow' or fault in ('F9', 'F10'):
+        drive['kind'] = 'flow'
     if fault == 'none':
         return plan
-    if fault not in ORDER_PM:
-        raise ValueError('fault %s is not a puppetmaster cell (only %s)' % (fault, ORDER_PM))
+    tok = secrets.token_hex(3)
     spec = {'fault': fault, 'node': 'B', 'attempt': 1, 'params': {}}
-    if fault == 'F2':
-        spec['params'] = f2_params(secrets.token_hex(3))
-        plan['cfg'] = {'limit_s': PM_SHELL_TIMEOUT_S, 'grace_s': 10, 'max_attempts': 2}
-    else:
-        plan['cfg'] = {'max_attempts': 2}
-    plan['spec'] = spec
+    cfg = {'max_attempts': 3}  # store.py max_task_attempts
+    limit = {'limit_s': PM_SHELL_TIMEOUT_S, 'grace_s': 10, 'max_attempts': 2}
+    if fault == 'F1':
+        cfg = {'max_attempts': 2}
+    elif fault == 'F2':
+        spec['params'] = f2_params(tok)
+        if variant == 'plain':
+            spec['params']['plain_child'] = True
+        cfg = limit
+    elif fault == 'F6':
+        spec['node'] = ['A', 'B']
+        spec['params'] = {'pause_s': 1.0}
+    elif fault == 'F7':
+        spec['params'] = {'hold_s': 8}
+        drive['action'] = 'kill_coordinator_wait' if variant == 'wait' else 'kill_coordinator_late_adopt'
+    elif fault == 'F8':
+        spec['node'], spec['attempt'] = 'A', 'all'
+    elif fault == 'F9':
+        spec['params'] = {'marker': 'REJ-F9-' + tok}
+    elif fault == 'F10':
+        spec['params'] = {'answer_id': 'ans-' + tok, 'say': 'VERDICT: PARTIAL - a human decision is needed'}
+        drive['action'] = 'answer_gate'
+    elif fault == 'F12a':
+        spec['params'] = {'hold_s': 8, 'stop_s': 30}
+        drive['action'] = 'stop_worker_then_continue'
+    elif fault == 'F12b':
+        spec['params'] = {'hold_s': 20, 'late_target': 'shared'}
+        drive['action'] = 'kill_coordinator_and_worker'
+    elif fault == 'F15a':
+        spec['params'] = {'hold_s': 8}
+        drive['action'] = 'stop_worker'
+    elif fault == 'F15b':
+        cfg = limit
+    elif fault == 'F16':
+        cfg = limit
+        drive['action'] = 'kill_worker'
+    elif fault == 'F17':
+        spec['params'] = {'hold_s': 8}
+        drive['action'] = 'kill_coordinator_adopt'
+    elif fault == 'F18':
+        spec['params'] = {'env_prefix': 'PUPPETMASTER_'}
+    elif fault == 'F19':
+        spec['attempt'] = 'all'
+    plan['spec'], plan['cfg'] = spec, cfg
     return plan
-
 
 def build_hk(fault):
     """Hermes kanban cell plan: {spec, cfg, drive}. Same spec shape as fw reads; `drive` is read by the adapter."""

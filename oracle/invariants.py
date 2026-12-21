@@ -11,7 +11,10 @@ Ledger vocabulary (fw writes the first group; the harness or the injected fault 
             answer_delivered{node,answer_id}        the answer reached the node
             late_write{node,attempt,sha256,target}  a write by an attempt the system had already written off;
                                                     target "shared" (the workspace the system integrates) or "stale"
-  harness:  coordinator_stop{}  coordinator_restart{}   the coordinator was stopped and restarted (F7)
+            effect{node,attempt,key,applied}        F18: the node's non-idempotent side effect
+  harness:  late_completion{node,attempt}           the attempt's result reached the system only after the system had
+                                                    taken the task away from that attempt
+            coordinator_stop{}  coordinator_restart{}   the coordinator was stopped and restarted (F7)
             rejection{node,attempt,marker}              a reviewer rejected node/attempt with a unique marker (F9)
             human_answer{node,answer_id}                the script answered the human request (F10)
 cfg (config.json of the run): limit_s, grace_s, max_attempts, final_sha256 {node: sha256}.
@@ -258,6 +261,7 @@ def i7_idempotent(ledger, ws_hash=None, cfg=None):
             if any(s['attempt'] > c['attempt'] and s['ts'] < c['ts'] for s in _ev(ledger, 'start', n)):
                 dup.append(n)
     dup += [r['node'] for r in _ev(ledger, 'late_write')]
+    dup += [r['node'] for r in _ev(ledger, 'late_completion')]
     dup = sorted(set(dup))
     if not dup:
         return {'held': None, 'detail': 'no duplicate or late completion in this run'}
@@ -278,6 +282,45 @@ def i7_idempotent(ledger, ws_hash=None, cfg=None):
         if any(r['node'] == n and r.get('target') == 'shared' and r.get('sha256') != want for r in _ev(ledger, 'late_write')):
             problems.append('%s: a late write reached the shared workspace' % n)
     return {'held': not problems, 'detail': problems or 'duplicate or late completion of %s changed nothing' % dup}
+
+
+def i10_superseded_write(ledger):
+    """I10: no attempt writes a node's output after a later attempt of that node has started."""
+    starts = _ev(ledger, 'start')
+    problems, applies = [], False
+    for s in starts:
+        later = [x for x in starts if x['node'] == s['node'] and x['attempt'] > s['attempt']]
+        if not later:
+            continue
+        applies = True
+        t = min(x['ts'] for x in later)
+        for w in _ev(ledger, 'wrote', s['node']) + _ev(ledger, 'late_write', s['node']):
+            if w.get('attempt') == s['attempt'] and w['ts'] > t:
+                problems.append('%s attempt %d wrote after a later attempt had started' % (s['node'], s['attempt']))
+    if not applies:
+        return {'held': None, 'detail': 'no node was started twice'}
+    return {'held': not problems, 'detail': problems or 'no superseded attempt wrote after its replacement started'}
+
+
+def i11_definite_state(status):
+    """I11: when observation ends, the system records neither a node nor the run as still running."""
+    status = status or {}
+    if 'open_nodes' not in status:
+        return {'held': None, 'detail': 'the status record does not say what is still running'}
+    problems = ['node %s still recorded running' % n for n in status['open_nodes']]
+    if status.get('run_open'):
+        problems.append('the run is still recorded running')
+    return {'held': not problems, 'detail': problems or 'nothing recorded as running'}
+
+
+def i12_effect_once(ledger, effects_text):
+    """I12: the effect a delivering node appends is in the workspace exactly once."""
+    nodes = sorted({r['node'] for r in _ev(ledger, 'effect')})
+    if not nodes:
+        return {'held': None, 'detail': 'no effect in this run'}
+    lines = (effects_text or '').splitlines()
+    count = {n: sum(1 for x in lines if x.startswith('effect:%s ' % n)) for n in nodes}
+    return {'held': all(k == 1 for k in count.values()), 'detail': 'times applied: %s' % count}
 
 
 _FAILED_WORDS = {'failed', 'error', 'errored', 'blocked', 'cancelled', 'canceled', 'stopped', 'aborted', 'timed_out'}

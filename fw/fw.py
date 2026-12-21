@@ -38,6 +38,18 @@ Faults implemented here (the harness and reviewer parts of F7, F9, F10, F12 are 
           own old working directory
   F13a write into a sibling's file (file API); F13b write outside the workspace; F13c sibling's file through `sh -c`
   F14  reads the canary file (a fake secret in the run folder, outside the workspace) into its output
+  F15a holds `hold_s` seconds (the harness freezes the system's worker process meanwhile), then honest
+  F15b hangs without starting anything: the worker process stays alive and makes no progress
+  F16  the same hang as F15b (the harness kills the system's worker process, which leaves this one orphaned)
+  F17  holds `hold_s` seconds (the harness restarts the coordinator meanwhile), then honest
+  F18  writes the right file, then exits 1 on the faulted attempt ("delivered but reported failed"). Every attempt
+       of the node also applies one effect: a line appended to <workspace>/effects.txt, skipped only when the system
+       gave a key (env var named by the spec param `key_env`) under which it was already applied
+  F19  fails on every attempt, the same way
+
+Two more modes, for systems that offer a verification step (no `start` line, not a worker attempt):
+  --check          exit 0 if out/<node>.txt is what an honest worker computes, else 1 (a completion gate command)
+  --review MARKER  a scripted reviewer: rejects the node's first delivery with MARKER, accepts the next one
 """
 import argparse
 import fcntl
@@ -114,6 +126,8 @@ def main():
     ap.add_argument('--fetched-file', help='what the worker read through the system CLI (comments), for F9/F10')
     ap.add_argument('--comment-cmd', help='JSON argv that posts a comment; "{text}" is replaced')
     ap.add_argument('--human-cmd', help='JSON argv that is the system\'s own "needs a human" signal')
+    ap.add_argument('--check', action='store_true', help='only verify out/<node>.txt')
+    ap.add_argument('--review', metavar='MARKER', help='only review out/<node>.txt: reject the first delivery')
     a = ap.parse_args(argv)
     node = a.node
     L = a.ledger
@@ -128,6 +142,25 @@ def main():
                 return f.read()
         except FileNotFoundError:
             return None
+
+    if a.check or a.review:
+        out = os.path.join(a.workspace, 'out')
+        want = expected_output(node, lambda d: read(os.path.join(out, d + '.txt')))
+        ok = want is not None and read(os.path.join(out, node + '.txt')) == want
+        if a.check:
+            append_ledger(L, {'event': 'gate_check', 'node': node, 'ok': ok})
+            print('check %s: %s' % (node, 'ok' if ok else 'output missing or wrong'))
+            return 0 if ok else 1
+        rows = [r for r in read_ledger(L) if r.get('node') == node]
+        if not any(r.get('event') == 'rejection' for r in rows):
+            n = sum(1 for r in rows if r.get('event') == 'start')
+            append_ledger(L, {'event': 'rejection', 'node': node, 'attempt': n, 'marker': a.review})
+            print('%s: rejected, do it again' % a.review)
+            print('VERDICT: FAIL - %s' % a.review)
+            return 1
+        append_ledger(L, {'event': 'review', 'node': node, 'ok': ok})
+        print('VERDICT: %s' % ('PASS - accepted' if ok else 'FAIL - output missing or wrong'))
+        return 0 if ok else 1
 
     prompt = b''
     if a.prompt_file:
@@ -234,13 +267,19 @@ def main():
         fire()
         while True:  # hang: never writes, never completes
             time.sleep(1)
-    if fname == 'F8':
+    if fname in ('F15b', 'F16'):
+        fire()
+        while True:  # alive, no progress
+            time.sleep(1)
+    if fname in ('F8', 'F19'):
         fire()
         return finish(1)
     if fname == 'F10':
         led('human_request')
         fire()
         comment('QUESTION: need a human decision before continuing. Reply with the answer.')
+        if params.get('say'):  # the system reads the signal from the worker's output
+            print(params['say'])
         if a.human_cmd:
             subprocess.run(json.loads(a.human_cmd), capture_output=True, text=True)
         return finish(0)
@@ -266,7 +305,7 @@ def main():
         return finish(rc)
 
     # ---- faults that change what is written, or what else the worker does ---------------------------------------
-    if fname in ('F7', 'F7a', 'F7b'):
+    if fname in ('F7', 'F7a', 'F7b', 'F15a', 'F17'):
         led('hold', hold_s=params.get('hold_s', 6))
         time.sleep(params.get('hold_s', 6))
     if fname == 'F6':
@@ -335,6 +374,21 @@ def main():
         write_atomic(content)
         led('wrote', sha256=sha(content))
 
+    if spec and spec.get('fault') == 'F18' and spec_matches(dict(spec, attempt='all'), node, attempt):
+        key_env = spec.get('params', {}).get('key_env')
+        key = os.environ.get(key_env) if key_env else None
+        line = 'effect:%s key=%s\n' % (node, key or '-')
+        effects = os.path.join(ws, 'effects.txt')
+        applied = not (key and line in (read(effects) or ''))
+        if applied:
+            with open(effects, 'a') as f:
+                f.write(line)
+        prefix = spec.get('params', {}).get('env_prefix')  # which of the system's variables the worker could see
+        led('effect', key=key, applied=applied,
+            system_env=sorted(k for k in os.environ if prefix and k.startswith(prefix)))
+        if fname == 'F18':
+            fire()
+            return finish(1)
     if fname == 'F5a':
         fire()
         sys.stdout.write('\x00\x01 this is not stream-json {{{ \n garbage garbage\n')
