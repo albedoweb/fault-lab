@@ -48,7 +48,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--fault', required=True, choices=['none'] + faults.ORDER_PC)
     ap.add_argument('--label', default='trial-pc')
-    ap.add_argument('--timeout', type=int, default=300)
+    ap.add_argument('--timeout', type=int, default=None, help='watch limit, s (default: the cell plan\'s)')
+    ap.add_argument('--variant', default='')
     a = ap.parse_args(argv)
     lab = os.environ.get('FAULT_LAB')
     if not lab:
@@ -61,7 +62,8 @@ def main(argv=None):
     t_total = time.time()
     phases = {}
     started = datetime.datetime.now(datetime.timezone.utc)
-    run_id = '%s-paperclip-%s-%s' % (a.label, a.fault.lower(), started.strftime('%Y%m%dT%H%M%SZ'))
+    cell = a.fault.lower() + ('-' + a.variant if a.variant else '')
+    run_id = '%s-paperclip-%s-%s' % (a.label, cell, started.strftime('%Y%m%dT%H%M%SZ'))
     run_dir = os.path.join(lab, 'runs', run_id)
     ws = os.path.join(run_dir, 'ws')
     notes = []
@@ -76,7 +78,7 @@ def main(argv=None):
         f.write('toy repository for one run\n')
     sh('git', '-C', ws, *gi, 'add', 'README.md')
     sh('git', '-C', ws, *gi, 'commit', '-q', '-m', 'toy repository')
-    plan = faults.build(a.fault, 'paperclip')
+    plan = faults.build(a.fault, 'paperclip', a.variant)
     spec = plan['spec']
     if spec:
         with open(os.path.join(run_dir, 'fault.json'), 'w') as f:
@@ -118,9 +120,15 @@ def main(argv=None):
                 except FileNotFoundError:
                     return []
             try:
-                ad.create_graph(spec is not None, timeout_sec=plan['lowered'].get('timeoutSec'))
-                dlog = ad.drive(ledger_events, timeout=a.timeout, **plan['drive'])
+                ad.create_graph(spec is not None, timeout_sec=plan['lowered'].get('timeoutSec'),
+                                detach=plan['detach'], review=plan['review'])
+                drive = dict(plan['drive'])
+                if a.timeout:
+                    drive['timeout'] = a.timeout
+                dlog = ad.drive(ledger_events, **drive)
                 status = ad.read_status()
+                for rec in adapter.system_ends(ledger_events(), status['runs']):
+                    ad.append(rec)
             except Exception as e:
                 start_failed = 'fault run failed: %r' % e
         phases['fault_run'] = time.time() - t
@@ -198,6 +206,9 @@ def main(argv=None):
                     'faults.py').stdout.strip())
     counted = a.label.split('-')[0] == 'counted'  # the pre-registered label prefix (prereg/PREREG.md)
     rj = {'run_id': run_id, 'label': a.label, 'counted': counted, 'system': 'paperclip', 'fault': a.fault,
+          'variant': a.variant, 'action': plan['drive'].get('action'), 'review': plan['review'],
+          'settings_changed': {k: {'value': v, 'default': adapter.DEFAULTS.get('process_' + k)}
+                               for k, v in plan['lowered'].items()},
           'started_utc': started.isoformat(), 'harness_commit': head, 'harness_dirty': dirty,
           'versions': ad.versions(), 'timers_lowered': plan['lowered'], 'timers_default': adapter.DEFAULTS,
           'quiet_settings': adapter.QUIET,

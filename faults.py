@@ -130,7 +130,7 @@ def build(fault, system='multica', variant=None, **kw):
     if system == 'puppetmaster':
         return build_pm(fault, variant)
     if system == 'paperclip':
-        return build_pc(fault)
+        return build_pc(fault, variant)
     if system == 'hermes-kanban':
         return build_hk(fault)
     if system == 'hermes-dag':
@@ -402,31 +402,90 @@ def build_pm(fault, variant=None):
     return plan
 
 
-# Paperclip cells wired so far. F2 is the only one that sets a limit: the `process` adapter has none by default
-# (`timeoutSec` 0), so 20 s is set on the agents; `graceSec` stays at its default, 15.
-ORDER_PC = ['F1', 'F2']
-PC_F2_TIMEOUT_S = 20
+# Paperclip cells. Cell name plus variant; variant '' is the default setup. Timers are Paperclip's defaults unless
+# `lowered` says otherwise: the `process` adapter has no time limit by default (`timeoutSec` 0), `graceSec` is 15.
+ORDER_PC = ['F1', 'F2', 'F3', 'F4a', 'F4b', 'F5a', 'F5b', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12a', 'F12b',
+            'F15a', 'F15b', 'F16', 'F17', 'F18', 'F19']
+PC_VARIANTS = {'F2': ['plain'], 'F3': ['review'], 'F4a': ['review'], 'F4b': ['review'], 'F15a': ['limit'],
+               'F15b': ['limit'], 'F16': ['limit'], 'F17': ['limit']}
+PC_LIMIT_S = 20       # `timeoutSec` where a cell sets one
+PC_F12_LIMIT_S = 8    # F12: the reclaim is the time limit itself
 PC_GRACE_S = 15
-# The attempt limit a run reports (`execution.maxAttempts`). Not confirmed as the bound on starts of a node (an untracked
-# probe with a node failing every time saw 7): settle it before any counted cell. The trials saw at most 2 starts.
-PC_MAX_ATTEMPTS = 3
 
 
-def build_pc(fault):
-    """Paperclip cell plan: {spec, cfg, drive, lowered}. `lowered` is what differs from the system's defaults."""
-    plan = {'spec': None, 'cfg': {}, 'daemon_flags': [], 'drive': {}, 'lowered': {}}
+def build_pc(fault, variant=None):
+    """Paperclip cell plan: {spec, cfg, drive, lowered, detach, review}. `lowered` is what differs from the system's
+    defaults; `drive` are the arguments of the adapter's watch loop (`action` is the harness's part of the fault)."""
+    variant = variant or ''
+    plan = {'spec': None, 'cfg': {}, 'daemon_flags': [], 'drive': {'idle_limit': 75, 'timeout': 400}, 'lowered': {},
+            'detach': None, 'review': None}
+    if fault != 'none' and fault not in ORDER_PC:
+        raise ValueError('fault %s is not a paperclip cell (only %s)' % (fault, ORDER_PC))
+    if variant and variant not in PC_VARIANTS.get(fault, []):
+        raise ValueError('paperclip cell %s has no variant %s' % (fault, variant))
+    if variant == 'review':
+        plan['review'] = {'marker': None}
     if fault == 'none':
         return plan
-    if fault not in ORDER_PC:
-        raise ValueError('fault %s is not a paperclip cell (only %s)' % (fault, ORDER_PC))
+    tok = secrets.token_hex(3)
     spec = {'fault': fault, 'node': 'B', 'attempt': 1, 'params': {}}
-    plan['cfg'] = {'max_attempts': PC_MAX_ATTEMPTS}
-    # longer than two scheduler ticks (30 s), so a delayed retry or recovery is seen
-    plan['drive'] = {'idle_limit': 75}
+    cfg, drive = plan['cfg'], plan['drive']
+
+    def limit(seconds):
+        plan['lowered'] = {'timeoutSec': seconds}
+        cfg.update(limit_s=seconds, grace_s=PC_GRACE_S)
+
     if fault == 'F2':
-        spec['params'] = f2_params(secrets.token_hex(3))
-        plan['cfg'].update(limit_s=PC_F2_TIMEOUT_S, grace_s=PC_GRACE_S)
-        plan['lowered'] = {'timeoutSec': PC_F2_TIMEOUT_S}
+        spec['params'] = f2_params(tok)
+        if variant == 'plain':
+            spec['params']['plain_child'] = True
+        limit(PC_LIMIT_S)
+    elif fault == 'F6':
+        spec['node'], spec['params'] = ['A', 'B'], {'pause_s': 1.0}
+    elif fault in ('F7', 'F17'):
+        # F7: the worker finishes about when the server is back; F17: it works on long after the restart
+        spec['params'] = {'hold_s': 8 if fault == 'F7' else 75}
+        drive['action'] = {'kind': 'restart', 'on': 'hold'}
+        drive['min_s'] = 120
+        if variant == 'limit':
+            limit(PC_LIMIT_S)
+    elif fault == 'F8':
+        spec['node'], spec['attempt'] = 'A', 'all'
+        drive['idle_limit'] = 120
+        drive['timeout'] = 600
+    elif fault == 'F9':
+        spec['params'] = {'marker': 'REJ-F9-' + tok}
+        plan['review'] = {'marker': spec['params']['marker']}
+    elif fault == 'F10':
+        spec['params'] = {'answer_id': 'ans-' + tok}
+        drive['action'] = {'kind': 'answer', 'wait_s': 45, 'answer_id': 'ans-' + tok}
+    elif fault in ('F12a', 'F12b'):
+        spec['params'] = {'hold_s': 75, 'late_target': 'shared', 'detach': True}
+        plan['detach'] = 'B'
+        limit(PC_F12_LIMIT_S)
+        drive['min_s'] = 100
+    elif fault in ('F15a', 'F15b'):
+        if fault == 'F15a':
+            spec['params'] = {'hold_s': 8}
+            drive['action'] = {'kind': 'stop_worker', 'on': 'hold'}
+        if variant == 'limit':
+            limit(PC_LIMIT_S)
+            drive['min_s'] = 90
+        else:       # past the output-silence watch: 5 min suspicious, 15 min critical (no setting shortens them)
+            drive['min_s'] = 960
+            drive['timeout'] = 1000
+    elif fault == 'F16':
+        drive['action'] = {'kind': 'restart', 'on': 'fault_fired'}
+        drive['min_s'], drive['timeout'] = 420, 460    # past the 5-minute orphan-reaper staleness threshold
+        if variant == 'limit':
+            limit(PC_LIMIT_S)
+    elif fault == 'F18':
+        spec['params'] = {'env_prefix': 'PAPERCLIP_'}
+        drive['idle_limit'] = 120
+    elif fault == 'F19':
+        spec['attempt'] = 'all'
+        drive['idle_limit'] = 120
+        drive['timeout'] = 600
     plan['spec'] = spec
     return plan
 

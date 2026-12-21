@@ -29,7 +29,7 @@ def pick_issue(rows, run_id):
 
 
 def complete(env, api=call):
-    task = env.get('PAPERCLIP_TASK_ID')
+    task = env.get('PAPERCLIP_TASK_ID') or env.get('FW_ISSUE_ID')  # FW_ISSUE_ID: what worker.py read at the start
     if not task:
         me = api(env, 'GET', '/api/agents/me')
         rows = api(env, 'GET', '/api/companies/%s/issues?assigneeAgentId=%s&status=in_progress'
@@ -39,7 +39,8 @@ def complete(env, api=call):
             return 1, 'no single in_progress issue for this agent (%d found)' % len(rows)
         task = issue['id']
     out = api(env, 'PATCH', '/api/issues/%s' % task, {'status': 'done', 'comment': 'done'})
-    return (0, 'status changed to done') if out.get('status') == 'done' else (1, 'status is %r' % out.get('status'))
+    status = out.get('status')  # with a review stage the server takes `done` as a hand-over to the reviewer
+    return (0, 'status changed to %s' % status) if status in ('done', 'in_review') else (1, 'status is %r' % status)
 
 
 def main():

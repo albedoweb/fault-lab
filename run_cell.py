@@ -229,7 +229,7 @@ def main():
             raise SystemExit('fault %s is not a paperclip cell (only %s)' % (a.fault, faults.ORDER_PC))
         sys.path.insert(0, os.path.join(REPO, 'adapters', 'paperclip'))
         import run_pc
-        return run_pc.main(['--fault', a.fault, '--label', a.label or 'trial-pc', '--timeout', str(a.timeout)])
+        return run_pc.main(['--fault', a.fault, '--label', a.label or 'trial-pc'])
     if a.system == 'hermes-dag':
         if a.fault != 'none' and a.fault not in faults.ORDER_HD:
             raise SystemExit('fault %s is not a hermes-dag cell (only %s)' % (a.fault, faults.ORDER_HD))

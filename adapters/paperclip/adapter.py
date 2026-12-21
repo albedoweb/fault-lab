@@ -15,6 +15,7 @@ What the harness does and what Paperclip does:
            blockers are `done`, retries or recovers on its own.
 The harness writes nothing after that and never starts a worker itself.
 """
+import datetime
 import json
 import os
 import re
@@ -30,10 +31,15 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 FW = os.path.abspath(os.path.join(HERE, '..', '..', 'fw', 'fw.py'))
 COMPLETE = os.path.join(HERE, 'complete.py')
+WORKER = os.path.join(HERE, 'worker.py')
+REVIEWER = os.path.join(HERE, 'reviewer.py')
+SAY = os.path.join(HERE, 'say.py')
 NODES = ['A', 'B', 'C', 'D']
 BLOCKERS = {'A': [], 'B': [], 'C': ['A', 'B'], 'D': ['C']}
 
 VERSION = '2026.1214.0'
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'fw'))
+from fw import append_ledger  # noqa: E402
 COMMIT = '39ab339c76103f7731d7c6a9e81910985f3516a5'  # tag v2026.1214.0, reported by /api/health
 INTEGRITY = {
     'paperclipai': 'sha512-Qjw7I1AXTLVcyBv2vKufmj2eHOFCCixXTnYOd/Al9EoXWQTFlehe9TBjXxWzERDonBf8urlW0okochqrjCGUbw==',
@@ -111,10 +117,14 @@ def server_env(root, lab, port, canary=''):
     return env
 
 
-def agent_config(node, run_dir, ws, fault, timeout_sec=None, python=None):
+def agent_config(node, run_dir, ws, fault, timeout_sec=None, python=None, detach=False):
     python = python or sys.executable
-    args = [FW, '--node', node, '--workspace', ws, '--ledger', os.path.join(run_dir, 'ledger.jsonl'),
-            '--prompt-dir', os.path.join(run_dir, 'prompts')]
+    ledger = os.path.join(run_dir, 'ledger.jsonl')
+    args = [WORKER, '--node', node, '--ledger', ledger] + (['--detach'] if detach else []) + ['--',
+            python, FW, '--node', node, '--workspace', ws, '--ledger', ledger,
+            '--prompt-dir', os.path.join(run_dir, 'prompts'),
+            '--comment-cmd', json.dumps([python, SAY, 'comment', '{text}']),
+            '--human-cmd', json.dumps([python, SAY, 'ask'])]
     if fault:
         args += ['--fault-file', os.path.join(run_dir, 'fault.json')]
     args += ['--', python, COMPLETE]
@@ -124,14 +134,42 @@ def agent_config(node, run_dir, ws, fault, timeout_sec=None, python=None):
     return cfg
 
 
+def reviewer_config(run_dir, ws, marker=None, python=None):
+    args = [REVIEWER, '--workspace', ws, '--ledger', os.path.join(run_dir, 'ledger.jsonl'), '--fw', FW]
+    args += ['--review', marker] if marker else ['--check']
+    return {'command': python or sys.executable, 'args': args, 'cwd': ws}
+
+
+def review_policy(reviewer_id):
+    return {'stages': [{'type': 'review', 'participants': [{'type': 'agent', 'agentId': reviewer_id}]}]}
+
+
+def system_ends(ledger, runs):
+    """`system_end` lines for attempts that wrote no `end` line: the finish time in Paperclip's own run record (I4).
+    A run is matched by the pid the server recorded: the worker's own, or its parent when the worker was detached."""
+    out = []
+    for s in (e for e in ledger if e.get('event') == 'start'):
+        if any(e.get('event') == 'end' and e['node'] == s['node'] and e['attempt'] == s['attempt'] for e in ledger):
+            continue
+        for r in runs.get(s['node'], []):
+            if r.get('finishedAt') and r.get('processPid') in (s.get('pid'), s.get('ppid')):
+                ts = datetime.datetime.fromisoformat(r['finishedAt'].replace('Z', '+00:00')).timestamp()
+                out.append({'event': 'system_end', 'node': s['node'], 'attempt': s['attempt'], 'ts': ts})
+                break
+    return out
+
+
 def map_status(issues, runs, others=()):
     """status.json in the oracle's shape. `issues` {node: issue}, `runs` {node: [run]}. Recorded done = the issue
     status `done` and nothing else (a `succeeded` run only means the command exited 0)."""
     keep = ('id', 'status', 'error', 'errorCode', 'exitCode', 'signal', 'invocationSource', 'triggerDetail',
             'retryOfRunId', 'processPid', 'processGroupId', 'livenessState', 'createdAt', 'startedAt', 'finishedAt',
             'scheduledRetryAt', 'scheduledRetryReason', 'scheduledRetryAttempt', 'processLossRetryCount')
+    wake = ('wakeReason', 'retryReason', 'source')
     out = {'issues': {n: {'identifier': i.get('identifier'), 'status': i.get('status')} for n, i in issues.items()},
-           'runs': {n: [{k: r.get(k) for k in keep if r.get(k) is not None}
+           'runs': {n: [dict({k: r.get(k) for k in keep if r.get(k) is not None},
+                             **({'wake': {k: (r.get('contextSnapshot') or {}).get(k) for k in wake
+                                          if (r.get('contextSnapshot') or {}).get(k)}} if r.get('contextSnapshot') else {}))
                         for r in sorted(rs, key=lambda r: r.get('createdAt') or '')] for n, rs in runs.items()},
            'other_issues': [{'identifier': i.get('identifier'), 'status': i.get('status'), 'title': i.get('title'),
                              'originKind': i.get('originKind')} for i in others]}
@@ -140,6 +178,11 @@ def map_status(issues, runs, others=()):
     out['claims_done'] = all(st[n] == 'done' for n in NODES)
     out['per_node_done'] = {n: st[n] == 'done' for n in NODES}
     out['handed_to_review'] = {n: st[n] == 'in_review' for n in NODES}
+    # I11: what Paperclip itself still records as running (it has no record for the graph as a whole)
+    out['active_runs'] = {n: [r['status'] for r in out['runs'].get(n, []) if r.get('status') in ACTIVE_RUNS]
+                          for n in NODES}
+    out['open_nodes'] = [n for n in NODES if st[n] == 'in_progress' or out['active_runs'][n]]
+    out['run_open'] = False
     return out
 
 
@@ -196,7 +239,7 @@ class Paperclip:
         self.node = os.path.join(lab, 'bin', 'node')
         self.procs, self.seen, self.remote_seen = [], {}, []
         self.health, self.installed, self._server, self.company = {}, {}, None, None
-        self.agents, self.issues = {}, {}
+        self.agents, self.issues, self.reviewer, self.actions = {}, {}, None, []
 
     # ---- setup and services ---------------------------------------------------------------------------------
     def check(self):
@@ -289,7 +332,8 @@ class Paperclip:
             for pr in [x for x in self.procs if x['name'] == name]:
                 pid = pr['pid']
                 for sig, wait in ((signal.SIGTERM, 20), (signal.SIGKILL, 5)):
-                    if name == 'server' and self._server is not None:
+                    mine = self._server is not None and pid == self._server.pid
+                    if mine:
                         if self._server.poll() is not None:
                             break
                     elif not _alive(pid):
@@ -302,7 +346,7 @@ class Paperclip:
                         break
                     t = time.time()
                     while time.time() - t < wait:
-                        if name == 'server' and self._server is not None:
+                        if mine:
                             if self._server.poll() is not None:
                                 break
                         elif not _alive(pid):
@@ -333,14 +377,20 @@ class Paperclip:
         except urllib.error.HTTPError as e:
             raise RuntimeError('%s %s: HTTP %d %s' % (method, path, e.code, e.read().decode(errors='replace')[:300]))
 
-    def create_graph(self, fault, timeout_sec=None):
+    def create_graph(self, fault, timeout_sec=None, detach=None, review=None):
+        """`detach`: the node whose `fw` runs in its own session. `review`: None, or {'marker': text or None}."""
         co = self.api('POST', '/companies', {'name': 'toy'})
         self.company = co['id']
         for n in NODES:
             a = self.api('POST', '/companies/%s/agents' % self.company, {
                 'name': 'worker-' + n, 'adapterType': 'process',
-                'adapterConfig': agent_config(n, self.run_dir, self.workspace, fault, timeout_sec)})
+                'adapterConfig': agent_config(n, self.run_dir, self.workspace, fault, timeout_sec, detach=n == detach)})
             self.agents[n] = a['id']
+        if review is not None:
+            a = self.api('POST', '/companies/%s/agents' % self.company, {
+                'name': 'reviewer', 'adapterType': 'process',
+                'adapterConfig': reviewer_config(self.run_dir, self.workspace, review.get('marker'))})
+            self.reviewer = a['id']
         t = time.time()  # a new agent is `preparing` for a moment
         while any(a.get('lifecycleState') != 'ready' for a in self.api('GET', '/companies/%s/agents' % self.company)):
             if time.time() - t > 30:
@@ -352,6 +402,8 @@ class Paperclip:
                     'status': 'todo' if blockers else 'backlog'}  # A, B wait until C and D exist
             if blockers:
                 body['blockedByIssueIds'] = blockers
+            if review is not None:
+                body['executionPolicy'] = review_policy(self.reviewer)
             self.issues[n] = self.api('POST', '/companies/%s/issues' % self.company, body)
         for n in NODES:
             if not BLOCKERS[n]:
@@ -363,33 +415,88 @@ class Paperclip:
         runs = {n: [r for r in all_runs if r.get('agentId') == aid] for n, aid in self.agents.items()}
         rows = self.api('GET', '/companies/%s/issues' % self.company)
         mine = {i['id'] for i in self.issues.values()}
+        if self.reviewer:
+            runs['reviewer'] = [r for r in all_runs if r.get('agentId') == self.reviewer]
         return issues, runs, [i for i in rows if i['id'] not in mine]
 
-    def drive(self, ledger_events, timeout=240, idle_limit=20.0):
-        """Only watch. Stop when all four are `done`, or nothing changed for `idle_limit` seconds and Paperclip has no
-        run queued, running or scheduled, or nothing at all changed for three idle limits, or `timeout`."""
+    def append(self, rec):
+        append_ledger(os.path.join(self.run_dir, 'ledger.jsonl'), rec)
+
+    def restart_server(self):
+        """SIGKILL the server this run started and start it again on the same home."""
+        old = self._server
+        self.append({'event': 'coordinator_stop'})
+        os.kill(old.pid, signal.SIGKILL)
+        old.wait()
+        self.start()
+        self.append({'event': 'coordinator_restart'})
+
+    def act(self, action, led, state):
+        """The harness's part of a fault. Returns True once done. Actions: restart (kill the server while B holds or
+        hangs), stop_worker (SIGSTOP B's worker), answer (answer the question card after `wait_s`)."""
+        kind = action['kind']
+        if kind in ('restart', 'stop_worker'):
+            hit = [e for e in led if e.get('event') == action.get('on', 'hold') and e.get('node') == 'B']
+            if not hit or time.time() - hit[0]['ts'] < 1:
+                return False
+            if kind == 'restart':
+                self.restart_server()
+                self.append({'event': 'fault_fired', 'node': 'B', 'attempt': 1, 'fault': 'server_killed'})
+            else:
+                pid = [e for e in led if e.get('event') == 'start' and e['node'] == 'B'][0]['pid']
+                os.kill(pid, signal.SIGSTOP)
+                self.append({'event': 'fault_fired', 'node': 'B', 'attempt': 1, 'fault': 'worker_stopped'})
+            return True
+        if kind == 'answer':
+            asked = [e for e in led if e.get('event') == 'human_request']
+            if not asked or time.time() - asked[0]['ts'] < action['wait_s']:
+                return False
+            issue = self.issues['B']['id']
+            cards = self.api('GET', '/issues/%s/interactions' % issue)
+            pending = [c for c in cards if c.get('status') == 'pending']
+            if not pending:
+                return False
+            self.append({'event': 'human_answer', 'node': 'B', 'answer_id': action['answer_id']})
+            self.api('POST', '/issues/%s/interactions/%s/respond' % (issue, pending[0]['id']), {
+                'answers': [{'questionId': 'decision', 'optionIds': ['go']}],
+                'summaryMarkdown': 'ANSWER:%s' % action['answer_id']})
+            return True
+        raise ValueError('unknown action %s' % kind)
+
+    def drive(self, ledger_events, timeout=240, idle_limit=20.0, action=None, min_s=0):
+        """Watch, and do the one action of the cell if it has one. Stop when all four are `done` and no run is active,
+        or nothing changed for `idle_limit` seconds and Paperclip has no run queued, running or scheduled, or nothing at
+        all changed for three idle limits; none of these before `min_s` seconds. Or `timeout`."""
         log = [{'t': time.time(), 'event': 'created', 'issues': {n: i.get('identifier') for n, i in self.issues.items()}}]
-        t0 = last_change = time.time()
-        last = None
+        t0 = last_change = last_sample = time.time()
+        last, done_action = None, action is None
         while time.time() - t0 < timeout:
-            issues, runs, others = self.snapshot()
-            self.sample()
             led = ledger_events()
+            if not done_action and self.act(action, led, None):
+                done_action = True
+                last_change = time.time()
+                log.append({'t': time.time(), 'event': 'action', 'action': action['kind']})
+            issues, runs, others = self.snapshot()
+            if time.time() - last_sample > 2:
+                self.sample()
+                last_sample = time.time()
             state = (tuple(issues[n]['status'] for n in NODES), len(led), len(others),
-                     tuple(sorted((r['id'], r['status']) for rs in runs.values() for r in rs)))
+                     tuple(sorted((r['id'], r['status'], r.get('errorCode') or '') for rs in runs.values() for r in rs)))
             if state != last:
                 last, last_change = state, time.time()
                 log.append({'t': time.time(), 'event': 'state', 'issues': dict(zip(NODES, state[0])),
-                            'ledger_lines': len(led),
-                            'runs': {n: [r['status'] for r in rs] for n, rs in runs.items()}})
+                            'ledger_lines': len(led), 'other_issues': len(others),
+                            'runs': {n: ['%s%s' % (r['status'], '/' + r['errorCode'] if r.get('errorCode') else '')
+                                         for r in rs] for n, rs in runs.items()}})
             done = all(s == 'done' for s in state[0])
             active = any(r['status'] in ACTIVE_RUNS for rs in runs.values() for r in rs)
             idle = time.time() - last_change
-            if (done and not active) or (not active and idle > idle_limit) or idle > 3 * idle_limit:
+            if time.time() - t0 >= min_s and ((done and not active and idle > 3) or (not active and idle > idle_limit)
+                                              or idle > 3 * idle_limit):
                 log.append({'t': time.time(), 'event': 'stop', 'active_runs': active,
                             'reason': 'all_done' if done else 'idle_%.1fs' % idle})
                 break
-            time.sleep(0.3)
+            time.sleep(0.5)
         else:
             log.append({'t': time.time(), 'event': 'timeout', 'timeout_s': timeout})
         return log

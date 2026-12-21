@@ -116,6 +116,8 @@ def option_of(folder, system, fault, rj, params):
             out.append(bt.OPTION_LABEL.get(v, v))
         elif row in ('F3', 'F4a', 'F4b', 'F5a', 'F6', 'F9'):
             out.append('default lead')
+    elif system == 'paperclip' and rj.get('variant'):
+        out.append({'review': 'review stage', 'limit': 'timeoutSec set'}.get(rj['variant'], ''))
     elif system == 'openworker':
         if row == 'F6' and rj.get('workspace_option'):
             out.append('workspace ' + rj['workspace_option'])
@@ -134,6 +136,7 @@ def option_of(folder, system, fault, rj, params):
         out.append('dispatch interval %s s' % rj['dispatch_interval_seconds_used'])
     if params.get('plain_child'):
         out.append('plain child added')
+    out = [x for x in out if x]
     if str((rj.get('versions') or {}).get('agent', '')).startswith('real claude'):
         out.append('real claude binary')
         if os.path.exists(os.path.join(folder, 'decisions.jsonl')):

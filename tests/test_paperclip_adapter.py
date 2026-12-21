@@ -83,9 +83,12 @@ class Instance(unittest.TestCase):
     def test_agent_runs_fw_with_the_completion_call(self):
         c = ad.agent_config('B', '/r', '/r/ws', True, 20, python='py')
         self.assertEqual(c['timeoutSec'], 20)
+        self.assertEqual(c['args'][0], ad.WORKER)
         self.assertEqual(c['args'][c['args'].index('--node') + 1], 'B')
         self.assertIn('--fault-file', c['args'])
-        self.assertEqual(c['args'][c['args'].index('--') + 1:], ['py', ad.COMPLETE])
+        self.assertNotIn('--detach', c['args'])
+        self.assertEqual(c['args'][-2:], ['py', ad.COMPLETE])
+        self.assertIn('--detach', ad.agent_config('B', '/r', '/r/ws', True, detach=True)['args'])
         self.assertNotIn('timeoutSec', ad.agent_config('B', '/r', '/r/ws', False))
 
 
@@ -153,7 +156,61 @@ class Plans(unittest.TestCase):
     def test_f1_and_unwired_cells(self):
         self.assertEqual(faults.build('F1', 'paperclip')['lowered'], {})
         with self.assertRaises(ValueError):
-            faults.build('F3', 'paperclip')
+            faults.build('F13a', 'paperclip')
+        with self.assertRaises(ValueError):
+            faults.build('F1', 'paperclip', 'limit')
+
+
+class Round2Cells(unittest.TestCase):
+    def test_every_cell_and_variant_builds_and_records_what_it_lowers(self):
+        for f in faults.ORDER_PC:
+            for v in [''] + faults.PC_VARIANTS.get(f, []):
+                p = faults.build(f, 'paperclip', v)
+                self.assertEqual(p['spec']['fault'], f)
+                if p['lowered']:
+                    self.assertEqual(p['cfg']['limit_s'], p['lowered']['timeoutSec'])
+        self.assertEqual(faults.build('F16', 'paperclip')['lowered'], {})
+        self.assertEqual(faults.build('F16', 'paperclip', 'limit')['lowered'], {'timeoutSec': 20})
+
+    def test_a_notice_wake_is_not_a_start_but_other_wakes_are(self):
+        worker = load('pc_worker_tests', 'worker.py')
+        self.assertTrue(worker.is_notice('issue_blocker_stalled', ['T-1']))
+        self.assertFalse(worker.is_notice('issue_blocker_stalled', []))
+        for reason in ('issue_blockers_resolved', 'issue_assigned', None):
+            self.assertFalse(worker.is_notice(reason, ['T-1']), reason)
+
+    def test_review_stage_and_decision(self):
+        reviewer = load('pc_reviewer_tests', 'reviewer.py')
+        self.assertEqual(ad.review_policy('r')['stages'][0]['participants'], [{'type': 'agent', 'agentId': 'r'}])
+        self.assertEqual(reviewer.decide(0, 'check B: ok')['status'], 'done')
+        back = reviewer.decide(1, 'REJ-F9-x: rejected, do it again\nVERDICT: FAIL')
+        self.assertEqual(back['status'], 'in_progress')
+        self.assertIn('REJ-F9-x', back['comment'])
+        self.assertEqual(reviewer.node_of({'title': 'node B'}), 'B')
+
+    def test_completion_uses_the_issue_read_at_the_start_and_accepts_a_review_handover(self):
+        calls = []
+
+        def api(env, method, path, body=None):
+            calls.append(path)
+            return {'status': 'in_review'}
+        self.assertEqual(complete.complete({'FW_ISSUE_ID': 'i9'}, api)[0], 0)
+        self.assertEqual(calls, ['/api/issues/i9'])
+
+    def test_system_end_only_for_an_attempt_without_an_end_line(self):
+        led = [{'event': 'start', 'node': 'B', 'attempt': 1, 'pid': 7, 'ppid': 6},
+               {'event': 'start', 'node': 'A', 'attempt': 1, 'pid': 8, 'ppid': 1},
+               {'event': 'end', 'node': 'A', 'attempt': 1}]
+        runs = {'B': [{'processPid': 6, 'finishedAt': '2026-12-21T00:00:10.000Z'}],
+                'A': [{'processPid': 8, 'finishedAt': '2026-12-21T00:00:10.000Z'}]}
+        out = ad.system_ends(led, runs)
+        self.assertEqual([(e['node'], e['attempt']) for e in out], [('B', 1)])
+
+    def test_open_nodes_in_the_status(self):
+        issues = {n: {'status': 'done'} for n in ad.NODES}
+        issues['B']['status'] = 'in_progress'
+        s = ad.map_status(issues, {'C': [{'id': '1', 'status': 'running'}]})
+        self.assertEqual(s['open_nodes'], ['B', 'C'])
 
 
 if __name__ == '__main__':
