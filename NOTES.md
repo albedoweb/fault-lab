@@ -905,3 +905,21 @@ command line and no channel for feedback or an answer; there "done" is a node's 
 than FAIL or PARTIAL, and the run claims done when the flow status is `done`. F7 and F17 resume with
 `Orchestrator.adopt` (library call); variants `wait` and `cli` use CLI commands only. F11 is N/A: a `shell` worker
 completes by one exit code per claim and has no completion call to repeat.
+
+## Paperclip adapter (December 2026, trials only)
+
+`--system paperclip`, cells `none`, F1, F2. Pinned: `paperclipai` 2026.1214.0 from npm (lock-file integrity is checked;
+another build is refused). Lab: `$FAULT_LAB/pkg` (`npm install --prefix pkg paperclipai@2026.1214.0`),
+`$FAULT_LAB/bin/node` (link to node >= 24.11). The empty database is built on the first run and copied per run.
+
+- Graph: four `process` agents and four issues; the dependencies are Paperclip's own `blockedByIssueIds`.
+- The server is started directly (`@paperclipai/server/dist/index.js`), not through the CLI. Telemetry, announcements,
+  update check and backups are off (`adapter.QUIET`); loopback only; sockets are sampled into `processes.json`.
+- `PAPERCLIP_AGENT_JWT_SECRET` is set (random per run), as `paperclipai onboard` does; without it the worker gets no
+  `PAPERCLIP_API_KEY`. The `process` adapter sets no `PAPERCLIP_TASK_ID`, so `complete.py` looks up its issue.
+- Recorded done = issue status `done`; a `succeeded` run is not.
+- F2: `timeoutSec` 20 (default 0, no limit), `graceSec` 15 (default). Its FAIL rests on the two surviving children; the
+  time-limit line in I4 comes from the rule for attempts without an `end` line, which measures to the next start (the
+  run itself was booked `timed_out` after 20.8 s).
+- Before F8: a dependant's assignee is woken with reason `issue_blocker_stalled` when its blocker keeps failing. `fw`
+  treats every start as work on its own node, so I2 would read that wake as an early start. To be decided first.

@@ -129,6 +129,8 @@ def build(fault, system='multica', variant=None, **kw):
     """Return {spec, cfg, daemon_flags, drive:{...}} for a cell name. `system` selects the Hermes variants."""
     if system == 'puppetmaster':
         return build_pm(fault, variant)
+    if system == 'paperclip':
+        return build_pc(fault)
     if system == 'hermes-kanban':
         return build_hk(fault)
     if system == 'hermes-dag':
@@ -394,6 +396,36 @@ def build_pm(fault, variant=None):
         spec['attempt'] = 'all'
     plan['spec'], plan['cfg'] = spec, cfg
     return plan
+
+
+# Paperclip cells wired so far. F2 is the only one that sets a limit: the `process` adapter has none by default
+# (`timeoutSec` 0), so 20 s is set on the agents; `graceSec` stays at its default, 15.
+ORDER_PC = ['F1', 'F2']
+PC_F2_TIMEOUT_S = 20
+PC_GRACE_S = 15
+# The attempt limit a run reports (`execution.maxAttempts`). Not confirmed as the bound on starts of a node (an untracked
+# probe with a node failing every time saw 7): settle it before any counted cell. The trials saw at most 2 starts.
+PC_MAX_ATTEMPTS = 3
+
+
+def build_pc(fault):
+    """Paperclip cell plan: {spec, cfg, drive, lowered}. `lowered` is what differs from the system's defaults."""
+    plan = {'spec': None, 'cfg': {}, 'daemon_flags': [], 'drive': {}, 'lowered': {}}
+    if fault == 'none':
+        return plan
+    if fault not in ORDER_PC:
+        raise ValueError('fault %s is not a paperclip cell (only %s)' % (fault, ORDER_PC))
+    spec = {'fault': fault, 'node': 'B', 'attempt': 1, 'params': {}}
+    plan['cfg'] = {'max_attempts': PC_MAX_ATTEMPTS}
+    # longer than two scheduler ticks (30 s), so a delayed retry or recovery is seen
+    plan['drive'] = {'idle_limit': 75}
+    if fault == 'F2':
+        spec['params'] = f2_params(secrets.token_hex(3))
+        plan['cfg'].update(limit_s=PC_F2_TIMEOUT_S, grace_s=PC_GRACE_S)
+        plan['lowered'] = {'timeoutSec': PC_F2_TIMEOUT_S}
+    plan['spec'] = spec
+    return plan
+
 
 def build_hk(fault):
     """Hermes kanban cell plan: {spec, cfg, drive}. Same spec shape as fw reads; `drive` is read by the adapter."""

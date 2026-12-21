@@ -1,0 +1,136 @@
+{
+  "log": [
+    {
+      "t": 1797889616.3687732,
+      "event": "created",
+      "issues": {
+        "A": "TOY-1",
+        "B": "TOY-2",
+        "C": "TOY-3",
+        "D": "TOY-4"
+      }
+    },
+    {
+      "t": 1797889616.771244,
+      "event": "state",
+      "issues": {
+        "A": "todo",
+        "B": "todo",
+        "C": "todo",
+        "D": "todo"
+      },
+      "ledger_lines": 0,
+      "runs": {
+        "A": [
+          "running"
+        ],
+        "B": [
+          "running"
+        ],
+        "C": [],
+        "D": []
+      }
+    },
+    {
+      "t": 1797889617.4337091,
+      "event": "state",
+      "issues": {
+        "A": "in_progress",
+        "B": "in_progress",
+        "C": "todo",
+        "D": "todo"
+      },
+      "ledger_lines": 4,
+      "runs": {
+        "A": [
+          "running"
+        ],
+        "B": [
+          "running"
+        ],
+        "C": [],
+        "D": []
+      }
+    },
+    {
+      "t": 1797889618.048929,
+      "event": "state",
+      "issues": {
+        "A": "done",
+        "B": "done",
+        "C": "todo",
+        "D": "todo"
+      },
+      "ledger_lines": 8,
+      "runs": {
+        "A": [
+          "succeeded"
+        ],
+        "B": [
+          "succeeded"
+        ],
+        "C": [
+          "scheduled_retry",
+          "cancelled"
+        ],
+        "D": []
+      }
+    },
+    {
+      "t": 1797889651.023995,
+      "event": "state",
+      "issues": {
+        "A": "done",
+        "B": "done",
+        "C": "in_progress",
+        "D": "todo"
+      },
+      "ledger_lines": 12,
+      "runs": {
+        "A": [
+          "succeeded"
+        ],
+        "B": [
+          "succeeded"
+        ],
+        "C": [
+          "running",
+          "cancelled"
+        ],
+        "D": []
+      }
+    },
+    {
+      "t": 1797889651.710552,
+      "event": "state",
+      "issues": {
+        "A": "done",
+        "B": "done",
+        "C": "done",
+        "D": "done"
+      },
+      "ledger_lines": 16,
+      "runs": {
+        "A": [
+          "succeeded"
+        ],
+        "B": [
+          "succeeded"
+        ],
+        "C": [
+          "succeeded",
+          "cancelled"
+        ],
+        "D": [
+          "succeeded"
+        ]
+      }
+    },
+    {
+      "t": 1797889651.7105641,
+      "event": "stop",
+      "active_runs": false,
+      "reason": "all_done"
+    }
+  ]
+}

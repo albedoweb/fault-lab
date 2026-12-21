@@ -138,7 +138,8 @@ def reap_recorded(run_dir):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--system', default='multica', choices=['multica', 'hermes-kanban', 'hermes-dag', 'openworker', 'puppetmaster'])
+    ap.add_argument('--system', default='multica',
+                    choices=['multica', 'hermes-kanban', 'hermes-dag', 'openworker', 'puppetmaster', 'paperclip'])
     ap.add_argument('--fault', required=True, choices=['none'] + sorted(set(faults.ORDER + faults.ORDER_HK)))
     ap.add_argument('--label', default=None, help='run id prefix (default trial2 for multica, trial-hk for hermes-kanban)')
     ap.add_argument('--reviewer', default=None, choices=['stamp', 'check', 'direct'],
@@ -192,6 +193,12 @@ def main():
         sys.path.insert(0, os.path.join(REPO, 'adapters', 'puppetmaster'))
         import run_pm
         return run_pm.main(['--fault', a.fault, '--label', a.label or 'trial-pm', '--timeout', str(a.timeout)])
+    if a.system == 'paperclip':
+        if a.fault != 'none' and a.fault not in faults.ORDER_PC:
+            raise SystemExit('fault %s is not a paperclip cell (only %s)' % (a.fault, faults.ORDER_PC))
+        sys.path.insert(0, os.path.join(REPO, 'adapters', 'paperclip'))
+        import run_pc
+        return run_pc.main(['--fault', a.fault, '--label', a.label or 'trial-pc', '--timeout', str(a.timeout)])
     if a.system == 'hermes-dag':
         if a.fault != 'none' and a.fault not in faults.ORDER_HD:
             raise SystemExit('fault %s is not a hermes-dag cell (only %s)' % (a.fault, faults.ORDER_HD))
