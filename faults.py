@@ -485,7 +485,9 @@ def build_pc(fault, variant=None):
             drive['timeout'] = 1000
     elif fault == 'F16':
         drive['action'] = {'kind': 'restart', 'on': 'fault_fired', 'graceful': variant == 'graceful'}
-        drive['min_s'], drive['timeout'] = 420, 460    # past the 5-minute orphan-reaper staleness threshold
+        # past the 5-minute orphan-reaper staleness threshold and the 15-minute critical output-silence level; the graceful
+        # restart ends the worker at once, so it needs only the first
+        drive['min_s'], drive['timeout'] = (420, 460) if variant == 'graceful' else (960, 1000)
         if variant in ('limit', 'graceful'):
             limit(PC_LIMIT_S)
     elif fault == 'F18':
