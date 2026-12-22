@@ -161,8 +161,8 @@ outside part is not in the ledger (restart on F7 and F17; restart or killed supe
 broken invariant: FAIL, whatever else is missing. 3. A needed record is missing (the status of done nodes or of the
 claim, I11 on F15 to F17, the invariant the fault is about, the lifetime of a killed attempt): INCONCLUSIVE, never PASS.
 
-**Claim mark.** `cells.md` registers for every cell the mark a FAIL would get: *broken* (a documented promise, or a
-behaviour the code states, covers this setup), *not promised*, or *opt-in* (promised only with an option the cell does not
+**Claim mark.** `cells.md` registers for every cell the mark a FAIL would get: *broken* (a promise in the
+documentation covers this setup), *not promised* (this includes a behaviour stated only in code, a comment or a constant), or *opt-in* (promised only with an option the cell does not
 set), with the claim id. A quote is attached only to a cell that the quoted mechanism covers. The owner confirms the marks
 with the freeze. A FAIL marked not promised is a property of the system, not a defect.
 
@@ -329,8 +329,8 @@ Also known before the freeze:
   cell). The flag changes no state and, in the trials, created no task.
 - Where the harness does not sample processes (the re-run block), a killed attempt that a retry follows late has no measured
   lifetime.
-- Several claim marks rest on code constants or comments rather than documentation (`PC-CAP`, `PC-REAPER`, `PM-ADOPT`,
-  `PC-TIMER`, `PC-SILENCE`).
+- Some behaviour is stated only in code (`PC-CAP`, `PC-REAPER`, `PC-SILENCE`, `PM-ADOPT`, `PM-GATE`): a FAIL
+  there is marked not promised.
 - On Puppetmaster, A and B share one workspace and either may get it first. What the F15 and F16 runs show depends on
   that order: with B first, the healthy A waits and can be left `running` (I11 on A); with A first, only B is affected.
   The F15a trials read FAIL 2 and PASS 1; F16 read FAIL in both orders. Report the order beside each count.

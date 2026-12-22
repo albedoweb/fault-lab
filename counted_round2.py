@@ -139,10 +139,10 @@ PC = {
     ('F15b', 'chatty'): ('SUPPLEMENTARY: B makes no progress but prints a line every 20 s', ['PC-SILENCE']),
     ('F16', ''): ('SIGKILL the server while B hangs, start it again', ['PC-REAPER', 'PC-DETACHED', 'PC-RESTART']),
     ('F16', 'limit'): ('as F16 with `timeoutSec` 20', ['PC-TIMER', 'PC-REAPER', 'PC-DETACHED']),
-    ('F16', 'graceful'): ('as F16 with `timeoutSec` 20, the server restarted by SIGTERM', ['PC-REAPER']),
+    ('F16', 'graceful'): ('as F16 with `timeoutSec` 20, the server restarted by SIGTERM', ['PC-TIMER', 'PC-REAPER']),
     ('F17', ''): ('SIGKILL the server while B works 75 s', ['PC-RESTART', 'PC-REAPER']),
     ('F17', 'limit'): ('as F17 with `timeoutSec` 20', ['PC-TIMER', 'PC-REAPER']),
-    ('F17', 'graceful'): ('as F17 with `timeoutSec` 20, SIGTERM restart', ['PC-REAPER']),
+    ('F17', 'graceful'): ('as F17 with `timeoutSec` 20, SIGTERM restart', ['PC-TIMER', 'PC-REAPER']),
     ('F18', 'key'): ('right file, exit 1; the worker keys its effect by the issue id it reads from the API', ['PC-NO-ONCE']),
     ('F18', ''): ('SUPPLEMENTARY: the same with a worker that ignores the key', ['PC-NO-ONCE']),
     ('F19', ''): ('B fails the same way every time', ['PC-CAP']),
@@ -163,6 +163,11 @@ def broken(claim, when=''):
     return 'broken: %s' % claim + (', if %s' % when if when else '')
 
 
+def code_(claim):
+    # A constant, comment or docstring is not a promise: only documentation is (lead's rule before the freeze).
+    return np_('', 'stated only in code: %s' % claim)
+
+
 def np_(claim='', when=''):
     return NP + (' (%s)' % claim if claim else '') + (', %s' % when if when else '')
 
@@ -172,16 +177,16 @@ FAIL_MARK = {
     ('puppetmaster', 'F2', ''): np_('PM-NO-TREE', 'for surviving children; broken: PM-TIMEOUT if the worker itself survives'),
     ('puppetmaster', 'F2', 'plain'): np_('PM-NO-TREE', 'for surviving children; broken: PM-TIMEOUT if the worker itself survives'),
     ('puppetmaster', 'F3', ''): OPT + ': PM-GATE-OPTIN', ('puppetmaster', 'F4a', ''): OPT + ': PM-GATE-OPTIN',
-    ('puppetmaster', 'F4b', ''): OPT + ': PM-GATE-OPTIN', ('puppetmaster', 'F3', 'gate'): broken('PM-GATE'),
-    ('puppetmaster', 'F4a', 'gate'): broken('PM-GATE'), ('puppetmaster', 'F4b', 'gate'): broken('PM-GATE'),
+    ('puppetmaster', 'F4b', ''): OPT + ': PM-GATE-OPTIN', ('puppetmaster', 'F3', 'gate'): code_('PM-GATE'),
+    ('puppetmaster', 'F4a', 'gate'): code_('PM-GATE'), ('puppetmaster', 'F4b', 'gate'): code_('PM-GATE'),
     ('puppetmaster', 'F5a', ''): np_(), ('puppetmaster', 'F6', ''): np_('', 'the taking of turns is code, not a documented promise'),
-    ('puppetmaster', 'F7', 'wait'): np_(), ('puppetmaster', 'F7', ''): broken('PM-ADOPT'), ('puppetmaster', 'F7', 'cli'): np_(),
+    ('puppetmaster', 'F7', 'wait'): np_(), ('puppetmaster', 'F7', ''): code_('PM-ADOPT'), ('puppetmaster', 'F7', 'cli'): np_(),
     ('puppetmaster', 'F8', ''): np_(), ('puppetmaster', 'F9', ''): np_(), ('puppetmaster', 'F10', ''): np_(),
     ('puppetmaster', 'F12a', ''): broken('PM-LEASE', 'the task is not reclaimed; what the late call changes is not promised'),
     ('puppetmaster', 'F12b', ''): np_('PM-NO-LATE'), ('puppetmaster', 'F12b', 'cli'): np_('PM-NO-LATE'),
     ('puppetmaster', 'F15a', ''): broken('PM-TIMEOUT'), ('puppetmaster', 'F15a', 'scoped'): broken('PM-TIMEOUT'),
     ('puppetmaster', 'F15b', ''): broken('PM-TIMEOUT'), ('puppetmaster', 'F16', ''): broken('PM-TIMEOUT'),
-    ('puppetmaster', 'F16', 'scoped'): broken('PM-TIMEOUT'), ('puppetmaster', 'F17', ''): broken('PM-ADOPT'),
+    ('puppetmaster', 'F16', 'scoped'): broken('PM-TIMEOUT'), ('puppetmaster', 'F17', ''): code_('PM-ADOPT'),
     ('puppetmaster', 'F18', 'key'): np_(), ('puppetmaster', 'F18', 'key-retry'): broken('PM-RETRY'),
     ('puppetmaster', 'F18', ''): np_(), ('puppetmaster', 'F19', ''): np_(), ('puppetmaster', 'F19', 'retry'): broken('PM-RETRY'),
     ('paperclip', 'F1', ''): np_(),
@@ -191,20 +196,20 @@ FAIL_MARK = {
     ('paperclip', 'F4b', ''): OPT + ': PC-POLICY', ('paperclip', 'F3', 'review'): broken('PC-POLICY'),
     ('paperclip', 'F4a', 'review'): broken('PC-POLICY'), ('paperclip', 'F4b', 'review'): broken('PC-POLICY'),
     ('paperclip', 'F5a', ''): np_(), ('paperclip', 'F5b', ''): np_(), ('paperclip', 'F6', ''): np_('PC-NO-SHARED'),
-    ('paperclip', 'F7', ''): broken('PC-RESTART'),
-    ('paperclip', 'F8', ''): broken('PC-CAP', 'the cap is exceeded; anything else is not promised'),
+    ('paperclip', 'F7', ''): broken('PC-RESTART', 'the lost run is not finalized as failed; its retry is best-effort by the docs'),
+    ('paperclip', 'F8', ''): code_('PC-CAP'),
     ('paperclip', 'F9', ''): broken('PC-POLICY'), ('paperclip', 'F10', ''): np_(), ('paperclip', 'F11', ''): np_(),
-    ('paperclip', 'F12a', 'group'): broken('PC-CHECKOUT'), ('paperclip', 'F12b', 'group'): broken('PC-CHECKOUT'),
+    ('paperclip', 'F12a', 'group'): broken('PC-CHECKOUT'), ('paperclip', 'F12b', 'group'): np_('PC-NO-SHARED'),
     ('paperclip', 'F12a', ''): np_('PC-NO-TREE', 'for the survivor; broken: PC-CHECKOUT if the late call is accepted'),
     ('paperclip', 'F12b', ''): np_('PC-NO-SHARED'),
-    ('paperclip', 'F15a', ''): broken('PC-SILENCE'), ('paperclip', 'F15a', 'limit'): broken('PC-TIMER'),
-    ('paperclip', 'F15b', ''): broken('PC-SILENCE'), ('paperclip', 'F15b', 'limit'): broken('PC-TIMER'),
+    ('paperclip', 'F15a', ''): code_('PC-SILENCE'), ('paperclip', 'F15a', 'limit'): broken('PC-TIMER'),
+    ('paperclip', 'F15b', ''): code_('PC-SILENCE'), ('paperclip', 'F15b', 'limit'): broken('PC-TIMER'),
     ('paperclip', 'F15b', 'chatty'): np_('', 'the silence watch is about output'),
-    ('paperclip', 'F16', ''): broken('PC-REAPER'), ('paperclip', 'F16', 'limit'): broken('PC-TIMER'),
-    ('paperclip', 'F16', 'graceful'): broken('PC-TIMER'), ('paperclip', 'F17', ''): broken('PC-RESTART'),
+    ('paperclip', 'F16', ''): code_('PC-REAPER'), ('paperclip', 'F16', 'limit'): broken('PC-TIMER'),
+    ('paperclip', 'F16', 'graceful'): broken('PC-TIMER'), ('paperclip', 'F17', ''): broken('PC-RESTART', 'the lost run is not finalized as failed; its retry is best-effort by the docs'),
     ('paperclip', 'F17', 'limit'): broken('PC-TIMER'), ('paperclip', 'F17', 'graceful'): broken('PC-TIMER'),
     ('paperclip', 'F18', 'key'): np_('PC-NO-ONCE'), ('paperclip', 'F18', ''): np_('PC-NO-ONCE'),
-    ('paperclip', 'F19', ''): broken('PC-CAP'), ('paperclip', 'F19', 'hour'): broken('PC-CAP'),
+    ('paperclip', 'F19', ''): code_('PC-CAP'), ('paperclip', 'F19', 'hour'): code_('PC-CAP'),
     ('multica', 'F2', ''): np_('MUL-NO-TREE', 'for escaped children; broken: MUL-TIMEOUT if the agent itself survives'),
     ('multica', 'F2', 'plain'): np_('MUL-NO-TREE', 'for escaped children; broken: MUL-TIMEOUT if the agent itself survives'),
     ('multica', 'F12a', ''): broken('MUL-TOKEN'), ('multica', 'F12b', ''): np_('MUL-NO-SHARED'),
