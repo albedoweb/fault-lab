@@ -144,7 +144,7 @@ def main(argv=None):
         t = time.time()
         if not start_failed:
             r = sh(sys.executable, os.path.join(REPO, 'oracle', 'oracle.py'), '--run-dir', run_dir, '--workspace', ws,
-                   '--fault', a.fault, '--system', 'paperclip', '--claim-quote-id', '')
+                   '--fault', a.fault, '--system', 'paperclip', '--claim-quote-id', '', '--round', str(run_cell.round_of(a.label)))
             if r.returncode:
                 notes.append('oracle crashed: ' + r.stderr[-500:])
         else:

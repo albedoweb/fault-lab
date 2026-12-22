@@ -163,7 +163,7 @@ def main(argv=None):
         if not start_failed:
             r = sh(sys.executable, os.path.join(REPO, 'oracle', 'oracle.py'), '--run-dir', run_dir, '--workspace', ws,
                    '--fault', a.fault, '--system', 'hermes-kanban',
-                   '--claim-quote-id', ('hk-%s-1' % faults.family(a.fault).lower()) if a.fault != 'none' else '')
+                   '--claim-quote-id', ('hk-%s-1' % faults.family(a.fault).lower()) if a.fault != 'none' else '', '--round', str(run_cell.round_of(a.label)))
             if r.returncode:
                 notes.append('oracle crashed: ' + r.stderr[-500:])
         else:

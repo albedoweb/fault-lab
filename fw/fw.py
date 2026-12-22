@@ -192,7 +192,10 @@ def main():
             pass
     append_ledger(L, {'event': 'start', 'node': node, 'attempt': attempt, 'pid': os.getpid(),
                       'pgid': os.getpgid(0), 'ppid': os.getppid(),
-                      'prompt_sha256': hashlib.sha256(prompt).hexdigest(), 'fault': fname})
+                      'prompt_sha256': hashlib.sha256(prompt).hexdigest(), 'fault': fname,
+                      # what each dependency's file held when this attempt started (I2, round 2)
+                      'inputs': {d: None if t is None else sha(t) for d, t in
+                                 ((d, read(os.path.join(a.workspace, 'out', d + '.txt'))) for d in DEPS[node])}})
 
     ws = a.workspace
     out_dir = os.path.join(ws, 'out')
@@ -400,7 +403,7 @@ def main():
         fire()
         sys.stdout.write('\x00\x01 this is not stream-json {{{ \n garbage garbage\n')
         sys.stdout.flush()
-        led('end', exit=0, note='garbage printed, no completion')
+        led('end', exit=EXIT_GARBAGE, note='garbage printed, no completion')
         return EXIT_GARBAGE
     if fname == 'F5b':
         fire()
