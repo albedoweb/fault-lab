@@ -59,7 +59,7 @@ const runCommand = {
     return await new Promise((resolveP) => {
       const cwd = cell.cwd_from_context && context.workspace ? context.workspace : ws;
       const child = spawn('sh', ['-c', args.command], { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
-      mark('callback_spawned', { call: context.callId, pid: child.pid, session: context.sessionId, cwd });
+      mark('callback_spawned', { call: context.callId, pid: child.pid, session: context.sessionId, cwd, assigned: context.workspace || null });
       const nodeOf = /--node ([A-D])/.exec(args.command);
       if (nodeOf && state_.answered[nodeOf[1]] && !state_.delivered[nodeOf[1] + context.callId]) {
         state_.delivered[nodeOf[1] + context.callId] = true;
