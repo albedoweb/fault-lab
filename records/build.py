@@ -135,6 +135,8 @@ def option_of(folder, system, fault, rj, params):
             out.append('sandbox %s' % (sb if isinstance(sb, str) else 'openshell'))
         if rj.get('ow_model_delay_s') or rj.get('ow_human_delay_s'):
             out.append('model delay %s s, human delay %s s' % (rj.get('ow_model_delay_s'), rj.get('ow_human_delay_s')))
+    if system == 'hermes-dag' and '.follow' in (rj.get('label') or ''):
+        out.append('lead follows the resume reply')
     if rj.get('dispatch_interval_seconds_used') not in (None, 1):
         out.append('dispatch interval %s s' % rj['dispatch_interval_seconds_used'])
     if params.get('plain_child'):
@@ -198,7 +200,7 @@ def record(folder, run_id, parsed_runs, discards, private):
     else:
         raise NotConverted('unknown label %r: class not guessed' % label)
 
-    if (system, fault, rj.get('variant')) in SUPPLEMENTARY_VARIANTS and cls == 'trial':
+    if (system, fault, rj.get('variant')) in SUPPLEMENTARY_VARIANTS and (cls == 'trial' or round_no == 2 and cls == 'counted'):
         cls, reason = 'supplementary', SUPPLEMENTARY_VARIANTS[(system, fault, rj.get('variant'))]
     if round_no == 2 and cls == 'counted' and fault == 'F18' and system in ('puppetmaster', 'paperclip') \
             and not str(rj.get('variant') or '').startswith('key'):
