@@ -21,7 +21,7 @@ A missing value is `null` and `null_reasons` says why; nothing is guessed.
 | `class_reason` | why supplementary or discarded | a reader must not have to search for it |
 | `construct` | true for "not reachable without bypassing guards" and F12b with `detach` | never pooled with real cells |
 | `label` | run label (`counted-hk`, `amend3-...`, `latest-...`) | tells the registered pass apart, so the published totals can be recomputed |
-| `verdict` | the oracle's word, with `UNENFORCED*` and the A2 re-verdict as in `results/build_table.py` | |
+| `verdict` | the oracle's word, with `UNENFORCED*` and the A2 re-verdict as in `results/build_table.py`; round 2 adds `FLAGGED` (warned the operator, did nothing else) | |
 | `verdict_original` | the word before the A2 re-verdict, else null | the change stays visible |
 | `invariants_failed` | e.g. `["I3","I7"]` | |
 | `date_utc` | start of the run | |

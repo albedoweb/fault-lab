@@ -33,6 +33,12 @@ TIMER_KEYS = ('dispatch_interval_seconds_used', 'dispatch_interval_seconds_defau
 SUPPLEMENTARY_VARIANTS = {  # (system, fault, variant): why it is not a main cell
     ('puppetmaster', 'F7', 'cli'): 'a three-command sequence that no document describes: supplementary, not a main cell',
 }
+ROUND2_COUNTED_SUPPLEMENTARY = {  # counted round-2 runs only: trials of these variants stay trials
+    ('paperclip', 'F12a', None): 'our construct: the old worker leaves its session',
+    ('paperclip', 'F12b', None): 'our construct: the old worker leaves its session',
+    ('paperclip', 'F15b', 'chatty'): 'a stuck worker that keeps printing: registered as supplementary',
+    ('paperclip', 'F19', 'hour'): 'watched past the hour of the continuation cap: registered as supplementary',
+}
 
 
 class NotConverted(Exception):
@@ -202,6 +208,9 @@ def record(folder, run_id, parsed_runs, discards, private):
 
     if (system, fault, rj.get('variant')) in SUPPLEMENTARY_VARIANTS and (cls == 'trial' or round_no == 2 and cls == 'counted'):
         cls, reason = 'supplementary', SUPPLEMENTARY_VARIANTS[(system, fault, rj.get('variant'))]
+    key = (system, fault, rj.get('variant') or None)
+    if round_no == 2 and cls == 'counted' and key in ROUND2_COUNTED_SUPPLEMENTARY:
+        cls, reason = 'supplementary', ROUND2_COUNTED_SUPPLEMENTARY[key]
     if round_no == 2 and cls == 'counted' and fault == 'F18' and system in ('puppetmaster', 'paperclip') \
             and not str(rj.get('variant') or '').startswith('key'):
         cls, reason = 'supplementary', 'F18 with a worker that ignores the key: registered as supplementary'
