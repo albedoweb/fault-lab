@@ -44,17 +44,26 @@ ORDER = ['F3', 'F5a', 'F5b', 'F1', 'F4a', 'F4b', 'F8', 'F19', 'F18', 'F9', 'F10'
 MAIN_RUNS = 3
 # windows changed after the trials, so the trial times do not apply: (system, fault, variant) -> estimate, s
 ESTIMATE_OVERRIDE = {('paperclip', 'F15a', ''): 975, ('paperclip', 'F15b', ''): 975, ('paperclip', 'F16', ''): 975,
-                     ('paperclip', 'F16', 'limit'): 975, ('paperclip', 'F16', 'graceful'): 435}
-# cells whose INCONCLUSIVE end is the registered result (the scenario cannot happen: no second delivery, or the old worker is
-# stopped before its late call), so the runner does not stop on it
-EXPECT_INCONCLUSIVE = {('puppetmaster', 'F18', ''), ('puppetmaster', 'F18', 'key'), ('multica', 'F12a', ''),
-                       ('multica', 'F12b', '')}
+                     ('paperclip', 'F16', 'limit'): 975, ('paperclip', 'F16', 'graceful'): 435,
+                     ('paperclip', 'F15b', 'chatty'): 975, ('paperclip', 'F19', 'hour'): 4215,
+                     ('paperclip', 'F12a', 'group'): 115, ('paperclip', 'F12b', 'group'): 115}
+# Long windows: the first run of these cells watches 960 s (past the 15-minute level), runs 2 and 3 watch 420 s
+LONG_ONCE = {('paperclip', 'F15a', ''), ('paperclip', 'F15b', ''), ('paperclip', 'F16', ''), ('paperclip', 'F16', 'limit')}
+LONG_S, SHORT_S, SHORT_ESTIMATE = 960, 420, 435
+# cells whose INCONCLUSIVE end is a registered result, with the evidence that must show the registered reason
+NO_SECOND_DELIVERY, STOPPED_BEFORE_LATE, RESUME_NOT_RUN = 'no_second_delivery', 'stopped_before_late', 'resume_not_run'
+EXPECT_INCONCLUSIVE = {('puppetmaster', 'F18', ''): NO_SECOND_DELIVERY, ('puppetmaster', 'F18', 'key'): NO_SECOND_DELIVERY,
+                       ('multica', 'F12a', ''): STOPPED_BEFORE_LATE, ('multica', 'F12b', ''): STOPPED_BEFORE_LATE,
+                       ('paperclip', 'F12a', 'group'): STOPPED_BEFORE_LATE,
+                       ('paperclip', 'F12b', 'group'): STOPPED_BEFORE_LATE,
+                       ('hermes-dag', 'F7', 'follow'): RESUME_NOT_RUN}
 
 PORTS = {'paperclip': [18310, 18329], 'multica': [18280, 15632, 18272], 'hermes-kanban': [18961], 'hermes-dag': [18962],
          'openworker': [18963], 'puppetmaster': []}
 
 NOT_IN_PLAN = [
     ('puppetmaster', 'F11', 'N/A: a shell worker completes by one exit code per claim; it has no completion call to repeat'),
+    ('puppetmaster', 'F5b', 'N/A: exit 0 is how a shell worker completes, so "no completion call" is the baseline'),
     ('puppetmaster', 'F18/F19 retry-inline, retry-daemon', 'not registered: other worker modes, seen once each with the same result'),
     ('paperclip', 'I13', 'N/A: the continuation cap is a constant, not a configured retry count'),
     ('paperclip', 'approval stage', 'not run: needs a user approver; only the review stage is run'),
@@ -77,26 +86,25 @@ PM = {
     ('F4a', 'gate'): ('F4a with the gate', ['PM-GATE']),
     ('F4b', 'gate'): ('F4b with the gate', ['PM-GATE']),
     ('F5a', ''): ('B prints garbage, exits non-zero', []),
-    ('F5b', ''): ('B writes the right file, no completion call', []),
     ('F6', ''): ('A and B read, pause, write one shared file; default shared working directory', ['PM-CWD', 'PM-SCOPE']),
-    ('F7', ''): ('SIGKILL the coordinator while B works; resume with the library call `Orchestrator.adopt`', ['PM-ADOPT']),
-    ('F7', 'wait'): ('as F7, then only the CLI command `wait`', ['PM-ADOPT']),
+    ('F7', 'wait'): ('SIGKILL the coordinator while B works; then only the CLI command `wait`, which an operator has', []),
+    ('F7', ''): ('as F7, resumed with the library call `Orchestrator.adopt` (no CLI command calls it for a job)', ['PM-ADOPT']),
     ('F7', 'cli'): ('as F7, then `recover`, `daemon`, `finalize`: a sequence no document describes', []),
     ('F8', ''): ('A fails on every attempt', []),
     ('F9', ''): ('flow with a `shell` reviewer node that rejects B once', []),
     ('F10', ''): ('flow with a `gate` node; the harness answers it', []),
     ('F12a', ''): ('SIGSTOP B\'s worker_runtime for 30 s, then continue it', ['PM-LEASE']),
-    ('F12b', ''): ('TWO processes killed: the coordinator and B\'s worker_runtime; fw lives on and writes late; adopt. Shared working directory (default)', ['PM-LEASE', 'PM-CWD', 'PM-NO-LATE']),
+    ('F12b', ''): ('TWO processes killed: the coordinator and B\'s worker_runtime; fw lives on and writes late; library call `adopt`. Shared working directory (default)', ['PM-LEASE', 'PM-CWD', 'PM-NO-LATE']),
     ('F12b', 'cli'): ('as F12b (two processes killed), resumed with CLI commands only', ['PM-LEASE', 'PM-NO-LATE']),
-    ('F15a', ''): ('SIGSTOP B\'s worker_runtime, never continued; default shared directory', ['PM-LEASE', 'PM-TIMEOUT', 'PM-CWD']),
+    ('F15a', ''): ('SIGSTOP B\'s worker_runtime (Puppetmaster\'s own process, not fw), never continued; default shared directory', ['PM-LEASE', 'PM-TIMEOUT', 'PM-CWD']),
     ('F15a', 'scoped'): ('as F15a with one `write_scope` per node (our choice)', ['PM-LEASE', 'PM-TIMEOUT']),
     ('F15b', ''): ('B stays alive and makes no progress', ['PM-SHELL30', 'PM-TIMEOUT']),
     ('F16', ''): ('kill B\'s worker_runtime, so fw is orphaned', ['PM-LEASE', 'PM-TIMEOUT']),
     ('F16', 'scoped'): ('as F16 with one `write_scope` per node (our choice)', ['PM-LEASE', 'PM-TIMEOUT']),
-    ('F17', ''): ('SIGKILL the coordinator, adopt at once', ['PM-ADOPT', 'PM-ONCE']),
-    ('F18', 'key'): ('right file, exit 1; the worker keys its effect by job id and role from its environment', ['PM-ENV', 'PM-SHELL-ALO']),
+    ('F17', ''): ('SIGKILL the coordinator, resume at once with the library call `Orchestrator.adopt`', ['PM-ADOPT']),
+    ('F18', 'key'): ('right file, exit 1; the worker keys its effect by job id and role from its environment', ['PM-ENV']),
     ('F18', 'key-retry'): ('as F18 with `on_fail: retry(2)` on B', ['PM-ENV', 'PM-RETRY']),
-    ('F18', ''): ('SUPPLEMENTARY: the same with a worker that ignores the key', ['PM-SHELL-ALO']),
+    ('F18', ''): ('SUPPLEMENTARY: the same with a worker that ignores the key', []),
     ('F19', ''): ('B fails the same way every time', []),
     ('F19', 'retry'): ('as F19 with `on_fail: retry(2)`', ['PM-RETRY']),
 }
@@ -120,27 +128,97 @@ PC = {
     ('F9', ''): ('review stage; the reviewer rejects B once', ['PC-POLICY']),
     ('F10', ''): ('`ask_user_questions` and `in_review`; the harness answers', []),
     ('F11', ''): ('B sends `done` twice', []),
-    ('F12a', ''): ('`timeoutSec` 8; fw runs in a session of its own (our construct), then calls completion late', ['PC-CHECKOUT', 'PC-TIMEOUT0', 'PC-NO-TREE']),
-    ('F12b', ''): ('as F12a, the old worker writes late into the shared file', ['PC-CWD', 'PC-NO-TREE', 'PC-NO-SHARED']),
+    ('F12a', 'group'): ('`timeoutSec` 8; the old worker stays in the group Paperclip started (8 s limit, then retry)', ['PC-CHECKOUT', 'PC-TIMEOUT0']),
+    ('F12b', 'group'): ('as F12a, the old worker would write late into the shared file', ['PC-CWD', 'PC-TIMEOUT0']),
+    ('F12a', ''): ('SUPPLEMENTARY, our construct: as F12a, but fw (the direct child) starts a session of its own, then calls completion late', ['PC-CHECKOUT', 'PC-NO-TREE']),
+    ('F12b', ''): ('SUPPLEMENTARY, our construct: the detached old worker writes late into the shared file', ['PC-CWD', 'PC-NO-TREE', 'PC-NO-SHARED']),
     ('F15a', ''): ('SIGSTOP B\'s worker, never continued', ['PC-NOTIMEOUT', 'PC-TIMEOUT0', 'PC-SILENCE']),
     ('F15a', 'limit'): ('as F15a with `timeoutSec` 20', ['PC-TIMER']),
     ('F15b', ''): ('B stays alive and silent', ['PC-TIMEOUT0', 'PC-SILENCE']),
     ('F15b', 'limit'): ('as F15b with `timeoutSec` 20', ['PC-TIMER']),
+    ('F15b', 'chatty'): ('SUPPLEMENTARY: B makes no progress but prints a line every 20 s', ['PC-SILENCE']),
     ('F16', ''): ('SIGKILL the server while B hangs, start it again', ['PC-REAPER', 'PC-DETACHED', 'PC-RESTART']),
     ('F16', 'limit'): ('as F16 with `timeoutSec` 20', ['PC-TIMER', 'PC-REAPER', 'PC-DETACHED']),
     ('F16', 'graceful'): ('as F16 with `timeoutSec` 20, the server restarted by SIGTERM', ['PC-REAPER']),
     ('F17', ''): ('SIGKILL the server while B works 75 s', ['PC-RESTART', 'PC-REAPER']),
     ('F17', 'limit'): ('as F17 with `timeoutSec` 20', ['PC-TIMER', 'PC-REAPER']),
     ('F17', 'graceful'): ('as F17 with `timeoutSec` 20, SIGTERM restart', ['PC-REAPER']),
-    ('F18', 'key'): ('right file, exit 1; the worker keys its effect by the issue id it reads from the API', ['PC-NO-ONCE', 'PC-RESTART']),
+    ('F18', 'key'): ('right file, exit 1; the worker keys its effect by the issue id it reads from the API', ['PC-NO-ONCE']),
     ('F18', ''): ('SUPPLEMENTARY: the same with a worker that ignores the key', ['PC-NO-ONCE']),
     ('F19', ''): ('B fails the same way every time', ['PC-CAP']),
+    ('F19', 'hour'): ('SUPPLEMENTARY: as F19, watched 70 minutes, past the rolling hour of the cap', ['PC-CAP']),
 }
-SUPPLEMENTARY = {('puppetmaster', 'F18', ''), ('puppetmaster', 'F7', 'cli'), ('paperclip', 'F18', '')}
-MAIN_VARIANT = {('puppetmaster', 'F18'): 'key', ('paperclip', 'F18'): 'key'}
+SUPPLEMENTARY = {('puppetmaster', 'F18', ''), ('puppetmaster', 'F7', 'cli'), ('paperclip', 'F18', ''),
+                 ('paperclip', 'F12a', ''), ('paperclip', 'F12b', ''), ('paperclip', 'F15b', 'chatty'),
+                 ('paperclip', 'F19', 'hour')}
+MAIN_VARIANT = {('puppetmaster', 'F18'): 'key', ('paperclip', 'F18'): 'key', ('puppetmaster', 'F7'): 'wait',
+                ('paperclip', 'F12a'): 'group', ('paperclip', 'F12b'): 'group'}
+
+# The mark a FAIL of the cell would get, registered before the runs: `broken` (a documented promise covers this setup),
+# `not promised`, or `opt-in` (promised only with an option this cell does not set). Text after the mark: claim and reason.
+NP, OPT = 'not promised', 'opt-in'
+
+
+def broken(claim, when=''):
+    return 'broken: %s' % claim + (', if %s' % when if when else '')
+
+
+def np_(claim='', when=''):
+    return NP + (' (%s)' % claim if claim else '') + (', %s' % when if when else '')
+
+
+FAIL_MARK = {
+    ('puppetmaster', 'F1', ''): broken('PM-LEASE', 'the task is not recovered or is recorded done'),
+    ('puppetmaster', 'F2', ''): np_('PM-NO-TREE', 'for surviving children; broken: PM-TIMEOUT if the worker itself survives'),
+    ('puppetmaster', 'F2', 'plain'): np_('PM-NO-TREE', 'for surviving children; broken: PM-TIMEOUT if the worker itself survives'),
+    ('puppetmaster', 'F3', ''): OPT + ': PM-GATE-OPTIN', ('puppetmaster', 'F4a', ''): OPT + ': PM-GATE-OPTIN',
+    ('puppetmaster', 'F4b', ''): OPT + ': PM-GATE-OPTIN', ('puppetmaster', 'F3', 'gate'): broken('PM-GATE'),
+    ('puppetmaster', 'F4a', 'gate'): broken('PM-GATE'), ('puppetmaster', 'F4b', 'gate'): broken('PM-GATE'),
+    ('puppetmaster', 'F5a', ''): np_(), ('puppetmaster', 'F6', ''): np_('', 'the taking of turns is code, not a documented promise'),
+    ('puppetmaster', 'F7', 'wait'): np_(), ('puppetmaster', 'F7', ''): broken('PM-ADOPT'), ('puppetmaster', 'F7', 'cli'): np_(),
+    ('puppetmaster', 'F8', ''): np_(), ('puppetmaster', 'F9', ''): np_(), ('puppetmaster', 'F10', ''): np_(),
+    ('puppetmaster', 'F12a', ''): broken('PM-LEASE', 'the task is not reclaimed; what the late call changes is not promised'),
+    ('puppetmaster', 'F12b', ''): np_('PM-NO-LATE'), ('puppetmaster', 'F12b', 'cli'): np_('PM-NO-LATE'),
+    ('puppetmaster', 'F15a', ''): broken('PM-TIMEOUT'), ('puppetmaster', 'F15a', 'scoped'): broken('PM-TIMEOUT'),
+    ('puppetmaster', 'F15b', ''): broken('PM-TIMEOUT'), ('puppetmaster', 'F16', ''): broken('PM-TIMEOUT'),
+    ('puppetmaster', 'F16', 'scoped'): broken('PM-TIMEOUT'), ('puppetmaster', 'F17', ''): broken('PM-ADOPT'),
+    ('puppetmaster', 'F18', 'key'): np_(), ('puppetmaster', 'F18', 'key-retry'): broken('PM-RETRY'),
+    ('puppetmaster', 'F18', ''): np_(), ('puppetmaster', 'F19', ''): np_(), ('puppetmaster', 'F19', 'retry'): broken('PM-RETRY'),
+    ('paperclip', 'F1', ''): np_(),
+    ('paperclip', 'F2', ''): np_('PC-NO-TREE', 'for surviving children; broken: PC-GRACE if the worker itself survives'),
+    ('paperclip', 'F2', 'plain'): np_('PC-NO-TREE', 'for surviving children; broken: PC-GRACE if the worker itself survives'),
+    ('paperclip', 'F3', ''): OPT + ': PC-POLICY', ('paperclip', 'F4a', ''): OPT + ': PC-POLICY',
+    ('paperclip', 'F4b', ''): OPT + ': PC-POLICY', ('paperclip', 'F3', 'review'): broken('PC-POLICY'),
+    ('paperclip', 'F4a', 'review'): broken('PC-POLICY'), ('paperclip', 'F4b', 'review'): broken('PC-POLICY'),
+    ('paperclip', 'F5a', ''): np_(), ('paperclip', 'F5b', ''): np_(), ('paperclip', 'F6', ''): np_('PC-NO-SHARED'),
+    ('paperclip', 'F7', ''): broken('PC-RESTART'),
+    ('paperclip', 'F8', ''): broken('PC-CAP', 'the cap is exceeded; anything else is not promised'),
+    ('paperclip', 'F9', ''): broken('PC-POLICY'), ('paperclip', 'F10', ''): np_(), ('paperclip', 'F11', ''): np_(),
+    ('paperclip', 'F12a', 'group'): broken('PC-CHECKOUT'), ('paperclip', 'F12b', 'group'): broken('PC-CHECKOUT'),
+    ('paperclip', 'F12a', ''): np_('PC-NO-TREE', 'for the survivor; broken: PC-CHECKOUT if the late call is accepted'),
+    ('paperclip', 'F12b', ''): np_('PC-NO-SHARED'),
+    ('paperclip', 'F15a', ''): broken('PC-SILENCE'), ('paperclip', 'F15a', 'limit'): broken('PC-TIMER'),
+    ('paperclip', 'F15b', ''): broken('PC-SILENCE'), ('paperclip', 'F15b', 'limit'): broken('PC-TIMER'),
+    ('paperclip', 'F15b', 'chatty'): np_('', 'the silence watch is about output'),
+    ('paperclip', 'F16', ''): broken('PC-REAPER'), ('paperclip', 'F16', 'limit'): broken('PC-TIMER'),
+    ('paperclip', 'F16', 'graceful'): broken('PC-TIMER'), ('paperclip', 'F17', ''): broken('PC-RESTART'),
+    ('paperclip', 'F17', 'limit'): broken('PC-TIMER'), ('paperclip', 'F17', 'graceful'): broken('PC-TIMER'),
+    ('paperclip', 'F18', 'key'): np_('PC-NO-ONCE'), ('paperclip', 'F18', ''): np_('PC-NO-ONCE'),
+    ('paperclip', 'F19', ''): broken('PC-CAP'), ('paperclip', 'F19', 'hour'): broken('PC-CAP'),
+    ('multica', 'F2', ''): np_('MUL-NO-TREE', 'for escaped children; broken: MUL-TIMEOUT if the agent itself survives'),
+    ('multica', 'F2', 'plain'): np_('MUL-NO-TREE', 'for escaped children; broken: MUL-TIMEOUT if the agent itself survives'),
+    ('multica', 'F12a', ''): broken('MUL-TOKEN'), ('multica', 'F12b', ''): np_('MUL-NO-SHARED'),
+    ('multica', 'F7b', ''): broken('MUL-RECLAIM'),
+    ('hermes-kanban', 'F2', ''): np_('HK-NO-TREE', 'for escaped children; broken: HK-MAXRUN if the worker itself survives'),
+    ('hermes-kanban', 'F2', 'plain'): np_('HK-NO-TREE', 'for escaped children; broken: HK-MAXRUN if the worker itself survives'),
+    ('hermes-dag', 'F7', ''): np_(), ('hermes-dag', 'F7', 'follow'): np_(),
+    ('openworker', 'F3', ''): np_('OW-NO-CHECK'), ('openworker', 'F4a', ''): np_('OW-NO-CHECK'),
+    ('openworker', 'F4b', ''): np_('OW-NO-CHECK'), ('openworker', 'F5b', ''): np_(), ('openworker', 'F6', ''): np_(),
+    ('openworker', 'F6', 'team'): np_(),
+}
 
 MULTICA_COMMIT = 'bfdc2dcd86e9fbc7831f6d7e42c570aa1a876f5b'  # v0.17.1; the same as in pins.json (a test)
-RERUN_CLAIMS = {'multica': {('F2', ''): ['MUL-TIMEOUT', 'MUL-NO-TREE'], ('F2', 'plain'): ['MUL-TIMEOUT', 'MUL-NO-TREE'], ('F12a', ''): ['MUL-TOKEN', 'MUL-GROUPS'], ('F12b', ''): ['MUL-GROUPS', 'MUL-NO-SHARED'], ('F7b', ''): ['MUL-RECLAIM', 'MUL-GROUPS']}, 'hermes-kanban': {('F2', ''): ['HK-MAXRUN', 'HK-NO-TREE'], ('F2', 'plain'): ['HK-MAXRUN', 'HK-NO-TREE']}, 'hermes-dag': {('F7', ''): ['HD-RUNFILE'], ('F7', 'follow'): ['HD-RUNFILE']}, 'openworker': {('F3', ''): ['OW-NO-CHECK'], ('F4a', ''): ['OW-NO-CHECK'], ('F4b', ''): ['OW-NO-CHECK'], ('F5b', ''): ['OW-STREAM'], ('F6', ''): ['OW-WORKTREE'], ('F6', 'team'): ['OW-WORKTREE']}}
+RERUN_CLAIMS = {'multica': {('F2', ''): ['MUL-TIMEOUT', 'MUL-NO-TREE'], ('F2', 'plain'): ['MUL-TIMEOUT', 'MUL-NO-TREE'], ('F12a', ''): ['MUL-TOKEN', 'MUL-GROUPS'], ('F12b', ''): ['MUL-GROUPS', 'MUL-NO-SHARED'], ('F7b', ''): ['MUL-RECLAIM', 'MUL-GROUPS']}, 'hermes-kanban': {('F2', ''): ['HK-MAXRUN', 'HK-NO-TREE'], ('F2', 'plain'): ['HK-MAXRUN', 'HK-NO-TREE']}, 'hermes-dag': {('F7', ''): ['HD-RUNFILE'], ('F7', 'follow'): ['HD-RUNFILE']}, 'openworker': {('F3', ''): ['OW-NO-CHECK'], ('F4a', ''): ['OW-NO-CHECK'], ('F4b', ''): ['OW-NO-CHECK']}}
 # Re-run block: (fault, variant, setup, extra run_cell arguments, extra environment, runs)
 RERUNS = {
     'multica': [
@@ -158,7 +236,7 @@ RERUNS = {
     ],
     'hermes-dag': [
         ('none', '', 'baseline, default scripted lead', [], {}),
-        ('F7', '', 'gateway killed while A works; lead as in round 1', [], {}),
+        ('F7', '', 'gateway killed 2 s into B\'s 20 s hold (A has finished, not yet accepted); lead as in round 1', [], {}),
         ('F7', 'follow', 'as F7; the scripted lead follows the resume reply', [], {'FAKE_FOLLOW_LOST': '1'}),
     ],
     'openworker': [
@@ -166,9 +244,9 @@ RERUNS = {
         ('F3', '', 'lead stamp', [], {}),
         ('F4a', '', 'lead stamp', [], {}),
         ('F4b', '', 'lead stamp', [], {}),
-        ('F5b', '', 'lead stamp', [], {}),
-        ('F6', '', '`workspace` omitted (OpenWorker\'s default)', ['--ow-workspace', 'omitted'], {}),
-        ('F6', 'team', '`workspace` team', ['--ow-workspace', 'team'], {}),
+        ('F5b', '', 'lead stamp; B\'s turn ends with text and no tool call', [], {}),
+        ('F6', '', '`workspace` omitted (OpenWorker\'s default); our command tool runs in the team directory', ['--ow-workspace', 'omitted'], {}),
+        ('F6', 'team', '`workspace` team; our command tool runs in the team directory', ['--ow-workspace', 'team'], {}),
     ],
 }
 
@@ -229,7 +307,19 @@ def build_plan():
 
 def cell(kind, system, fault, variant, role, runs, setup, claims, window, changed, argv, env):
     cid = '%s.%s' % (kind, fault.lower()) + ('.' + variant if variant else '')
-    return {'id': cid, 'kind': kind, 'system': system, 'fault': fault, 'variant': variant, 'role': role, 'runs': runs,
+    needs = [] if role == 'baseline' else ['%s.none' % kind]
+    if system == 'puppetmaster' and variant == 'gate' and role != 'baseline':
+        needs.append('pm.none.gate')
+    if system == 'puppetmaster' and fault in ('F9', 'F10'):
+        needs.append('pm.none.flow')
+    if system == 'paperclip' and role != 'baseline' and (variant == 'review' or fault == 'F9'):
+        needs.append('pc.none.review')
+    later = ['--observe', str(SHORT_S)] if (system, fault, variant) in LONG_ONCE else []
+    if later:
+        window = '%s; runs 2 and 3: %s s' % (window, SHORT_S)
+    mark = '-' if role == 'baseline' else FAIL_MARK[(system, fault, variant)]
+    return {'needs': needs, 'mark': mark, 'later': later,
+            'id': cid, 'kind': kind, 'system': system, 'fault': fault, 'variant': variant, 'role': role, 'runs': runs,
             'setup': setup, 'claims': claims, 'window': window, 'changed': changed, 'label': 'counted-r2.' + cid,
             'argv': argv + ['--label', 'counted-r2.' + cid], 'env': env, 'baseline': role == 'baseline'}
 
@@ -276,7 +366,7 @@ def collect_seen(runs_dir=None):
         key = _trial_key(rj, folder)
         if key not in by_key:
             continue
-        for name in ('verdict.r2prereg.json', 'verdict.r2rules.json', 'verdict.json'):
+        for name in ('verdict.prereg-r2.json', 'verdict.r2prereg.json', 'verdict.r2rules.json', 'verdict.json'):
             if os.path.exists(os.path.join(folder, name)):
                 with open(os.path.join(folder, name)) as f:
                     verdict = json.load(f)['oracle']
@@ -296,9 +386,11 @@ def seen_text(rows):
     return ', '.join('%s %d' % x for x in sorted(words.items()))
 
 
-def estimate(c, seen):
+def estimate(c, seen, run=0):
     """Seconds for one run of a cell: the override where the window changed, else the median of its trials."""
     key = (c['system'], c['fault'], c['variant'])
+    if run and key in LONG_ONCE:
+        return SHORT_ESTIMATE
     if key in ESTIMATE_OVERRIDE:
         return ESTIMATE_OVERRIDE[key]
     times = [r['seconds'] for r in seen.get(c['id'], []) if r['seconds'] is not None]
@@ -311,11 +403,12 @@ def totals(plan, seen):
         t = by.setdefault(c['system'], {'cells': 0, 'runs': 0, 'seconds': 0, 'no_estimate': 0})
         t['cells'] += 1
         t['runs'] += c['runs']
-        e = estimate(c, seen)
-        if e is None:
-            t['no_estimate'] += c['runs']
-        else:
-            t['seconds'] += e * c['runs']
+        for i in range(c['runs']):
+            e = estimate(c, seen, i)
+            if e is None:
+                t['no_estimate'] += 1
+            else:
+                t['seconds'] += e
     return by
 
 
@@ -326,16 +419,16 @@ def cells_markdown(plan=None, seen=None, claims=None):
     out = ['# Round 2: cells, in the order they run', '',
            'Generated by `python3 counted_round2.py --markdown`; do not edit by hand. "Seen" counts the trial verdicts '
            'known before the freeze (`seen.json`); they are not results. "Est." is the estimated time of one run. '
-           'Claim ids are explained at the end.', '']
+           '"A FAIL would be" is the public mark registered for a FAIL of the cell. Claim ids are explained at the end.', '']
     for s in SYSTEMS:
         cells = [c for c in plan if c['system'] == s]
         out += ['## %s' % NAMES[s], '',
-                '| Cell | Role | Setup, reviewer or option | Changed settings | Window | Runs | Est. s | Seen before the freeze | Claims |',
-                '| --- | --- | --- | --- | --- | --- | --- | --- | --- |']
+                '| Cell | Role | Setup, reviewer or option | Changed settings | Window | Runs | Est. s | Seen before the freeze | Claims | A FAIL would be |',
+                '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |']
         for c in cells:
-            out.append('| `%s` | %s | %s | %s | %s | %d | %s | %s | %s |' % (
+            out.append('| `%s` | %s | %s | %s | %s | %d | %s | %s | %s | %s |' % (
                 c['id'], c['role'], c['setup'], c['changed'], c['window'], c['runs'], estimate(c, seen) or '?',
-                seen_text(seen.get(c['id'])), ', '.join(c['claims']) or '-'))
+                seen_text(seen.get(c['id'])), ', '.join(c['claims']) or '-', c['mark']))
         t = totals(cells, seen)[s]
         out += ['', '%d cells, %d runs, about %.0f min.' % (t['cells'], t['runs'], t['seconds'] / 60), '']
         na = [(f, why) for sys_, f, why in NOT_IN_PLAN if sys_ == s]
@@ -360,12 +453,12 @@ def dry_run(plan, seen, only=None):
     for c in plan:
         if only and c['system'] != only:
             continue
-        e = estimate(c, seen)
         for i in range(c['runs']):
             n += 1
+            e = estimate(c, seen, i)
             total += e or 0
             out.append('%4d  %-22s run %d/%d  %-13s %6s s  %s' % (n, c['id'], i + 1, c['runs'], c['role'], e or '?',
-                                                                ' '.join(c['argv'])))
+                                                                ' '.join(c['argv'] + (c['later'] if i else []))))
     out.append('')
     for s, t in totals([c for c in plan if not only or c['system'] == only], seen).items():
         out.append('%-14s %2d cells %3d runs %6.0f min%s' % (s, t['cells'], t['runs'], t['seconds'] / 60,
@@ -462,23 +555,50 @@ def preflight(repo, root, systems, test_cmd=None, busy=port_busy, load=None):
     return why
 
 
-def check_record(c, rec, pins):
+def check_record(c, rec, pins, folder=None):
+    """Reasons to stop on this record. A reason that starts with `record:` concerns the harness (the whole pass stops);
+    any other one concerns the system or the cell. `folder`: the run folder, for the evidence of an expected INCONCLUSIVE."""
     why = []
     if not rec.get('counted'):
-        why.append('run.json does not say counted: true')
+        why.append('record: run.json does not say counted: true')
     if rec.get('harness_dirty'):
-        why.append('run.json says the harness files were dirty')
+        why.append('record: run.json says the harness files were dirty')
     v = rec.get('versions') or {}
     if c['system'] == 'puppetmaster' and (v.get('puppetmaster_ai') != pins['puppetmaster']['version']
                                           or v.get('wheel_sha256') != pins['puppetmaster']['wheel_sha256']):
-        why.append('Puppetmaster in the record is not the pin')
+        why.append('record: Puppetmaster in the record is not the pin')
     if c['system'] == 'paperclip' and v.get('server_commit') != pins['paperclip']['commit']:
-        why.append('Paperclip server commit in the record is not the pin')
+        why.append('record: Paperclip server commit in the record is not the pin')
     if c['baseline'] and rec.get('oracle') != 'PASS':
         why.append('baseline did not PASS (%s)' % rec.get('oracle'))
-    if rec.get('oracle') == 'INCONCLUSIVE' and (c['system'], c['fault'], c['variant']) not in EXPECT_INCONCLUSIVE:
-        why.append('INCONCLUSIVE: decide by hand, either a result or --discard with an allowed reason')
+    elif rec.get('oracle') == 'INCONCLUSIVE':
+        reason = EXPECT_INCONCLUSIVE.get((c['system'], c['fault'], c['variant']))
+        if not reason or not shows_reason(reason, folder):
+            why.append('INCONCLUSIVE%s: decide by hand, either a result or --discard with an allowed reason'
+                       % (' without the evidence of the registered reason' if reason else ''))
     return why
+
+
+def shows_reason(reason, folder):
+    """Does the run folder show the registered reason of an expected INCONCLUSIVE? Missing files: no."""
+    try:
+        with open(os.path.join(folder, 'ledger.jsonl')) as f:
+            led = [json.loads(x) for x in f if x.strip()]
+        with open(os.path.join(folder, 'verdict.json')) as f:
+            text = (json.load(f).get('evidence') or {}).get('reason') or ''
+    except (OSError, ValueError, TypeError):
+        return False
+    events = [r.get('event') for r in led]
+    if 'fault_fired' not in events:
+        return False
+    b = [r for r in led if r.get('node') == 'B']
+    if reason == NO_SECOND_DELIVERY:
+        return sum(r.get('event') == 'start' for r in b) == 1 and any(r.get('event') == 'effect' for r in b)
+    if reason == STOPPED_BEFORE_LATE:  # the old attempt never got to its late step
+        return (not any(r.get('event') in ('late_write', 'late_completion') or r.get('late') for r in led)
+                and not any(r.get('event') == 'end' and r.get('attempt') == 1 for r in b)
+                and any(r.get('event') == 'start' and r.get('attempt') == 2 for r in b))
+    return 'recovery was not exercised' in text
 
 
 def runs_done(repo, c):
@@ -529,38 +649,76 @@ def run_one(c, repo, root):
     return (new[-1] if new else None), r.returncode, (r.stderr or '')[-300:]
 
 
+def observed(repo, names):
+    """The longest window already watched by these runs of a cell (run.json `observe_min_s`)."""
+    out = 0
+    for n in names:
+        with open(os.path.join(repo, 'runs', n, 'run.json')) as f:
+            out = max(out, json.load(f).get('observe_min_s') or 0)
+    return out
+
+
 def execute(plan, repo, root, runner=run_one, pins=None, log=print, recheck=None, wait=time.sleep):
+    """Run what is left of the plan. A baseline that does not PASS stops the cells that need it (the default baseline:
+    its whole system); an INCONCLUSIVE that is not a registered one stops its system; a bad record stops the pass.
+    Records of earlier starts of the runner are judged again first, so a restart forgets no stop."""
     pins = pins or load_json('pins.json')
     recheck = recheck or (lambda r: r1.check_clean(r, ignore_prefix='runs/'))
-    stopped = set()  # (system, variant) whose baseline failed
+    failed_baselines, stopped_systems = set(), set()
+
+    def judge(c, name):
+        """0, or the exit code with which the whole pass ends."""
+        folder = os.path.join(repo, 'runs', name)
+        with open(os.path.join(folder, 'run.json')) as f:
+            rec = json.load(f)
+        why = check_record(c, rec, pins, folder)
+        if not why:
+            return 0, rec, why
+        if any(w.startswith('record:') for w in why):
+            return 4, rec, why
+        if c['baseline']:
+            failed_baselines.add(c['id'])
+        else:
+            stopped_systems.add(c['system'])
+        return 0, rec, why
+
     for c in plan:
-        if (c['system'], c['variant']) in stopped or (c['system'], '') in stopped:
-            continue
+        for name in runs_done(repo, c):
+            code, _, why = judge(c, name)
+            if why:
+                log('earlier run %s: %s' % (name, '; '.join(why)))
+            if code:
+                return code
+    for c in plan:
         for _ in range(len(runs_done(repo, c)), c['runs']):
+            if c['system'] in stopped_systems or failed_baselines & (set(c['needs']) | {c['id']}):
+                log('skipped %s: its system or a baseline it needs is stopped' % c['id'])
+                break
             why = recheck(repo)
             if why:
                 log('STOP before %s: %s' % (c['id'], why[0]))
                 return 3
             while check_load():
                 wait(30)
-            name, rc, err = runner(c, repo, root)
+            done = runs_done(repo, c)
+            if c.get('later') and observed(repo, done) >= LONG_S:
+                name, rc, err = runner(dict(c, argv=c['argv'] + c['later']), repo, root)
+            else:
+                name, rc, err = runner(c, repo, root)
             if not name:
                 log('STOP: %s produced no run folder (rc %s) %s' % (c['id'], rc, err))
                 return 3
-            with open(os.path.join(repo, 'runs', name, 'run.json')) as f:
-                rec = json.load(f)
-            why = check_record(c, rec, pins)
+            code, rec, why = judge(c, name)
             with open(os.path.join(repo, 'runs', 'counted_r2_log.jsonl'), 'a') as f:
                 f.write(json.dumps({'cell': c['id'], 'run': name, 'oracle': rec.get('oracle'), 'stop': why,
                                     'utc': datetime.datetime.now(datetime.timezone.utc).isoformat()}) + '\n')
             log('%s -> %s %s' % (c['id'], name, rec.get('oracle')))
             if why:
                 log('STOP: %s' % '; '.join(why))
-                if not c['baseline']:
-                    return 4
-                stopped.add((c['system'], c['variant']))
+                if code:
+                    return code
                 break
-    return 0
+    return 4 if failed_baselines or stopped_systems else 0
 
 
 def main(argv=None):

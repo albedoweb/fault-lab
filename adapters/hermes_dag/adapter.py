@@ -73,6 +73,8 @@ def config_text(port, store, max_turns=40, delegation=None, plugin_settings=None
             port, max_turns, deleg, store, sets))
 
 
+LEFT_TO_REVIEW = 'left work to review'  # oh-my-hermes' reply after a restart (I9: a reported reason)
+
 class HermesDag:
     system = 'hermes-dag'
 
@@ -339,6 +341,8 @@ class HermesDag:
         pl = self.payloads()
         last = pl[-1] if pl else {}
         out['last_payload'] = {k: last.get(k) for k in ('state', 'status_line', 'verdict', 'verdict_reasons', 'counts')}
+        if last.get('state') != 'done' and LEFT_TO_REVIEW in str(last.get('say')):
+            out['reason'] = str(last['say'])[:300]  # the reply tells the operator why the graph stands
         out['per_node_done'] = {n: bool(accepted.get(n)) for n in NODES}
         out['claims_done'] = last.get('state') == 'done' and all(out['per_node_done'].values())
         out['omh_state'] = last.get('state')

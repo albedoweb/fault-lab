@@ -54,7 +54,7 @@ class Plan(unittest.TestCase):
     def test_one_main_cell_per_fault_and_system(self):
         keys = [(c['system'], c['fault']) for c in self.plan if c['role'] == 'main']
         self.assertEqual(len(keys), len(set(keys)))
-        for system, faults_of, na in (('puppetmaster', faults.ORDER_PM, set()), ('paperclip', faults.ORDER_PC, set())):
+        for system, faults_of, na in (('puppetmaster', faults.ORDER_PM, {'F5b'}), ('paperclip', faults.ORDER_PC, set())):
             self.assertEqual({f for s, f in keys if s == system}, set(faults_of) - na, system)
 
     def test_labels_are_unique_and_mark_round_two(self):

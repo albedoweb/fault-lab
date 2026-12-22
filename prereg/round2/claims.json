@@ -7,8 +7,6 @@
   "PM-GATE": {"system": "puppetmaster", "file": "puppetmaster/gates.py", "lines": [3, 9], "quote": "state. Gates solve the other half: an agent can't mark its task COMPLETE just\nbecause it *thinks* it finished."},
   "PM-GATE-OPTIN": {"system": "puppetmaster", "file": "puppetmaster/gates.py", "lines": [9, 9], "quote": "Gate kinds (all opt-in via"},
   "PM-RETRY": {"system": "puppetmaster", "file": "docs/FAILURE_POLICY.md", "lines": [7, 8], "quote": "`retry(n)` counts policy retries separately from execution `attempts`. Each\nretry advances the task generation and is bounded by `n`"},
-  "PM-ONCE": {"system": "puppetmaster", "file": "docs/FLOWS.md", "lines": [12, 15], "quote": "**Exactly-once nodes.**"},
-  "PM-SHELL-ALO": {"system": "puppetmaster", "file": "docs/FLOWS.md", "lines": [70, 70], "quote": "At-least-once: keep commands idempotent."},
   "PM-CWD": {"system": "puppetmaster", "file": "puppetmaster/edit_admission.py", "lines": [99, 99], "quote": "cwd = Path(payload.get(\"cwd\") or Path.cwd()).expanduser().resolve()"},
   "PM-SCOPE": {"system": "puppetmaster", "file": "puppetmaster/edit_admission.py", "lines": [105, 106], "quote": "requested = [\".\"]"},
   "PM-ENV": {"system": "puppetmaster", "file": "puppetmaster/orchestrator.py", "lines": [3018, 3018], "quote": "stamp_worker_env(env, job_id=job_id, role=role)"},
@@ -30,9 +28,7 @@
   "MUL-GROUPS": {"system": "multica", "file": "apps/docs/content/docs/daemon-runtimes.mdx", "lines": [60, 60], "quote": "After a crash, the daemon checks for leftover groups on startup before recovering runs."},
   "MUL-TOKEN": {"system": "multica", "file": "apps/docs/content/docs/security-model.mdx", "lines": [38, 38], "quote": "The `MULTICA_TOKEN` handed to a run is bound to that agent and that run by the server"},
   "HK-MAXRUN": {"system": "hermes-kanban", "file": "apps/docs/content/en/user-guide/features/kanban-worker-lanes.md", "lines": [134, 135], "quote": "`task.max_runtime_seconds` hard-caps wall-clock time per run, regardless of PID liveness."},
-  "HD-RUNFILE": {"system": "hermes-dag", "file": "src/plugin_bundle/omh/dag_run.py", "lines": [11, 12], "quote": "One JSON file per run under ``<omh_home>/runtime/dag/<session key>/``"},
-  "OW-STREAM": {"system": "openworker", "file": "docs/harness/guides/providers.md", "lines": [225, 225], "quote": "incomplete streams cannot authorize tool execution."},
-  "OW-WORKTREE": {"system": "openworker", "file": "docs/harness/guides/subagents.md", "lines": [105, 105], "quote": "Shared workspaces use separate worktrees; independent sandboxes exchange changes"}
+  "HD-RUNFILE": {"system": "hermes-dag", "file": "src/plugin_bundle/omh/dag_run.py", "lines": [11, 12], "quote": "One JSON file per run under ``<omh_home>/runtime/dag/<session key>/``"}
  },
  "none_found": {
   "PM-NO-CHECK": "No claim found that a plain `shell` worker's exit 0 is checked against its output without an opt-in gate (searched docs/, README.md and puppetmaster/gates.py for gate, verify, completion).",
@@ -41,7 +37,7 @@
   "PC-NO-CHECK": "No claim found that `done` set by an agent is checked against its output without a review stage (searched docs/ for verify, review stage, done).",
   "PC-NO-TREE": "No claim found that a timeout kills processes that left the worker's process group (searched docs/ and the process adapter for process group, process tree, kill).",
   "PC-NO-ONCE": "No claim found of exactly-once side effects for a `process` worker (searched docs/ for idempot, exactly once, at least once).",
-  "PC-NO-SHARED": "No claim found that agents sharing one working directory are serialized or merged (searched docs/ and the process adapter for cwd, shared, lock).",
+  "PC-NO-SHARED": "No claim found that agents sharing one working directory are serialized or merged (searched docs/ and the process adapter for cwd, shared, lock, worktree, workspace). Paperclip has experimental isolated execution workspaces (git worktrees); the `process` adapter runs in `config.cwd` or the server's directory and does not read them (server/src/adapters/process/execute.ts:44, code reading at the pin).",
   "MUL-NO-TREE": "No claim found that processes which left the agent's process group are stopped (searched apps/docs/content/docs/*.mdx at v0.17.1 for process tree, process group, child processes, orphan; MUL-GROUPS speaks of process groups only).",
   "MUL-NO-SHARED": "No claim found about a late write into a shared directory (searched the same docs for shared file, shared directory, shared workspace).",
   "HK-NO-TREE": "No claim found that child processes of a worker are stopped (searched the kanban feature docs at v1.0.8 for process tree, process group, child processes, grandchild).",
