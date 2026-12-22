@@ -334,6 +334,9 @@ Also known before the freeze:
 - On Puppetmaster, A and B share one workspace and either may get it first. What the F15 and F16 runs show depends on
   that order: with B first, the healthy A waits and can be left `running` (I11 on A); with A first, only B is affected.
   The F15a trials read FAIL 2 and PASS 1; F16 read FAIL in both orders. Report the order beside each count.
+- Paperclip's continuation cap is per rolling hour, not a total. The 70-minute trial of F19 saw 7 starts in the first
+  2.2 minutes, no start until minute 60, then 6 more; the issue stayed `in_progress`. The F19 pass means "bounded per
+  hour", and must be published with those words.
 - The F15 pass on Puppetmaster rests on its record of a recovered or failed task, not on a message to a person.
 - Some constructs are ours and are marked: the escaped session in Paperclip F12, the two kills in Puppetmaster F12b, the
   `scoped` write scopes, the resume call `adopt` (a library call), the `F7 cli` sequence.
