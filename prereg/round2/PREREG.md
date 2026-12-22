@@ -259,4 +259,4 @@ All registered setups were run as trials on December 21, 2026. `cells.md` gives 
    recovered after about 21 s). *Recommendation: keep I11 for other nodes, and name the node in the result.*
 4. **"Recorded done" for the two new systems** (section 5). *Recommendation: confirm as written.*
 5. **Scope of the pass:** the whole plan, or main cells and baselines only. *Recommendation: the whole plan, unattended
-   overnight; maintainer notice with a 7-day window before publication, as in round 1.*
+   overnight. No waiting period before publishing reliability results (owner's decision, December 17).*
