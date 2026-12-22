@@ -331,6 +331,9 @@ Also known before the freeze:
   lifetime.
 - Several claim marks rest on code constants or comments rather than documentation (`PC-CAP`, `PC-REAPER`, `PM-ADOPT`,
   `PC-TIMER`, `PC-SILENCE`).
+- On Puppetmaster, A and B share one workspace and either may get it first. What the F15 and F16 runs show depends on
+  that order: with B first, the healthy A waits and can be left `running` (I11 on A); with A first, only B is affected.
+  The F15a trials read FAIL 2 and PASS 1; F16 read FAIL in both orders. Report the order beside each count.
 - The F15 pass on Puppetmaster rests on its record of a recovered or failed task, not on a message to a person.
 - Some constructs are ours and are marked: the escaped session in Paperclip F12, the two kills in Puppetmaster F12b, the
   `scoped` write scopes, the resume call `adopt` (a library call), the `F7 cli` sequence.
