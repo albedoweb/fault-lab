@@ -141,7 +141,7 @@ NO-CLAIM. A FAIL with NO-CLAIM is published as a property of the system, not as 
 ## 6. What the systems promise
 
 Quotes are at the pins, with file and line in `claims.json` and at the end of `cells.md`. A missing guard that the docs do
-not promise is reported as a property. Round-1 claims for the re-run block are unchanged (`claims/`).
+not promise is reported as a property.
 
 | Fault | Puppetmaster | Paperclip |
 | --- | --- | --- |
@@ -152,12 +152,23 @@ not promise is reported as a property. Round-1 claims for the re-run block are u
 | F7, F17 | `adopt`: "Finish a durable job whose coordinator died." (`orchestrator.py:485`); flows: "Exactly-once nodes" except shell nodes (`FLOWS.md:12-15`) | Lost runs are `process_lost` and retried once (`dev-plane-restart-hygiene.md:7`); orphan staleness 5 min (`heartbeat/recovery.ts:2538`) |
 | F12b | As F1. No claim found about a command that outlives its worker. | No claim found about a shared directory |
 | F15 | "Task leases recover stale workers." (`PRODUCTION.md:11`) | Output silence: suspicious after 5 min, critical after 15 (`recovery/service.ts:260-261`) |
-| F16 | As F15 and F2 | "Lost in-memory process handle, but child pid ... is still alive" (`heartbeat/recovery.ts:2838`); the limit is a timer in the server (`server-utils.ts:5148-5159`) |
+| F16 | As F15 and F2 | "Lost in-memory process handle, but child pid" (`heartbeat/recovery.ts:2838`); the limit is a timer in the server (`server-utils.ts:5148-5159`) |
 | F18 | Shell nodes are "At-least-once: keep commands idempotent." (`FLOWS.md:70`); `retry(n)` "is bounded by `n`" (`FAILURE_POLICY.md:7-8`) | No claim found of exactly-once effects |
 | F19 | As F18 | At most 6 automatic continuations per task and hour (`fresh-continuation-fallback.ts:84`) |
 
 F5, F8, F9 (Puppetmaster), F10, F11: no specific promise is tested; the invariants are ours and the result is reported as
 behaviour.
+
+Re-run block (`MUL-*`, `HK-*`, `HD-*`, `OW-*` in `claims.json`):
+
+| Problem | Claim at the newest version |
+| --- | --- |
+| Multica F2 | "Absolute time limit per run; `0` means no limit" (`environment-variables.mdx:303`). No claim found about processes that left the group. |
+| Multica F7b, F12 | "After a crash, the daemon checks for leftover groups on startup before recovering runs." (`daemon-runtimes.mdx:60`); on start it "reclaims runs that did not end cleanly" (`daemon-runtimes.mdx:126`) |
+| Hermes kanban F2 | "`task.max_runtime_seconds` hard-caps wall-clock time per run, regardless of PID liveness." (`kanban-worker-lanes.md:134-135`). No claim found about child processes. |
+| oh-my-hermes F7 | The run is kept in "One JSON file per run" (`dag_run.py:11`) |
+| OpenWorker F3, F4 | No claim found |
+| OpenWorker F5b, F6 | "incomplete streams cannot authorize tool execution." (`providers.md:225`); "Shared workspaces use separate worktrees" (`subagents.md:105`). Both at commit `83dc779`, older than the package tested. |
 
 ## 7. Observation windows and settings
 
@@ -215,6 +226,9 @@ All registered setups were run as trials on December 21, 2026. `cells.md` gives 
   originals are kept, with `verdict.r2prereg.json` and `verdict.r2rules.json` beside them.
 - Trials include harness defects that are fixed: three Puppetmaster runs with no `fault_fired` line, two Paperclip review
   baselines, one Multica baseline with too short an idle limit, two oh-my-hermes baselines. They show as INCONCLUSIVE.
+- Checks of the harness itself are among the trials: six baselines through the runner's environment
+  (`r2-latest-envcheck.*`) and one more Paperclip F15b run that confirmed the harness logs the warning (first seen 306 s
+  after the fault). All passed.
 - One Paperclip F15a trial did not record what an operator sees; it reads INCONCLUSIVE under I14.
 - Cells with windows longer than in the trials: Paperclip F15a, F15b, F16 main and `limit`. The F15 flags and the F16
   state were seen in shorter windows.

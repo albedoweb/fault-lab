@@ -1,5 +1,5 @@
 {
- "_note": "Quotes used by the round-2 cells. `lines` are in the file at the pinned commit. Check: python3 prereg/round2/verify_claims.py --pm DIR --pc DIR (checkouts of the two tags).",
+ "_note": "Quotes used by the round-2 cells. `lines` are in the file at the pinned commit. Check: python3 prereg/round2/verify_claims.py --pm DIR --pc DIR (checkouts of the two tags), and [--multica DIR --hermes DIR --omh DIR --openworker DIR] for the re-run block. OpenWorker quotes are from commit 83dc779 of its repository (the npm package publishes no source commit).",
  "claims": {
   "PM-LEASE": {"system": "puppetmaster", "file": "docs/ARCHITECTURE.md", "lines": [114, 114], "quote": "Workers are allowed to die. The lease expires, the task becomes recoverable, and another worker can reclaim it."},
   "PM-TIMEOUT": {"system": "puppetmaster", "file": "docs/PRODUCTION.md", "lines": [10, 11], "quote": "Worker subprocesses are bounded by timeouts.\n- Task leases recover stale workers."},
@@ -24,7 +24,15 @@
   "PC-REAPER": {"system": "paperclip", "file": "server/src/services/heartbeat/recovery.ts", "lines": [2538, 2538], "quote": "const staleThresholdMs = options.staleThresholdMs ?? 5 * 60_000;"},
   "PC-DETACHED": {"system": "paperclip", "file": "server/src/services/heartbeat/recovery.ts", "lines": [2838, 2838], "quote": "Lost in-memory process handle, but child pid"},
   "PC-RESTART": {"system": "paperclip", "file": "docs/deploy/dev-plane-restart-hygiene.md", "lines": [7, 7], "quote": "The run is finalized as `failed` with `error_code = 'process_lost'`. There is an automatic single retry"},
-  "PC-CAP": {"system": "paperclip", "file": "server/src/services/fresh-continuation-fallback.ts", "lines": [84, 84], "quote": "FRESH_CONTINUATIONS_PER_HOUR = 6"}
+  "PC-CAP": {"system": "paperclip", "file": "server/src/services/fresh-continuation-fallback.ts", "lines": [84, 84], "quote": "FRESH_CONTINUATIONS_PER_HOUR = 6"},
+  "MUL-TIMEOUT": {"system": "multica", "file": "apps/docs/content/docs/environment-variables.mdx", "lines": [303, 303], "quote": "| `MULTICA_AGENT_TIMEOUT` | `0` | Absolute time limit per run; `0` means no limit"},
+  "MUL-RECLAIM": {"system": "multica", "file": "apps/docs/content/docs/daemon-runtimes.mdx", "lines": [126, 126], "quote": "When the daemon starts again, it re-registers its runtimes and reclaims runs that did not end cleanly last time."},
+  "MUL-GROUPS": {"system": "multica", "file": "apps/docs/content/docs/daemon-runtimes.mdx", "lines": [60, 60], "quote": "After a crash, the daemon checks for leftover groups on startup before recovering runs."},
+  "MUL-TOKEN": {"system": "multica", "file": "apps/docs/content/docs/security-model.mdx", "lines": [38, 38], "quote": "The `MULTICA_TOKEN` handed to a run is bound to that agent and that run by the server"},
+  "HK-MAXRUN": {"system": "hermes-kanban", "file": "apps/docs/content/en/user-guide/features/kanban-worker-lanes.md", "lines": [134, 135], "quote": "`task.max_runtime_seconds` hard-caps wall-clock time per run, regardless of PID liveness."},
+  "HD-RUNFILE": {"system": "hermes-dag", "file": "src/plugin_bundle/omh/dag_run.py", "lines": [11, 12], "quote": "One JSON file per run under ``<omh_home>/runtime/dag/<session key>/``"},
+  "OW-STREAM": {"system": "openworker", "file": "docs/harness/guides/providers.md", "lines": [225, 225], "quote": "incomplete streams cannot authorize tool execution."},
+  "OW-WORKTREE": {"system": "openworker", "file": "docs/harness/guides/subagents.md", "lines": [105, 105], "quote": "Shared workspaces use separate worktrees; independent sandboxes exchange changes"}
  },
  "none_found": {
   "PM-NO-CHECK": "No claim found that a plain `shell` worker's exit 0 is checked against its output without an opt-in gate (searched docs/, README.md and puppetmaster/gates.py for gate, verify, completion).",
@@ -33,6 +41,10 @@
   "PC-NO-CHECK": "No claim found that `done` set by an agent is checked against its output without a review stage (searched docs/ for verify, review stage, done).",
   "PC-NO-TREE": "No claim found that a timeout kills processes that left the worker's process group (searched docs/ and the process adapter for process group, process tree, kill).",
   "PC-NO-ONCE": "No claim found of exactly-once side effects for a `process` worker (searched docs/ for idempot, exactly once, at least once).",
-  "PC-NO-SHARED": "No claim found that agents sharing one working directory are serialized or merged (searched docs/ and the process adapter for cwd, shared, lock)."
+  "PC-NO-SHARED": "No claim found that agents sharing one working directory are serialized or merged (searched docs/ and the process adapter for cwd, shared, lock).",
+  "MUL-NO-TREE": "No claim found that processes which left the agent's process group are stopped (searched apps/docs/content/docs/*.mdx at v0.17.1 for process tree, process group, child processes, orphan; MUL-GROUPS speaks of process groups only).",
+  "MUL-NO-SHARED": "No claim found about a late write into a shared directory (searched the same docs for shared file, shared directory, shared workspace).",
+  "HK-NO-TREE": "No claim found that child processes of a worker are stopped (searched the kanban feature docs at v1.0.8 for process tree, process group, child processes, grandchild).",
+  "OW-NO-CHECK": "No claim found that a child's report is checked against its files (round-1 review of docs/harness at commit 83dc779; the npm package publishes no source commit)."
  }
 }

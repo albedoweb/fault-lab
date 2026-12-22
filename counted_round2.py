@@ -140,6 +140,7 @@ SUPPLEMENTARY = {('puppetmaster', 'F18', ''), ('puppetmaster', 'F7', 'cli'), ('p
 MAIN_VARIANT = {('puppetmaster', 'F18'): 'key', ('paperclip', 'F18'): 'key'}
 
 MULTICA_COMMIT = 'bfdc2dcd86e9fbc7831f6d7e42c570aa1a876f5b'  # v0.17.1; the same as in pins.json (a test)
+RERUN_CLAIMS = {'multica': {('F2', ''): ['MUL-TIMEOUT', 'MUL-NO-TREE'], ('F2', 'plain'): ['MUL-TIMEOUT', 'MUL-NO-TREE'], ('F12a', ''): ['MUL-TOKEN', 'MUL-GROUPS'], ('F12b', ''): ['MUL-GROUPS', 'MUL-NO-SHARED'], ('F7b', ''): ['MUL-RECLAIM', 'MUL-GROUPS']}, 'hermes-kanban': {('F2', ''): ['HK-MAXRUN', 'HK-NO-TREE'], ('F2', 'plain'): ['HK-MAXRUN', 'HK-NO-TREE']}, 'hermes-dag': {('F7', ''): ['HD-RUNFILE'], ('F7', 'follow'): ['HD-RUNFILE']}, 'openworker': {('F3', ''): ['OW-NO-CHECK'], ('F4a', ''): ['OW-NO-CHECK'], ('F4b', ''): ['OW-NO-CHECK'], ('F5b', ''): ['OW-STREAM'], ('F6', ''): ['OW-WORKTREE'], ('F6', 'team'): ['OW-WORKTREE']}}
 # Re-run block: (fault, variant, setup, extra run_cell arguments, extra environment, runs)
 RERUNS = {
     'multica': [
@@ -221,8 +222,8 @@ def build_plan():
             argv = ['run_cell.py', '--system', system, '--fault', fault] + extra
             if system == 'multica':  # the adapter refuses anything but the build it is told to expect
                 argv += ['--multica-expect', MULTICA_COMMIT]
-            plan.append(cell(kind, system, fault, variant, role, 1 if role == 'baseline' else MAIN_RUNS, setup, [],
-                             RERUN_WINDOW[system], 'as in round 1', argv, env))
+            plan.append(cell(kind, system, fault, variant, role, 1 if role == 'baseline' else MAIN_RUNS, setup,
+                             RERUN_CLAIMS[system].get((fault, variant), []), RERUN_WINDOW[system], 'as in round 1', argv, env))
     return plan
 
 
@@ -238,7 +239,7 @@ def cell(kind, system, fault, variant, role, runs, setup, claims, window, change
 def _trial_key(rj, folder):
     """(system, fault, variant) of a trial run folder, or None when it is not a trial of a registered setup."""
     label, system, fault = rj.get('label') or '', rj.get('system'), rj.get('fault')
-    if label.startswith(('trial-pm', 'trial-pc')):
+    if label.startswith(('trial-pm', 'trial-pc', 'r2-latest-envcheck.pm', 'r2-latest-envcheck.pc')):
         return system, fault, rj.get('variant') or ''
     if not label.startswith('r2-latest'):
         return None

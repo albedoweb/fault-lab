@@ -34,6 +34,18 @@ class Plan(unittest.TestCase):
         hours = sum(t['seconds'] for t in r2.totals(self.plan, self.seen).values()) / 3600
         self.assertIn('**%d cells, %d runs, about %.1f hours**' % (len(self.plan), runs, hours), read('PREREG.md'))
 
+    def test_every_quote_in_the_prereg_is_a_checked_claim(self):
+        flat = lambda t: ' '.join(t.replace('**', '').split())
+        quotes = [flat(c['quote']) for c in r2.load_json('claims.json')['claims'].values()]
+        text = read('PREREG.md')
+        section = text[text.index('### Shared workspace'):text.index('## 4.')] + text[text.index('## 6.'):text.index('## 7.')]
+        found = re.findall(r'"([^"]{12,})"', re.sub(r'`[^`]*`', lambda m: '' if '"' in m.group() else m.group(), flat(section))) + re.findall(r'`((?:const |cwd = |requested = )[^`]+)`', section)
+        self.assertGreater(len(found), 8)
+        for q in found:
+            if q in ('No claim found', 'no claim found'):
+                continue
+            self.assertTrue(any(flat(q).rstrip('.') in x for x in quotes), q)
+
     def test_every_main_cell_runs_three_times_and_the_rest_as_registered(self):
         want = {'main': 3, 'option': 3, 'baseline': 1, 'supplementary': 1}
         for c in self.plan:
