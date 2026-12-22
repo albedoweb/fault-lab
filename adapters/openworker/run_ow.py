@@ -195,9 +195,10 @@ def main(argv=None):
         # ---- oracle -------------------------------------------------------------------------------------------
         t = time.time()
         if not start_failed:
+            from run_cell import round_of  # local, as the other use of run_cell below
             r = sh(sys.executable, os.path.join(REPO, 'oracle', 'oracle.py'), '--run-dir', run_dir, '--workspace', ws,
                    '--fault', a.fault, '--system', 'openworker',
-                   '--claim-quote-id', ('ow-%s-1' % faults.family(a.fault).lower()) if a.fault != 'none' else '', '--round', str(run_cell.round_of(a.label)))
+                   '--claim-quote-id', ('ow-%s-1' % faults.family(a.fault).lower()) if a.fault != 'none' else '', '--round', str(round_of(a.label)))
             if r.returncode:
                 notes.append('oracle crashed: ' + r.stderr[-500:])
         else:

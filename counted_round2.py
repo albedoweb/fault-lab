@@ -245,8 +245,8 @@ RERUNS = {
         ('F4a', '', 'lead stamp', [], {}),
         ('F4b', '', 'lead stamp', [], {}),
         ('F5b', '', 'lead stamp; B\'s turn ends with text and no tool call', [], {}),
-        ('F6', '', '`workspace` omitted (OpenWorker\'s default); our command tool runs in the team directory', ['--ow-workspace', 'omitted'], {}),
-        ('F6', 'team', '`workspace` team; our command tool runs in the team directory', ['--ow-workspace', 'team'], {}),
+        ('F6', '', '`workspace` omitted (OpenWorker\'s default); OpenWorker assigns each member the run\'s directory and our command tool runs there', ['--ow-workspace', 'omitted'], {}),
+        ('F6', 'team', '`workspace` team; OpenWorker assigns each member the run\'s directory and our command tool runs there', ['--ow-workspace', 'team'], {}),
     ],
 }
 

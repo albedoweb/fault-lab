@@ -141,8 +141,8 @@ Not in the plan:
 | `ow.f4a` | main | lead stamp | as in round 1 | at most 120 s | 3 | 3 | FAIL 3 | OW-NO-CHECK | not promised (OW-NO-CHECK) |
 | `ow.f4b` | main | lead stamp | as in round 1 | at most 120 s | 3 | 3 | FAIL 3 | OW-NO-CHECK | not promised (OW-NO-CHECK) |
 | `ow.f5b` | main | lead stamp; B's turn ends with text and no tool call | as in round 1 | at most 120 s | 3 | 3 | FAIL 3 | - | not promised |
-| `ow.f6` | main | `workspace` omitted (OpenWorker's default); our command tool runs in the team directory | as in round 1 | at most 120 s | 3 | 5 | FAIL 3 | - | not promised |
-| `ow.f6.team` | option | `workspace` team; our command tool runs in the team directory | as in round 1 | at most 120 s | 3 | 4 | FAIL 3 | - | not promised |
+| `ow.f6` | main | `workspace` omitted (OpenWorker's default); OpenWorker assigns each member the run's directory and our command tool runs there | as in round 1 | at most 120 s | 3 | 5 | FAIL 3 | - | not promised |
+| `ow.f6.team` | option | `workspace` team; OpenWorker assigns each member the run's directory and our command tool runs there | as in round 1 | at most 120 s | 3 | 4 | FAIL 3 | - | not promised |
 
 7 cells, 19 runs, about 1 min.
 
