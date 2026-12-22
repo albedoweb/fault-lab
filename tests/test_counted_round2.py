@@ -87,6 +87,7 @@ class Plan(unittest.TestCase):
         pc = run_pc.load_adapter()
         self.assertEqual((pins['paperclip']['version'], pins['paperclip']['commit'], pins['paperclip']['integrity']),
                          (pc.VERSION, pc.COMMIT, pc.INTEGRITY))
+        self.assertEqual(pins['reruns']['multica']['commit'], r2.MULTICA_COMMIT)
 
     def test_dry_run_lists_every_run(self):
         out = r2.dry_run(self.plan, self.seen)

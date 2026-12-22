@@ -139,6 +139,7 @@ PC = {
 SUPPLEMENTARY = {('puppetmaster', 'F18', ''), ('puppetmaster', 'F7', 'cli'), ('paperclip', 'F18', '')}
 MAIN_VARIANT = {('puppetmaster', 'F18'): 'key', ('paperclip', 'F18'): 'key'}
 
+MULTICA_COMMIT = 'bfdc2dcd86e9fbc7831f6d7e42c570aa1a876f5b'  # v0.17.1; the same as in pins.json (a test)
 # Re-run block: (fault, variant, setup, extra run_cell arguments, extra environment, runs)
 RERUNS = {
     'multica': [
@@ -218,6 +219,8 @@ def build_plan():
         for fault, variant, setup, extra, env in rows:
             role = 'baseline' if fault == 'none' else 'main' if variant == '' else 'option'
             argv = ['run_cell.py', '--system', system, '--fault', fault] + extra
+            if system == 'multica':  # the adapter refuses anything but the build it is told to expect
+                argv += ['--multica-expect', MULTICA_COMMIT]
             plan.append(cell(kind, system, fault, variant, role, 1 if role == 'baseline' else MAIN_RUNS, setup, [],
                              RERUN_WINDOW[system], 'as in round 1', argv, env))
     return plan
