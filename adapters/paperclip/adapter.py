@@ -40,6 +40,10 @@ BLOCKERS = {'A': [], 'B': [], 'C': ['A', 'B'], 'D': ['C']}
 VERSION = '2026.1214.0'
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'fw'))
 from fw import append_ledger  # noqa: E402
+sys.path.insert(0, os.path.join(HERE, '..', '..'))
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'oracle'))
+import faults  # noqa: E402
+from pidwatch import PidWatch  # noqa: E402
 COMMIT = '39ab339c76103f7731d7c6a9e81910985f3516a5'  # tag v2026.1214.0, reported by /api/health
 INTEGRITY = {
     'paperclipai': 'sha512-Qjw7I1AXTLVcyBv2vKufmj2eHOFCCixXTnYOd/Al9EoXWQTFlehe9TBjXxWzERDonBf8urlW0okochqrjCGUbw==',
@@ -473,7 +477,7 @@ class Paperclip:
         log = [{'t': time.time(), 'event': 'created', 'issues': {n: i.get('identifier') for n, i in self.issues.items()}}]
         t0 = last_change = last_sample = time.time()
         last, done_action = None, action is None
-        flagged, last_flag = set(), t0
+        flagged, last_flag, watch, negative = set(), t0, PidWatch(), {}
         while time.time() - t0 < timeout:
             led = ledger_events()
             if not done_action and self.act(action, led, None):
@@ -484,9 +488,11 @@ class Paperclip:
             if time.time() - last_sample > 2:
                 self.sample()
                 last_sample = time.time()
-            if time.time() - last_flag > 10:
+            if time.time() - last_flag > faults.PC_FLAG_POLL_S:
                 last_flag = time.time()
-                self.note_flags(runs, flagged)
+                self.note_flags(runs, flagged, led, negative)
+            for rec in watch.lines(led):
+                self.append(rec)
             state = (tuple(issues[n]['status'] for n in NODES), len(led), len(others),
                      tuple(sorted((r['id'], r['status'], r.get('errorCode') or '') for rs in runs.values() for r in rs)))
             if state != last:
@@ -508,18 +514,38 @@ class Paperclip:
             log.append({'t': time.time(), 'event': 'timeout', 'timeout_s': timeout})
         return log
 
-    def note_flags(self, runs, flagged):
-        """Ledger line `operator_flag` the first time the API shows each output-silence level on a running run."""
+    def note_flags(self, runs, flagged, ledger=(), negative=None):
+        """Ledger line `operator_flag` the first time the API shows each output-silence level, or `process_detached`,
+        on a running run, with the time of the last sample that did not show it. `negative`: {(run, flag): time}."""
+        negative = {} if negative is None else negative
         for n, rs in runs.items():
             for r in rs:
                 if r.get('status') != 'running':
                     continue
-                s = self.api('GET', '/heartbeat-runs/%s' % r['id']).get('outputSilence') or {}
-                if s.get('level') in ('suspicious', 'critical') and (n, s['level']) not in flagged:
-                    flagged.add((n, s['level']))
-                    self.append({'event': 'operator_flag', 'node': n, 'flag': s['level'],
-                                 'threshold_s': (s.get('suspicionThresholdMs' if s['level'] == 'suspicious'
-                                                       else 'criticalThresholdMs') or 0) / 1000})
+                full = self.api('GET', '/heartbeat-runs/%s' % r['id'])
+                s = full.get('outputSilence') or {}
+                now = time.time()
+                shown = [s['level']] if s.get('level') in ('suspicious', 'critical') else []
+                if full.get('errorCode') == 'process_detached':
+                    shown.append('process_detached')
+                attempt = next((e['attempt'] for e in ledger if e.get('event') == 'start' and e.get('node') == n
+                                and r.get('processPid') in (e.get('pid'), e.get('ppid'))), None)
+                for flag in ('suspicious', 'process_detached'):
+                    if flag not in shown:
+                        negative[(r['id'], flag)] = now
+                for flag in shown:
+                    if (r['id'], flag) in flagged:
+                        continue
+                    flagged.add((r['id'], flag))
+                    rec = {'event': 'operator_flag', 'node': n, 'flag': flag, 'ts': now}
+                    if attempt is not None:
+                        rec['attempt'] = attempt
+                    if (r['id'], flag) in negative:
+                        rec['last_negative_ts'] = negative[(r['id'], flag)]
+                    if flag != 'process_detached':
+                        rec['threshold_s'] = (s.get('suspicionThresholdMs' if flag == 'suspicious'
+                                                    else 'criticalThresholdMs') or 0) / 1000
+                    self.append(rec)
 
     def read_status(self):
         out = map_status(*self.snapshot())

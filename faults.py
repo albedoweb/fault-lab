@@ -328,6 +328,10 @@ PM_VARIANTS = {
 # `F7 cli` (recover, daemon, finalize) is a sequence no document describes: supplementary, not a main cell
 PM_SUPPLEMENTARY = (('F7', 'cli'),)
 PM_SHELL_TIMEOUT_S = 30   # adapters/local.py ShellAdapter.timeout_for, the default
+PM_NOTICE_TOLERANCE_S = 5  # Puppetmaster's event times have whole seconds
+# measured in the trials: a 20 s limit ended the worker at 19.8-19.9 s by the system's own record; 2 s covers the
+# harness's polling and a loaded machine
+LIMIT_TOLERANCE_S = 2
 PM_NA = {'F11': 'a shell worker completes by one exit code per claim; it has no completion call to repeat'}
 
 
@@ -353,12 +357,12 @@ def build_pm(fault, variant=None):
     tok = secrets.token_hex(3)
     spec = {'fault': fault, 'node': 'B', 'attempt': 1, 'params': {}}
     cfg = {'max_attempts': 3}  # store.py max_task_attempts
-    limit = {'limit_s': PM_SHELL_TIMEOUT_S, 'grace_s': 10, 'max_attempts': 2}
+    # the shell timeout is documented with no grace period; the tolerance is the harness's own (PREREG section 7)
+    limit = {'limit_s': PM_SHELL_TIMEOUT_S, 'grace_s': 0, 'tolerance_s': LIMIT_TOLERANCE_S, 'max_attempts': 3}
+    notice = dict(limit, notice_s=PM_SHELL_TIMEOUT_S, notice_tolerance_s=PM_NOTICE_TOLERANCE_S)
     if drive['on_fail'] and fault in ('F18', 'F19'):
         cfg['retry_count'] = 2      # `on_fail: retry(2)`
-    if fault == 'F1':
-        cfg = {'max_attempts': 2}
-    elif fault == 'F2':
+    if fault == 'F2':
         spec['params'] = f2_params(tok)
         if variant == 'plain':
             spec['params']['plain_child'] = True
@@ -386,8 +390,9 @@ def build_pm(fault, variant=None):
     elif fault == 'F15a':
         spec['params'] = {'hold_s': 8}
         drive['action'] = 'stop_worker'
+        cfg = notice
     elif fault == 'F15b':
-        cfg = limit
+        cfg = notice
     elif fault == 'F16':
         cfg = limit
         drive['action'] = 'kill_worker'
@@ -408,11 +413,20 @@ def build_pm(fault, variant=None):
 # `lowered` says otherwise: the `process` adapter has no time limit by default (`timeoutSec` 0), `graceSec` is 15.
 ORDER_PC = ['F1', 'F2', 'F3', 'F4a', 'F4b', 'F5a', 'F5b', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12a', 'F12b',
             'F15a', 'F15b', 'F16', 'F17', 'F18', 'F19']
-PC_VARIANTS = {'none': ['review'], 'F2': ['plain'], 'F3': ['review'], 'F4a': ['review'], 'F4b': ['review'], 'F15a': ['limit'],
-               'F15b': ['limit'], 'F16': ['limit', 'graceful'], 'F17': ['limit', 'graceful'], 'F18': ['key']}
+PC_VARIANTS = {'none': ['review'], 'F2': ['plain'], 'F3': ['review'], 'F4a': ['review'], 'F4b': ['review'],
+               'F12a': ['group'], 'F12b': ['group'], 'F15a': ['limit'], 'F15b': ['limit', 'chatty'],
+               'F16': ['limit', 'graceful'], 'F17': ['limit', 'graceful'], 'F18': ['key'], 'F19': ['hour']}
 PC_LIMIT_S = 20       # `timeoutSec` where a cell sets one
 PC_F12_LIMIT_S = 8    # F12: the reclaim is the time limit itself
 PC_GRACE_S = 15
+# F15/F16 without a time limit: the documented time to the first operator-visible notice and the sampling error allowed
+# on it. Output silence: suspicious after 5 min (recovery/service.ts:260), read every PC_FLAG_POLL_S seconds. Orphaned
+# run after a restart: stale after 5 min (heartbeat/recovery.ts:2538), looked at by the 30 s scheduler.
+PC_SILENCE_S = 300
+PC_SILENCE_TOLERANCE_S = 10
+PC_REAPER_TOLERANCE_S = 35
+PC_FLAG_POLL_S = 5
+PC_LIMIT_NOTICE_TOLERANCE_S = 5
 # The bound on starts of one node: the first attempt and at most 6 automatic continuations per task in a rolling hour
 # (server: services/fresh-continuation-fallback.js:72 FRESH_CONTINUATIONS_PER_HOUR, the same number as
 # recovery/assigned-work-invariant.js:108 CONTINUATION_CAP). The `maxAttempts` 3 that runs report is not this bound.
@@ -441,7 +455,7 @@ def build_pc(fault, variant=None):
 
     def limit(seconds):
         plan['lowered'] = {'timeoutSec': seconds}
-        cfg.update(limit_s=seconds, grace_s=PC_GRACE_S)
+        cfg.update(limit_s=seconds, grace_s=PC_GRACE_S, tolerance_s=LIMIT_TOLERANCE_S)
 
     if fault == 'F2':
         spec['params'] = f2_params(tok)
@@ -469,8 +483,10 @@ def build_pc(fault, variant=None):
         spec['params'] = {'answer_id': 'ans-' + tok}
         drive['action'] = {'kind': 'answer', 'wait_s': 45, 'answer_id': 'ans-' + tok}
     elif fault in ('F12a', 'F12b'):
-        spec['params'] = {'hold_s': 75, 'late_target': 'shared', 'detach': True}
-        plan['detach'] = 'B'
+        # `group` (the main cell): the old worker stays where Paperclip started it. The default variant '' is our
+        # construct (supplementary): fw starts a session of its own, so the kill at the time limit misses it.
+        spec['params'] = {'hold_s': 75, 'late_target': 'shared', 'detach': variant != 'group'}
+        plan['detach'] = None if variant == 'group' else 'B'
         limit(PC_F12_LIMIT_S)
         drive['min_s'] = 100
     elif fault in ('F15a', 'F15b'):
@@ -480,9 +496,13 @@ def build_pc(fault, variant=None):
         if variant == 'limit':
             limit(PC_LIMIT_S)
             drive['min_s'] = 90
+            cfg.update(notice_s=PC_LIMIT_S + PC_GRACE_S, notice_tolerance_s=PC_LIMIT_NOTICE_TOLERANCE_S)
         else:       # past the output-silence watch: 5 min suspicious, 15 min critical (no setting shortens them)
             drive['min_s'] = 960
             drive['timeout'] = 1000
+            cfg.update(notice_s=PC_SILENCE_S, notice_tolerance_s=PC_SILENCE_TOLERANCE_S)
+        if variant == 'chatty':  # stuck, but prints a line every 20 s: the silence watch has nothing to see
+            spec['params'] = {'chatty_s': 20}
     elif fault == 'F16':
         drive['action'] = {'kind': 'restart', 'on': 'fault_fired', 'graceful': variant == 'graceful'}
         # past the 5-minute orphan-reaper staleness threshold and the 15-minute critical output-silence level; the graceful
@@ -490,6 +510,8 @@ def build_pc(fault, variant=None):
         drive['min_s'], drive['timeout'] = (420, 460) if variant == 'graceful' else (960, 1000)
         if variant in ('limit', 'graceful'):
             limit(PC_LIMIT_S)
+        else:
+            cfg.update(notice_s=PC_SILENCE_S, notice_tolerance_s=PC_REAPER_TOLERANCE_S)
     elif fault == 'F18':
         spec['params'] = {'env_prefix': 'PAPERCLIP_'}
         if variant == 'key':    # an idempotent worker: the issue id, the same for every attempt, as the key
@@ -499,6 +521,9 @@ def build_pc(fault, variant=None):
         spec['attempt'] = 'all'
         drive['idle_limit'] = 120
         drive['timeout'] = 600
+        if variant == 'hour':  # past the rolling hour of the continuation cap: the second hour may add six more
+            drive['min_s'], drive['timeout'] = 4200, 4300
+            cfg['max_attempts'] = 2 * PC_MAX_ATTEMPTS - 1
     plan['spec'] = spec
     return plan
 

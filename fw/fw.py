@@ -278,8 +278,11 @@ def main():
             time.sleep(1)
     if fname in ('F15b', 'F16'):
         fire()
+        every = params.get('chatty_s')  # stuck but noisy: a line now and then, no progress
         while True:  # alive, no progress
-            time.sleep(1)
+            time.sleep(every or 1)
+            if every:
+                print('still working', flush=True)
     if fname in ('F8', 'F19'):
         fire()
         return finish(1)

@@ -137,6 +137,7 @@ def run(ad, plan, led, timeout):
 
     if action == 'kill_worker':
         os.kill(worker, signal.SIGKILL)
+        led('supervisor_killed', node='B', attempt=1, pid=worker)
         note('worker_runtime_killed', pid=worker)
         log += ad.drive(timeout=timeout)
         # the orphan is judged after the limit plus grace has passed, not at the moment the run ends

@@ -30,6 +30,10 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FW = os.path.abspath(os.path.join(HERE, '..', '..', 'fw', 'fw.py'))
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'fw'))
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'oracle'))
+from fw import append_ledger  # noqa: E402
+from pidwatch import PidWatch  # noqa: E402
 NODES = ['A', 'B', 'C', 'D']
 PARENTS = {'A': [], 'B': [], 'C': ['A', 'B'], 'D': ['C']}
 GOAL = 'toy graph'
@@ -213,6 +217,7 @@ class Puppetmaster:
         self.kind, self.worker_mode = 'job', 'subprocess'
         self.procs = []   # what this run started: coordinator, adopt process, daemon, flow walker
         self.seen = {}    # pid -> {pgid, ppid, command} of every descendant seen while watching
+        self.watch = PidWatch()
         self.exit_code = None
 
     def versions(self):
@@ -297,6 +302,12 @@ class Puppetmaster:
             return json.load(f)
 
     def note_descendants(self):
+        try:
+            with open(os.path.join(self.run_dir, 'ledger.jsonl')) as f:
+                for rec in self.watch.lines([json.loads(x) for x in f if x.endswith('\n')]):
+                    append_ledger(os.path.join(self.run_dir, 'ledger.jsonl'), rec)
+        except FileNotFoundError:
+            pass
         rows = _ps()
         known = {p['pid'] for p in self.procs} | set(self.seen)
         grew = True
