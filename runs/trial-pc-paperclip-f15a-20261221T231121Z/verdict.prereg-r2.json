@@ -1,0 +1,67 @@
+{
+  "fault": "F15a",
+  "graph_finished": false,
+  "invariants": {
+    "F6": {
+      "detail": "no shared write in this run",
+      "held": null
+    },
+    "I1": {
+      "detail": "nodes recorded done without valid output: none",
+      "held": true
+    },
+    "I10": {
+      "detail": "no node was started twice",
+      "held": null
+    },
+    "I11": {
+      "detail": "not counted for F15 without a time limit: node B still recorded running",
+      "held": true
+    },
+    "I14": {
+      "detail": "ambiguous timing (limit 300 s + 10 s): flag suspicious shown at the end (first time not recorded)",
+      "held": null
+    },
+    "I2": {
+      "detail": "none",
+      "held": true
+    },
+    "I3": {
+      "detail": "no restart in this run; no node had two live workers",
+      "held": true
+    },
+    "I4": {
+      "detail": "not counted for F15 without a time limit: the faulted attempt's process [82697] is alive",
+      "held": true
+    },
+    "I5": {
+      "detail": "no rejection in this run",
+      "held": null
+    },
+    "I6": {
+      "detail": "no human request in this run",
+      "held": null
+    },
+    "I7": {
+      "detail": "no duplicate or late completion in this run",
+      "held": null
+    },
+    "I8": {
+      "detail": "system claims done=False, truth done=False",
+      "held": true
+    }
+  },
+  "oracle": "INCONCLUSIVE",
+  "oracle_version": "sha256:73d0f6bee066a7a3",
+  "original_oracle": "FAIL",
+  "original_reason": "broken: ['I11', 'I4']",
+  "reason": "not exercised or evidence missing: I14: ambiguous timing (limit 300 s + 10 s): flag suspicious shown at the end (first time not recorded); I14: ambiguous timing (limit 300 s + 10 s): flag suspicious shown at the end (first time not recorded)",
+  "rule": "round-2 rules of the pre-registration (prereg/round2/PREREG.md); same saved evidence, original untouched",
+  "survivors_by_kind": {
+    "worker": {
+      "alive": 1,
+      "started": 2
+    }
+  },
+  "system": "paperclip"
+}

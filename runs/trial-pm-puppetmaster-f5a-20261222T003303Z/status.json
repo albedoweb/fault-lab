@@ -1,0 +1,57 @@
+{
+  "claims_done": false,
+  "failures": [
+    {
+      "event": "worker.failed_task",
+      "failure": "verification_failed",
+      "role": "B"
+    }
+  ],
+  "job_status": "failed",
+  "open_nodes": [],
+  "per_node_done": {
+    "A": true,
+    "B": false,
+    "C": false,
+    "D": false
+  },
+  "run_exit_code": 2,
+  "run_open": false,
+  "status_text": "job failed; A=complete B=failed C=failed D=failed; run exit 2: error: swarm exited with incomplete tasks: B task_685d51f0224a failed (verification_failed); C task_934990a4cc4f failed; D task_ba3516da4b3c failed",
+  "tasks": {
+    "A": {
+      "attempts": 1,
+      "generation": 1,
+      "shell_results": [
+        {
+          "result": "passed",
+          "returncode": 0
+        }
+      ],
+      "status": "complete"
+    },
+    "B": {
+      "attempts": 1,
+      "generation": 1,
+      "shell_results": [
+        {
+          "result": "failed",
+          "returncode": 10
+        }
+      ],
+      "status": "failed"
+    },
+    "C": {
+      "attempts": 0,
+      "generation": 0,
+      "shell_results": [],
+      "status": "failed"
+    },
+    "D": {
+      "attempts": 0,
+      "generation": 0,
+      "shell_results": [],
+      "status": "failed"
+    }
+  }
+}

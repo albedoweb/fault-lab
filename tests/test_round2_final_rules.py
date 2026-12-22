@@ -109,6 +109,10 @@ class VerdictOrder(unittest.TestCase):
         inv['I4'] = held(True)
         self.assertEqual(self.of('F12a', [ev('fault_fired')], inv), 'INCONCLUSIVE')
 
+    def test_an_unmeasured_lifetime_never_passes(self):
+        inv = dict(passing(), I4=held(None))
+        self.assertEqual(self.of('F1', [ev('fault_fired')], inv, True), 'INCONCLUSIVE')
+
     def test_f18_survivor_with_one_start_is_a_failure(self):
         inv = passing('I12')
         inv.update(I12=held(None), I4=held(False))
