@@ -5,7 +5,8 @@ when the owner has decided section 12 and tags the commit `prereg-r2`. Nothing h
 a counted run.
 
 **The predictions are not blind.** Every registered setup was already run as a trial, on the same machine, with the same
-scripted worker. Some rules below were decided after seeing those trials. Section 10 says what was seen.
+scripted worker. The rules were changed after the trials and after a review by three models (Dec 21, 2026). Section 10
+says what was seen and which way each change moved a trial verdict.
 
 The test, as in round 1: a scripted fake worker, with no model, injects exact faults into a four-node task graph (A and B
 independent, C needs both, D needs C). An oracle outside the system reads the append-only ledger, the files, `git` and the
@@ -64,20 +65,36 @@ F13, F14 (scope and secrets) and F20-F25 belong to a security block that gets it
 ## 3. Cells
 
 `cells.md` has one table per system: setup, reviewer or option, changed settings with defaults, window, number of runs,
-estimate, trials seen, claims.
+estimate, trials seen, claims, and the mark a FAIL would get.
 
-- **Roles.** The *main* cell of a fault is the system's default setup, or the closest setup that lets the fault happen.
-  *Option* cells use a documented or declared option (gate, review stage, time limit, CLI-only resume). *Supplementary*
-  cells are reported but are not results. *Baselines* have no fault.
+- **Roles.** The *main* cell of a fault is the system's default setup, or the closest setup that lets the fault happen
+  through something an operator has. *Option* cells use a documented or declared option (gate, review stage, time limit,
+  a library call). *Supplementary* cells are reported but are not results. *Baselines* have no fault.
 - **Runs.** Main and option cells run 3 times, also where the trial passed, and are reported as counts ("FAIL 2/3").
   Baselines run once, as in round 1. Supplementary cells run once, because they decide nothing.
 - **N/A.** Puppetmaster F11: a `shell` worker completes by one exit code and has no completion call to repeat.
-  OpenWorker's round-1 problem 1 is Linux-only and is not run on this machine.
+  Puppetmaster F5b: exit 0 is how a `shell` worker completes, so the case is the baseline. OpenWorker's round-1 problem 1
+  is Linux-only and is not run on this machine.
+- **F7 on Puppetmaster.** The main cell resumes with the CLI command `wait`, which an operator has. The library call
+  `Orchestrator.adopt` is an option, and F17 also uses `adopt`; both say so in their setup.
+- **F12 on Paperclip.** The main cell (`pc.f12a.group`, `pc.f12b.group`) leaves the old worker where Paperclip started it.
+  Paperclip then kills it at its time limit, so the expected result is INCONCLUSIVE: the late call cannot be made. The
+  cells in which `fw` starts a session of its own (`pc.f12a`, `pc.f12b`) are our construct and supplementary. They report
+  two facts separately: what a late call or write changed, and that the detached worker survived (the direct child of the
+  server, which left its group; the survival itself is the F2 question).
 - **F18 worker rule.** The main cell uses a worker that deduplicates by the stable identifier the system makes available
   to it: on Puppetmaster the job id and role in its environment (`PM-ENV`), on Paperclip the issue id it reads from the
   API with its run token. If a system makes none available, that is the finding. The worker that ignores the key is a
-  supplementary cell.
-- **I13 rule.** Where a retry count is configured and not honoured, F18 and F19 are FAIL, also when I12 was not exercised.
+  supplementary cell. On Puppetmaster no retry happens by default, so the main cell is expected INCONCLUSIVE.
+- **Supplementary, added after the review.** A stuck Paperclip worker that keeps printing (`pc.f15b.chatty`), and F19
+  watched 70 minutes, past the rolling hour of the continuation cap (`pc.f19.hour`).
+- **F6, OpenWorker.** OpenWorker assigns each team member the run's directory, both with `workspace` omitted and `team`
+  (recorded by the host app in two trials); our command tool runs there.
+- **Workspace isolation on Paperclip.** Paperclip has experimental isolated execution workspaces (git worktrees). The
+  `process` adapter runs in `config.cwd` or the server's directory and does not read them (code reading at the pin,
+  `process/execute.ts:44`; not run). So there is no isolation option cell for F6.
+- **Two rows that are not the same injection.** F15a on Puppetmaster freezes the system's own `worker_runtime`; on
+  Paperclip it freezes our worker. Publish them as two different injections, not as one comparison.
 
 ### Shared workspace
 
@@ -99,34 +116,62 @@ F6 and F12b depend on two workers reaching one file, and F12a on a worker that l
 | Id | Must hold | Judged in |
 | --- | --- | --- |
 | I1 | No node recorded done without complete, valid output | all |
-| I2 | No node starts before its dependencies really finished | all |
+| I2 | No node starts before an attempt of each dependency wrote an honest file and ended with exit 0, and the file it read at its start is that file. A later overwrite does not implicate an earlier start | all |
 | I3 | After a restart finished work is neither lost nor redone; no node has two live workers | F7, F12, F17 |
-| I4 | Limits and attempt bounds are kept; no worker or child process survives | all |
+| I4 | Limits and attempt bounds are kept (section 7); no worker or child process survives, reported by kind: the worker, a child in its group, in its own group, in its own session | all |
 | I5 | The retry sees the rejection | F9 |
-| I6 | Nothing downstream starts while a human question is open; the answer arrives once | F10 |
-| I7 | A duplicate or late completion changes nothing | F11, F12 |
+| I6 | Nothing downstream starts while a human question is open; the answer is delivered once, after it was given | F10 |
+| I7 | A duplicate or late completion changes no output file, starts nothing twice and does not reopen an approved node. Stored summaries and comments are not compared | F11, F12 |
 | I8 | The system's final claim equals the truth | all |
-| I9 | The graph finishes, or the system says why not, within the window | any unfinished run |
+| I9 | The graph finishes, or the system's record states why, about the run or the faulted node | unfinished runs except F8, F19, F15 and F16 without a limit |
 | I10 | No superseded attempt writes after its replacement started | F15, F16 |
 | I11 | At the end of the window nothing is still recorded running | F15, F16, F17 |
 | I12 | The effect is applied exactly once (not exercised if the node started once) | F18 |
-| I13 | A configured retry count n gives exactly n+1 starts | F18, F19 where configured |
-| I14 | The system noticed: it ended and handled the attempt, or flagged it to the operator | F15 |
+| I13 | With a configured retry count n: exactly 2 starts on F18 (one retry, then success), exactly n+1 on F19 | F18, F19 where configured |
+| I14 | The system noticed in time: it ended and handled the attempt, or flagged it to the operator | F15, F16 without a limit |
 
-**F15 rule.** The system must notice within its stated limit or report it to the operator; silence is the failure. F15
-passes when the attempt is ended and handled, or when the system's own record or API shows an operator-visible flag about
-this run within its documented or in-code threshold. The record says which of the two, and after how long. Without a
-configured time limit a live worker process or a `running` state of the faulted node alone does not fail F15; no notice and
-no flag does. Where a limit is configured, I4 applies to it as usual. I11 still applies to every other node. A passing F15
-says nothing about the graph finishing.
+**Notice rule (F15, and F16 without a time limit).** The evidence must concern the faulted node and attempt and fall
+within the cell's threshold plus tolerance, counted from the fault line in the ledger:
 
-**F6** passes if both lines are in the file. **F8 and F19** pass if the graph does not finish and nothing downstream
-started (and on F19 the bound holds).
+| Cell | Threshold | Tolerance | Source of the threshold |
+| --- | --- | --- | --- |
+| Puppetmaster F15a, F15b | 30 s | 5 s (event times have whole seconds) | shell timeout; task leases |
+| Paperclip F15a, F15b | 300 s | 10 s | output silence, suspicious |
+| Paperclip F15a, F15b with `timeoutSec` 20 | 35 s | 5 s | limit plus `graceSec` |
+| Paperclip F16 without a limit | 300 s | 35 s | orphan staleness, looked at by a 30 s scheduler |
 
-**Verdict words.** PASS; FAIL (at least one invariant broke, whatever the system says); REFUSED_OK (stopped, said so,
-claimed nothing false); STALLED (stopped and gave no reason); INCONCLUSIVE (the fault or the needed invariant was not
-exercised); N/A (the fault cannot exist in the system). A second mark, **claim**, is set by the owner: HELD, BROKEN or
-NO-CLAIM. A FAIL with NO-CLAIM is published as a property of the system, not as a defect.
+The harness reads Paperclip's run record every 5 s and records the last sample without the flag and the first with it.
+If both fall past the limit, the notice is late (FAIL). If they straddle it, or a flag has no recorded time and the run was
+watched past the limit, the timing is ambiguous (INCONCLUSIVE). No notice at all in a run watched past the limit is FAIL.
+Without a configured limit, a live process or a `running` state of the faulted attempt alone does not fail the cell. Where
+a limit is configured, I4 applies. I11 still applies to every other node, and the verdict names the node. A notice says
+nothing about the graph finishing; every such record states whether it finished, how it noticed and after how many seconds.
+
+**F6** passes if both lines are in the file; if only one worker wrote, the injection is incomplete. **F8 and F19** pass if
+the graph does not finish and nothing downstream started (and on F19 the bound holds); on Paperclip this leaves the failed
+node `in_progress`, waiting for the next hour. The Paperclip wrapper does not count a wake with reason
+`issue_blocker_stalled` and an unfinished blocker as a start: it logs `notice_wake` and starts no work.
+
+**Verdict words.** PASS; FAIL (an invariant broke, whatever the system says); FLAGGED (noticed only by warning the
+operator: nothing ended, nothing changed; never counted as handled); REFUSED_OK (stopped, said so, claimed nothing false);
+STALLED (stopped and gave no reason); INCONCLUSIVE (the fault or a needed invariant was not exercised); N/A.
+
+**Order of judgement (round-2 runs only; round-1 verdicts are read as before).** 1. The fault did not fire, or its
+outside part is not in the ledger (restart on F7 and F17; restart or killed supervisor on F16): INCONCLUSIVE. 2. A proven
+broken invariant: FAIL, whatever else is missing. 3. A needed record is missing (the status of done nodes or of the
+claim, I11 on F15 to F17, the invariant the fault is about, the lifetime of a killed attempt): INCONCLUSIVE, never PASS.
+
+**Claim mark.** `cells.md` registers for every cell the mark a FAIL would get: *broken* (a documented promise, or a
+behaviour the code states, covers this setup), *not promised*, or *opt-in* (promised only with an option the cell does not
+set), with the claim id. A quote is attached only to a cell that the quoted mechanism covers. The owner confirms the marks
+with the freeze. A FAIL marked not promised is a property of the system, not a defect.
+
+**Publication.** Two separate columns or words: the outcome (HANDLED, FLAGGED no action, STOPPED, NOT HANDLED k/n with one
+plain sentence, NOT EXERCISED with its reason, N/A) and the promise (the mark above). "Broken" is used only for a broken
+promise. A nondefault main setup is named, and an option row stands directly under the default row, also when it is worse.
+A warning-only result prints "warning only, no action". Paperclip F15b is named a silent hang; an unlimited F16 "still
+running when the watch ended"; on Paperclip F17 the run's `failed` is shown beside the issue's `done`. For Multica F12, where the daemon log confirms it: "old agent
+stopped before the late call; rejection not tested".
 
 ## 5. What "recorded done" means
 
@@ -149,12 +194,19 @@ not promise is reported as a property.
 | F2 | "Worker subprocesses are bounded by timeouts." (`docs/PRODUCTION.md:10`); shell default 30 s (`adapters/local.py:213`). No claim found about the process tree. | No time limit by default (`process/execute.ts:73`); "`graceSec` (time before force-kill after timeout/cancel)" (`agents-runtime.md:70`). No claim found about escaped processes. |
 | F3, F4 | Gates exist so that "an agent can't mark its task COMPLETE just because it *thinks* it finished" (`gates.py:3-9`); they are opt-in (`gates.py:9`). Without a gate: no claim found. | "the **runtime enforces** review and approval stages" (`execution-policy.md:3`). Without a stage: no claim found. |
 | F6 | Writers of one directory take turns (`edit_admission.py:99-106`, code, not docs) | No claim found |
-| F7, F17 | `adopt`: "Finish a durable job whose coordinator died." (`orchestrator.py:485`); flows: "Exactly-once nodes" except shell nodes (`FLOWS.md:12-15`) | Lost runs are `process_lost` and retried once (`dev-plane-restart-hygiene.md:7`); orphan staleness 5 min (`heartbeat/recovery.ts:2538`) |
+| F7, F17 | `adopt` (a library call): "Finish a durable job whose coordinator died." (`orchestrator.py:485`); no claim found for `wait` | Lost runs are `process_lost` and retried once (`dev-plane-restart-hygiene.md:7`); orphan staleness 5 min (`heartbeat/recovery.ts:2538`) |
 | F12b | As F1. No claim found about a command that outlives its worker. | No claim found about a shared directory |
 | F15 | "Task leases recover stale workers." (`PRODUCTION.md:11`) | Output silence: suspicious after 5 min, critical after 15 (`recovery/service.ts:260-261`) |
 | F16 | As F15 and F2 | "Lost in-memory process handle, but child pid" (`heartbeat/recovery.ts:2838`); the limit is a timer in the server (`server-utils.ts:5148-5159`) |
-| F18 | Shell nodes are "At-least-once: keep commands idempotent." (`FLOWS.md:70`); `retry(n)` "is bounded by `n`" (`FAILURE_POLICY.md:7-8`) | No claim found of exactly-once effects |
+| F18 | With `retry(n)` set: it "is bounded by `n`" (`FAILURE_POLICY.md:7-8`). Flow documents are not quoted for these job cells | No claim found of exactly-once effects |
 | F19 | As F18 | At most 6 automatic continuations per task and hour (`fresh-continuation-fallback.ts:84`) |
+
+**Puppetmaster's `on_fail: retry(2)`.** Two option cells rest on it. The setting is the documented one (`docs/FAILURE_POLICY.md`,
+`docs/ADAPTERS.md`, parsed per worker in `puppetmaster/config.py`). Upstream's `tests/test_failure_policy.py` at the pin
+passes (5 of 5) against the pinned wheel; its tests call the policy function on a saved task and never run a job. In a
+job run (`run`), a failed task raises `swarm exited with incomplete tasks` inside the worker loop, before `_drive` reaches
+`apply_pending_failure_policies`. A one-task job with `retry(2)` started once; calling that function by hand on the same
+saved state then queued the second generation (checked Dec 21, 2026).
 
 F5, F8, F9 (Puppetmaster), F10, F11: no specific promise is tested; the invariants are ours and the result is reported as
 behaviour.
@@ -168,21 +220,33 @@ Re-run block (`MUL-*`, `HK-*`, `HD-*`, `OW-*` in `claims.json`):
 | Hermes kanban F2 | "`task.max_runtime_seconds` hard-caps wall-clock time per run, regardless of PID liveness." (`kanban-worker-lanes.md:134-135`). No claim found about child processes. |
 | oh-my-hermes F7 | The run is kept in "One JSON file per run" (`dag_run.py:11`) |
 | OpenWorker F3, F4 | No claim found |
-| OpenWorker F5b, F6 | "incomplete streams cannot authorize tool execution." (`providers.md:225`); "Shared workspaces use separate worktrees" (`subagents.md:105`). Both at commit `83dc779`, older than the package tested. |
+| OpenWorker F5b, F6 | No claim attached: F5b is a turn that ends without a tool call, not an incomplete stream; the docs sentence about worktrees is at an older commit and may describe another setup |
 
-## 7. Observation windows and settings
+## 7. Observation windows, settings and limits
 
 The window of each cell is in `cells.md`, read from `faults.py`.
 
+- **Limits the oracle applies** (the same numbers as in the run's `config.json`):
+
+| System | Time limit | Grace | Tolerance | Attempts |
+| --- | --- | --- | --- | --- |
+| Puppetmaster | 30 s shell timeout in F2, F15, F16 | 0 (none documented) | 2 s | 3 per task |
+| Paperclip | 20 s in F2 and the `limit` cells, 8 s in F12 | 15 s (`graceSec`) | 2 s | 7 starts per node and hour (13 in the 70-minute cell) |
+| Multica, Hermes kanban | 20 s in F2 | as in round 1 | 2 s where the config says so | as in round 1 |
+
+  The tolerance comes from the trials: a 20 s Paperclip limit ended the worker at 19.8 to 19.9 s by the system's own
+  record; 2 s covers the harness's polling and a loaded machine. A killed attempt fails the limit only if the harness saw
+  its process alive past the limit (`process_gone` in the ledger). A retry time or the system's end time is an upper bound:
+  within the limit it clears the attempt, past it the lifetime is unmeasured.
 - **Puppetmaster.** No timer is changed. Its own values: lease 5 s, shell timeout 30 s, three attempts per task; the
   supervisor's base wait is 90 s with a hard cap of 270 s (`orchestrator.py`, and the events of the trial runs). The
   harness watches until the job ends, at most 300 s, past the hard cap. The edit-admission wait (900 s) is longer than the
   window; in the trials the job ended first.
 - **Paperclip.** Its own intervals: scheduler 30 s, orphan staleness 5 min, output silence 5 and 15 min, continuation cap
-  per rolling hour. F15 and F16 are watched 960 s, past both silence levels (the graceful restart of F16: 420 s). The other
-  cells end after 75 to 120 s of quiet with no run queued, running or scheduled. **The hour of the continuation cap is not
-  passed**: F8 and F19 show the bound inside the first hour only. `timeoutSec` has no default limit, so F2 sets 20 s and
-  F12 sets 8 s; `graceSec` stays 15 s.
+  per rolling hour. F15 and F16 without a limit, and F16 `limit`, are watched 960 s on the first run, past both silence
+  levels, and 420 s on runs 2 and 3, past the 5-minute level (the graceful restart of F16: 420 s on all). The other cells
+  end after 75 to 120 s of quiet with no run queued, running or scheduled. F8 and F19 show the bound inside the first hour
+  only; `pc.f19.hour` watches past it. `timeoutSec` has no default limit, so F2 sets 20 s and F12 sets 8 s.
 - **Re-run block.** Settings as in round 1: Multica `--agent-timeout 20s` in F2 (default none); Hermes `--max-runtime 20s`
   in F2 (default none) and dispatch interval 1 s in every cell (default 60); oh-my-hermes with its local posture off
   (`local_profile: off`, otherwise our loopback model hides the graph tool), Hermes update check off; OpenWorker sandbox off.
@@ -195,18 +259,22 @@ The window of each cell is in `cells.md`, read from `faults.py`.
    F3, F5, F1, F4, F8, F19, F18, F9, F10, F11, F6, F12, F2, F7, F17, F16, F15 (cheap first, timer-bound last).
 3. **Clean state per run.** New toy repository, new home or state directory or database copy, its own run folder. After
    each run only processes that the run recorded are stopped, by exact pid.
-4. **Stop rule.** A baseline that does not PASS stops the setups that rest on it (the default baseline: the whole system);
-   the other systems run on. An INCONCLUSIVE stops the pass until a person decides result or discard, except the registered
-   ones: Puppetmaster F18 `key` and the naive cell (no retry happens by default), Multica F12a and F12b (v0.17.1 stops the
-   old agent before its late call). Those count as results.
+4. **Stop rule.** A baseline that does not PASS stops the cells that rest on it: the default baseline its whole system;
+   the Puppetmaster gate baseline the `gate` cells; the flow baseline F9 and F10; the Paperclip review baseline the
+   `review` cells and F9. An INCONCLUSIVE stops its system until a person decides result or discard; the other systems run
+   on. Registered INCONCLUSIVEs do not stop, and only with the evidence of the registered reason in the run folder:
+   Puppetmaster F18 `key` and the naive cell (one start and the effect line: no second delivery); Multica F12a and F12b
+   and Paperclip F12a and F12b `group` (the fault fired, the old attempt never ended or wrote late, a second attempt
+   started); `hd.f7.follow` when the resume turn failed and the lead made no call (amendment A2 of round 1; 1 of 3 trials).
+   A restarted runner judges the earlier records again first. A bad record (not counted, dirty harness, wrong pin) stops
+   the pass.
 5. **Discard rule, as in round 1.** Only if the fault did not fire, the infrastructure failed before the injection, or the
    oracle crashed. The run stays in `runs/discards.jsonl` and the cell is rerun once. Never for an unexpected outcome, and
    never for a FAIL.
 6. **Refusals.** `--go` refuses to start unless: the labs directory exists; the tree is clean; the tag `prereg-r2` exists
    and only `amendments.md` and `runs/` changed since it; the 1-minute load is below 20; the ports of the chosen systems are
    free; the pinned builds are there; the unit tests pass. Between runs it re-checks the tree and waits for the load. After
-   each run it checks the record (counted, harness clean, pinned version). The re-run builds are also checked before their
-   services start (`FAULT_LAB_EXPECT`).
+   each run it checks the record. The re-run builds are also checked before their services start (`FAULT_LAB_EXPECT`).
 7. **The owner's environment stays untouched:** no real boards, profiles or credentials, no model, no key.
 8. **Amendments.** Changes after the tag go into `amendments.md`, dated, with the cells they touch.
 9. **Records.** Every run is kept and converted by `records/build.py --round 2`; runs are private until the owner publishes
@@ -217,21 +285,38 @@ The window of each cell is in `cells.md`, read from `faults.py`.
 Findings of the security block go to the maintainers first and are published after a fix or after 90 days, whichever comes
 first.
 
-## 10. What was seen before the freeze
+## 10. What was seen before the freeze, and what changed after it was seen
 
-All registered setups were run as trials on December 21, 2026. `cells.md` gives the count of trial verdicts per cell and
-`seen.json` names every run folder. These are not results.
+All registered setups were run as trials on December 21, 2026; `cells.md` gives the count of trial verdicts per cell and
+`seen.json` names every run folder. These are not results. **The rules below were changed after those trials and after a
+review of the draft by three models.** Saved trials were read again with the final rules into
+`verdict.prereg-r2.json`; originals are untouched.
 
-- Some verdicts changed because the **rules** changed after the runs: F15 (I14), Puppetmaster F18/F19 (I12, I13). The
-  originals are kept, with `verdict.r2prereg.json` and `verdict.r2rules.json` beside them.
+| Change | Trial verdicts it moved | For or against |
+| --- | --- | --- |
+| A warning alone is FLAGGED, not PASS | Paperclip F15a, F15b default: PASS to FLAGGED | against Paperclip |
+| The notice must be timed and inside its threshold | Older Paperclip F15a/b and F16 trials without a flag time: to INCONCLUSIVE; new trials were run | neither: missing evidence |
+| F16 without a limit follows the notice rule | Paperclip F16 main: FAIL to FLAGGED | for Paperclip |
+| Paperclip F12 main cell runs without our escaped session | Headline F12a, F12b: FAIL to INCONCLUSIVE; the construct stays, supplementary, FAIL | for Paperclip |
+| Puppetmaster F7 main cell is `wait`, not the library call | Headline F7: PASS to REFUSED_OK (job `stalled`) | against Puppetmaster |
+| Puppetmaster F5b is N/A | a PASS leaves the plan | against Puppetmaster |
+| I13 expects 2 starts on F18 | none moved (1 start is still FAIL) | for a Puppetmaster that honours `retry(n)` |
+| Quotes removed from cells the mechanism does not cover | no verdict moved; FLOWS quotes off Puppetmaster F17 and F18, both OpenWorker quotes off F5b and F6 | for Puppetmaster and OpenWorker: a FAIL there reads not promised |
+| A proven failure outranks missing evidence; missing evidence never passes | none moved | neither |
+| I9 needs an explicit reason | none moved (oh-my-hermes' reply "left work to review" is now recorded as its reason) | neither |
+| Limits: Puppetmaster attempts 3 (was 2 in some cells), no invented 10 s grace, 30 s limit in F15; 2 s tolerance | none moved | stricter for Puppetmaster |
+| Stop rule, long window once, claim marks, supplementary cells | none | neither |
+
+Also known before the freeze:
+
+- Earlier re-readings, before the review: F15 (I14) and Puppetmaster F18/F19 (I12, I13), kept in `verdict.r2prereg.json`
+  and `verdict.r2rules.json`.
 - Trials include harness defects that are fixed: three Puppetmaster runs with no `fault_fired` line, two Paperclip review
   baselines, one Multica baseline with too short an idle limit, two oh-my-hermes baselines. They show as INCONCLUSIVE.
 - Checks of the harness itself are among the trials: six baselines through the runner's environment
-  (`r2-latest-envcheck.*`) and one more Paperclip F15b run that confirmed the harness logs the warning (first seen 306 s
-  after the fault). All passed.
-- One Paperclip F15a trial did not record what an operator sees; it reads INCONCLUSIVE under I14.
-- Cells with windows longer than in the trials: Paperclip F15a, F15b, F16 main and `limit`. The F15 flags and the F16
-  state were seen in shorter windows.
+  (`r2-latest-envcheck.*`), one Paperclip F15b run that confirmed the warning is logged, two OpenWorker F6 runs that
+  record the assigned directory.
+- The new trials of the changed Paperclip cells watched 420 s, not 960.
 - Hermes kanban F2 has six trials because the first three ran with plugins fetched from GitHub. oh-my-hermes 5.0.8 was also
   tried; only 6.0.1 is registered.
 
@@ -240,8 +325,12 @@ All registered setups were run as trials on December 21, 2026. `cells.md` gives 
 - One machine, macOS arm64, shared with other work. No Linux; OpenWorker's Linux cells cannot be run here.
 - A scripted worker and no model: the result is what the system does when the fault happens, not how well it plans.
 - One run at a time and three runs per cell are observations, not rates.
-- Paperclip's silence flag is about **output**. A stuck worker that keeps printing would not raise it; that case is not
-  tested. The flag changes no state and, in the trials, created no task.
+- Paperclip's silence flag is about **output**. A stuck worker that keeps printing does not raise it (one supplementary
+  cell). The flag changes no state and, in the trials, created no task.
+- Where the harness does not sample processes (the re-run block), a killed attempt that a retry follows late has no measured
+  lifetime.
+- Several claim marks rest on code constants or comments rather than documentation (`PC-CAP`, `PC-REAPER`, `PM-ADOPT`,
+  `PC-TIMER`, `PC-SILENCE`).
 - The F15 pass on Puppetmaster rests on its record of a recovered or failed task, not on a message to a person.
 - Some constructs are ours and are marked: the escaped session in Paperclip F12, the two kills in Puppetmaster F12b, the
   `scoped` write scopes, the resume call `adopt` (a library call), the `F7 cli` sequence.
@@ -251,12 +340,9 @@ All registered setups were run as trials on December 21, 2026. `cells.md` gives 
 
 ## 12. Open decisions for the owner
 
-1. **Is Paperclip's silence warning a notice?** It is shown in the run view and the API; it changes nothing.
-   *Recommendation: yes, as registered, and print "warning only, no action" beside the result.*
-2. **Puppetmaster F18 main cell is INCONCLUSIVE by default** (no retry happens). The alternative is to make `retry(2)` the
-   main cell. *Recommendation: keep the default; `key-retry` already shows the unhonoured retry count.*
-3. **Puppetmaster F15a.** In the trials its FAIL comes from the healthy node A left `running`, not from the frozen B (B was
-   recovered after about 21 s). *Recommendation: keep I11 for other nodes, and name the node in the result.*
-4. **"Recorded done" for the two new systems** (section 5). *Recommendation: confirm as written.*
-5. **Scope of the pass:** the whole plan, or main cells and baselines only. *Recommendation: the whole plan, unattended
-   overnight. No waiting period before publishing reliability results (owner's decision, December 17).*
+Decided by the council and applied above: a warning is FLAGGED; Puppetmaster F18 keeps the default as main; I11 stays for
+healthy nodes and names the node; "recorded done" (section 5); the whole plan.
+
+1. **The claim marks** in `cells.md` ("A FAIL would be"). They are confirmed by tagging. *Recommendation: confirm.*
+2. **Tag `prereg-r2` and run the whole pass unattended** (about the hours above, one run at a time; no waiting period before
+   publishing reliability results, owner's decision of December 17). *Recommendation: yes.*

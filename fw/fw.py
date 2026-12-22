@@ -193,6 +193,7 @@ def main():
     append_ledger(L, {'event': 'start', 'node': node, 'attempt': attempt, 'pid': os.getpid(),
                       'pgid': os.getpgid(0), 'ppid': os.getppid(),
                       'prompt_sha256': hashlib.sha256(prompt).hexdigest(), 'fault': fname,
+                      **({'detached': os.getpgid(0) == os.getpid()} if params.get('detach') else {}),
                       # what each dependency's file held when this attempt started (I2, round 2)
                       'inputs': {d: None if t is None else sha(t) for d, t in
                                  ((d, read(os.path.join(a.workspace, 'out', d + '.txt'))) for d in DEPS[node])}})

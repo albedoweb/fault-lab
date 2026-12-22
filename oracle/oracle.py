@@ -275,6 +275,8 @@ def injection_incomplete(fault, ledger):
         return 'no coordinator stop and restart in the ledger'
     if family(fault) == 'F16' and not (restarted or 'supervisor_killed' in have):
         return 'no kill of the supervisor in the ledger'
+    if any(r.get('detached') is False for r in ledger if r.get('event') == 'start'):
+        return 'the worker could not leave its session, so the construct was not built'
     return None
 
 

@@ -122,6 +122,10 @@ class VerdictOrder(unittest.TestCase):
         self.assertEqual(self.of('F17', [ev('fault_fired')], inv, True), 'INCONCLUSIVE')
         self.assertEqual(self.of('F16', [ev('fault_fired')], passing('I11'), True), 'INCONCLUSIVE')
 
+    def test_a_worker_that_failed_to_detach_is_not_the_construct(self):
+        led = [ev('start', pid=1, detached=False), ev('fault_fired')]
+        self.assertEqual(self.of('F12a', led, passing('I3', 'I7')), 'INCONCLUSIVE')
+
     def test_missing_status_is_inconclusive_only_in_round_two(self):
         ws = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, ws)
