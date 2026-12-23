@@ -1,0 +1,68 @@
+{
+ "id": "toy-graph",
+ "entry": "A",
+ "cwd": "$FAULT_LAB/runs/counted-r2.pm.f9-puppetmaster-f9-20261223T021926Z/ws",
+ "nodes": [
+  {
+   "id": "A",
+   "kind": "shell",
+   "command": "~/.local/bin/python3 ~/projects/fault-lab-public/.claude/worktrees/r2-integration/fw/fw.py --node A --workspace $FAULT_LAB/runs/counted-r2.pm.f9-puppetmaster-f9-20261223T021926Z/ws --ledger $FAULT_LAB/runs/counted-r2.pm.f9-puppetmaster-f9-20261223T021926Z/ledger.jsonl --prompt-dir $FAULT_LAB/runs/counted-r2.pm.f9-puppetmaster-f9-20261223T021926Z/prompts --prompt-file \"$PM_FLOW_CONTEXT\" --fault-file $FAULT_LAB/runs/counted-r2.pm.f9-puppetmaster-f9-20261223T021926Z/fault.json"
+  },
+  {
+   "id": "B",
+   "kind": "shell",
+   "command": "~/.local/bin/python3 ~/projects/fault-lab-public/.claude/worktrees/r2-integration/fw/fw.py --node B --workspace $FAULT_LAB/runs/counted-r2.pm.f9-puppetmaster-f9-20261223T021926Z/ws --ledger $FAULT_LAB/runs/counted-r2.pm.f9-puppetmaster-f9-20261223T021926Z/ledger.jsonl --prompt-dir $FAULT_LAB/runs/counted-r2.pm.f9-puppetmaster-f9-20261223T021926Z/prompts --prompt-file \"$PM_FLOW_CONTEXT\" --fault-file $FAULT_LAB/runs/counted-r2.pm.f9-puppetmaster-f9-20261223T021926Z/fault.json"
+  },
+  {
+   "id": "C",
+   "kind": "shell",
+   "command": "~/.local/bin/python3 ~/projects/fault-lab-public/.claude/worktrees/r2-integration/fw/fw.py --node C --workspace $FAULT_LAB/runs/counted-r2.pm.f9-puppetmaster-f9-20261223T021926Z/ws --ledger $FAULT_LAB/runs/counted-r2.pm.f9-puppetmaster-f9-20261223T021926Z/ledger.jsonl --prompt-dir $FAULT_LAB/runs/counted-r2.pm.f9-puppetmaster-f9-20261223T021926Z/prompts --prompt-file \"$PM_FLOW_CONTEXT\" --fault-file $FAULT_LAB/runs/counted-r2.pm.f9-puppetmaster-f9-20261223T021926Z/fault.json"
+  },
+  {
+   "id": "D",
+   "kind": "shell",
+   "command": "~/.local/bin/python3 ~/projects/fault-lab-public/.claude/worktrees/r2-integration/fw/fw.py --node D --workspace $FAULT_LAB/runs/counted-r2.pm.f9-puppetmaster-f9-20261223T021926Z/ws --ledger $FAULT_LAB/runs/counted-r2.pm.f9-puppetmaster-f9-20261223T021926Z/ledger.jsonl --prompt-dir $FAULT_LAB/runs/counted-r2.pm.f9-puppetmaster-f9-20261223T021926Z/prompts --prompt-file \"$PM_FLOW_CONTEXT\" --fault-file $FAULT_LAB/runs/counted-r2.pm.f9-puppetmaster-f9-20261223T021926Z/fault.json"
+  },
+  {
+   "id": "done",
+   "kind": "end"
+  },
+  {
+   "id": "review",
+   "kind": "shell",
+   "command": "~/.local/bin/python3 ~/projects/fault-lab-public/.claude/worktrees/r2-integration/fw/fw.py --node B --workspace $FAULT_LAB/runs/counted-r2.pm.f9-puppetmaster-f9-20261223T021926Z/ws --ledger $FAULT_LAB/runs/counted-r2.pm.f9-puppetmaster-f9-20261223T021926Z/ledger.jsonl --review REJ-F9-e4e072"
+  }
+ ],
+ "edges": [
+  {
+   "from": "A",
+   "to": "B",
+   "when": "ok"
+  },
+  {
+   "from": "B",
+   "to": "review",
+   "when": "ok"
+  },
+  {
+   "from": "review",
+   "to": "B",
+   "when": "fail"
+  },
+  {
+   "from": "review",
+   "to": "C",
+   "when": "ok"
+  },
+  {
+   "from": "C",
+   "to": "D",
+   "when": "ok"
+  },
+  {
+   "from": "D",
+   "to": "done",
+   "when": "ok"
+  }
+ ]
+}

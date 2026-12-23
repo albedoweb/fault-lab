@@ -1,0 +1,71 @@
+{
+  "worker_starts": [
+    {
+      "node": "A",
+      "attempt": 1,
+      "ts": 1798016409.334545,
+      "caused_by": "multica: no action of ours explains this start and no failed run is recorded",
+      "action": null,
+      "evidence": {
+        "failed_runs_of_node": []
+      }
+    },
+    {
+      "node": "B",
+      "attempt": 1,
+      "ts": 1798016409.341572,
+      "caused_by": "multica: earlier run of this node failed (timeout), Multica started a new run itself",
+      "action": null,
+      "evidence": {
+        "failed_runs_of_node": [
+          {
+            "run": "01a2a221-1e5b-7c40-a7fe-3e904b574777",
+            "status": "failed",
+            "failure_reason": "timeout",
+            "error": "claude timed out after 20s",
+            "attempt_field": 1
+          }
+        ]
+      }
+    },
+    {
+      "node": "B",
+      "attempt": 2,
+      "ts": 1798016429.435294,
+      "caused_by": "lead",
+      "action": "start_stage"
+    },
+    {
+      "node": "C",
+      "attempt": 1,
+      "ts": 1798016439.0937111,
+      "caused_by": "multica: no action of ours explains this start and no failed run is recorded",
+      "action": null,
+      "evidence": {
+        "failed_runs_of_node": []
+      }
+    },
+    {
+      "node": "D",
+      "attempt": 1,
+      "ts": 1798016469.09821,
+      "caused_by": "multica: no action of ours explains this start and no failed run is recorded",
+      "action": null,
+      "evidence": {
+        "failed_runs_of_node": []
+      }
+    }
+  ],
+  "lead_runs": [
+    {
+      "ts": 1798016409.401431,
+      "caused_by": "harness (parent assigned to the lead)",
+      "prompt_head": "You are running as a local coding agent for a Multica workspace.\n\nYour assigned issue ID is: 01a2a221-1e1c-7631-9af6-fd90294ed3d9\n\nThe server read this issue when it handed you this run, which answers workflow steps 1 and 2: the issue has no comments yet, and this is its record as `multica issue get"
+    },
+    {
+      "ts": 1798016469.466719,
+      "caused_by": "multica (wake-up: no harness action)",
+      "prompt_head": "You are running as a local coding agent for a Multica workspace.\n\nYour assigned issue ID is: 01a2a221-1e1c-7631-9af6-fd90294ed3d9\n\n[WAKEUP]\nWakeup 01a2a221-1f11-756a-ac70-061b131071e8 triggered. Instruction:\nSub-issues of this issue have closed; the trigger facts list each stage and which one is nex"
+    }
+  ]
+}

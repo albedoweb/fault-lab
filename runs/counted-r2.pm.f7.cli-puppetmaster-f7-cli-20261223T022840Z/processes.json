@@ -1,0 +1,69 @@
+{
+  "started_by_run": [
+    {
+      "pid": 68768,
+      "pgid": 68768,
+      "name": "puppetmaster-run"
+    },
+    {
+      "pid": 69029,
+      "pgid": 69029,
+      "name": "puppetmaster-recover"
+    },
+    {
+      "pid": 69033,
+      "pgid": 69033,
+      "name": "puppetmaster-daemon"
+    },
+    {
+      "pid": 69203,
+      "pgid": 69203,
+      "name": "puppetmaster-finalize"
+    }
+  ],
+  "descendants_seen": [
+    {
+      "pgid": 68768,
+      "ppid": 68768,
+      "command": "$FAULT_LAB/venv/bin/python -c import sys; sys.path[:1] = [p for p in sys.path[:1] if p]; import os, runpy; root = sys.argv.pop(1); sys.path[0:0] = [] if any(os.path.realpath(p) == root for p in sys.path) else [root]; runpy.run_module(sys.argv.pop(1), run_name='__main__', alter_sys=True) $FAULT_LAB/v",
+      "first_seen": 1797992921.00196,
+      "pid": 68773
+    },
+    {
+      "pgid": 68768,
+      "ppid": 68768,
+      "command": "$FAULT_LAB/venv/bin/python -c import sys; sys.path[:1] = [p for p in sys.path[:1] if p]; import os, runpy; root = sys.argv.pop(1); sys.path[0:0] = [] if any(os.path.realpath(p) == root for p in sys.path) else [root]; runpy.run_module(sys.argv.pop(1), run_name='__main__', alter_sys=True) $FAULT_LAB/v",
+      "first_seen": 1797992921.001961,
+      "pid": 68774
+    },
+    {
+      "pgid": 68768,
+      "ppid": 68774,
+      "command": "(python3.15)",
+      "first_seen": 1797992921.001962,
+      "pid": 68775
+    },
+    {
+      "pgid": 68768,
+      "ppid": 68773,
+      "command": "$FAULT_LAB/venv/bin/python -I -S $FAULT_LAB/venv/lib/python3.15/site-packages/puppetmaster/readonly_worker.py --ready",
+      "first_seen": 1797992921.001963,
+      "pid": 68776
+    },
+    {
+      "pgid": 68768,
+      "ppid": 68774,
+      "command": "~/.local/bin/python3 ~/projects/fault-lab-public/.claude/worktrees/r2-integration/fw/fw.py --node B --workspace $FAULT_LAB/runs/counted-r2.pm.f7.cli-puppetmaster-f7-cli-20261223T022840Z/ws --ledger $FAULT_LAB/runs/counted-r2.pm.f7.cli-puppetmaster-f7-cli-20261223T022840Z/ledger.jsonl --prompt-dir $F",
+      "first_seen": 1797992921.1291032,
+      "pid": 68785
+    },
+    {
+      "pgid": 69203,
+      "ppid": 69203,
+      "command": "(python3.15)",
+      "first_seen": 1797992944.785326,
+      "pid": 69205
+    }
+  ],
+  "leftover_after_cleanup": []
+}

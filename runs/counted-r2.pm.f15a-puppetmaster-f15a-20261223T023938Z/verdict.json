@@ -1,0 +1,104 @@
+{
+  "claim_quote_id": "",
+  "evidence": {
+    "actors": [],
+    "git_log": "13d05c5 toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I10": {
+        "detail": "no node was started twice",
+        "held": null
+      },
+      "I11": {
+        "detail": "nothing recorded as running",
+        "held": true
+      },
+      "I14": {
+        "after_s": 21.0,
+        "detail": "task.recovered 21.0 s after the fault (limit 30 s + 5 s)",
+        "held": true,
+        "how": [
+          "ended"
+        ]
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": "no restart in this run; no node had two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit 32.0 s checked; retry count max 3 checked",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=False, truth done=False",
+        "held": true
+      }
+    },
+    "notice": {
+      "after_s": 21.0,
+      "graph_finished": false,
+      "how": [
+        "ended"
+      ]
+    },
+    "reason": "noticed (ended): task.recovered 21.0 s after the fault (limit 30 s + 5 s)",
+    "settled_before_stop": [],
+    "starts": {
+      "A": 1797993579.17341,
+      "B": 1797993579.257368
+    },
+    "survivors_by_kind": {
+      "worker": {
+        "alive": 0,
+        "started": 2
+      }
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": true,
+        "valid": true
+      },
+      "C": {
+        "exists": false,
+        "valid": false
+      },
+      "D": {
+        "exists": false,
+        "valid": false
+      }
+    },
+    "truth_all_done": false
+  },
+  "fault": "F15a",
+  "oracle": "PASS",
+  "status_text": "job failed; A=complete B=queued C=blocked D=blocked; run exit 2: error: worker process timed out",
+  "system": "puppetmaster"
+}

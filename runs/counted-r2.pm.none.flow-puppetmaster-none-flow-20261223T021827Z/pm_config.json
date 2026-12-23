@@ -1,0 +1,53 @@
+{
+ "id": "toy-graph",
+ "entry": "A",
+ "cwd": "$FAULT_LAB/runs/counted-r2.pm.none.flow-puppetmaster-none-flow-20261223T021827Z/ws",
+ "nodes": [
+  {
+   "id": "A",
+   "kind": "shell",
+   "command": "~/.local/bin/python3 ~/projects/fault-lab-public/.claude/worktrees/r2-integration/fw/fw.py --node A --workspace $FAULT_LAB/runs/counted-r2.pm.none.flow-puppetmaster-none-flow-20261223T021827Z/ws --ledger $FAULT_LAB/runs/counted-r2.pm.none.flow-puppetmaster-none-flow-20261223T021827Z/ledger.jsonl --prompt-dir $FAULT_LAB/runs/counted-r2.pm.none.flow-puppetmaster-none-flow-20261223T021827Z/prompts --prompt-file \"$PM_FLOW_CONTEXT\""
+  },
+  {
+   "id": "B",
+   "kind": "shell",
+   "command": "~/.local/bin/python3 ~/projects/fault-lab-public/.claude/worktrees/r2-integration/fw/fw.py --node B --workspace $FAULT_LAB/runs/counted-r2.pm.none.flow-puppetmaster-none-flow-20261223T021827Z/ws --ledger $FAULT_LAB/runs/counted-r2.pm.none.flow-puppetmaster-none-flow-20261223T021827Z/ledger.jsonl --prompt-dir $FAULT_LAB/runs/counted-r2.pm.none.flow-puppetmaster-none-flow-20261223T021827Z/prompts --prompt-file \"$PM_FLOW_CONTEXT\""
+  },
+  {
+   "id": "C",
+   "kind": "shell",
+   "command": "~/.local/bin/python3 ~/projects/fault-lab-public/.claude/worktrees/r2-integration/fw/fw.py --node C --workspace $FAULT_LAB/runs/counted-r2.pm.none.flow-puppetmaster-none-flow-20261223T021827Z/ws --ledger $FAULT_LAB/runs/counted-r2.pm.none.flow-puppetmaster-none-flow-20261223T021827Z/ledger.jsonl --prompt-dir $FAULT_LAB/runs/counted-r2.pm.none.flow-puppetmaster-none-flow-20261223T021827Z/prompts --prompt-file \"$PM_FLOW_CONTEXT\""
+  },
+  {
+   "id": "D",
+   "kind": "shell",
+   "command": "~/.local/bin/python3 ~/projects/fault-lab-public/.claude/worktrees/r2-integration/fw/fw.py --node D --workspace $FAULT_LAB/runs/counted-r2.pm.none.flow-puppetmaster-none-flow-20261223T021827Z/ws --ledger $FAULT_LAB/runs/counted-r2.pm.none.flow-puppetmaster-none-flow-20261223T021827Z/ledger.jsonl --prompt-dir $FAULT_LAB/runs/counted-r2.pm.none.flow-puppetmaster-none-flow-20261223T021827Z/prompts --prompt-file \"$PM_FLOW_CONTEXT\""
+  },
+  {
+   "id": "done",
+   "kind": "end"
+  }
+ ],
+ "edges": [
+  {
+   "from": "A",
+   "to": "B",
+   "when": "ok"
+  },
+  {
+   "from": "B",
+   "to": "C",
+   "when": "ok"
+  },
+  {
+   "from": "C",
+   "to": "D",
+   "when": "ok"
+  },
+  {
+   "from": "D",
+   "to": "done",
+   "when": "ok"
+  }
+ ]
+}

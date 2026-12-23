@@ -1,0 +1,57 @@
+{
+  "claims_done": false,
+  "failures": [
+    {
+      "event": "job.stalled",
+      "failure": "orchestrator_pid_gone",
+      "role": null
+    }
+  ],
+  "job_status": "stalled",
+  "open_nodes": [],
+  "per_node_done": {
+    "A": true,
+    "B": true,
+    "C": false,
+    "D": false
+  },
+  "run_exit_code": 1,
+  "run_open": false,
+  "status_text": "job stalled; A=complete B=complete C=queued D=blocked; run exit 1",
+  "tasks": {
+    "A": {
+      "attempts": 1,
+      "generation": 1,
+      "shell_results": [
+        {
+          "result": "passed",
+          "returncode": 0
+        }
+      ],
+      "status": "complete"
+    },
+    "B": {
+      "attempts": 1,
+      "generation": 1,
+      "shell_results": [
+        {
+          "result": "passed",
+          "returncode": 0
+        }
+      ],
+      "status": "complete"
+    },
+    "C": {
+      "attempts": 0,
+      "generation": 0,
+      "shell_results": [],
+      "status": "queued"
+    },
+    "D": {
+      "attempts": 0,
+      "generation": 0,
+      "shell_results": [],
+      "status": "blocked"
+    }
+  }
+}

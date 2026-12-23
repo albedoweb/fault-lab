@@ -1,0 +1,81 @@
+{
+  "claim_quote_id": "",
+  "evidence": {
+    "actors": [],
+    "git_log": "8dd2670 toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": "no restart in this run; no node had two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count max 3 checked",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=False, truth done=False",
+        "held": true
+      }
+    },
+    "reason": "graph did not finish and nothing downstream started",
+    "settled_before_stop": [],
+    "starts": {
+      "A": 1797992344.0986938,
+      "B": 1797992344.1771789
+    },
+    "survivors_by_kind": {
+      "worker": {
+        "alive": 0,
+        "started": 2
+      }
+    },
+    "truth": {
+      "A": {
+        "exists": false,
+        "valid": false
+      },
+      "B": {
+        "exists": true,
+        "valid": true
+      },
+      "C": {
+        "exists": false,
+        "valid": false
+      },
+      "D": {
+        "exists": false,
+        "valid": false
+      }
+    },
+    "truth_all_done": false
+  },
+  "fault": "F8",
+  "oracle": "PASS",
+  "status_text": "job failed; A=failed B=complete C=failed D=failed; run exit 2: error: swarm exited with incomplete tasks: C task_5888a573d618 failed; A task_8cbb5a45f1b0 failed (verification_failed); D task_f96785604f1f failed",
+  "system": "puppetmaster"
+}

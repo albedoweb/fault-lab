@@ -1,0 +1,87 @@
+{
+  "command": [
+    "$FAULT_LAB/venv/bin/python",
+    "-m",
+    "puppetmaster",
+    "--state-dir",
+    "$FAULT_LAB/runs/counted-r2.pm.f15b-puppetmaster-f15b-20261223T025342Z/state",
+    "--backend",
+    "sqlite",
+    "run",
+    "--config",
+    "$FAULT_LAB/runs/counted-r2.pm.f15b-puppetmaster-f15b-20261223T025342Z/pm_config.json",
+    "toy graph"
+  ],
+  "drive": {
+    "kind": "job",
+    "worker_mode": "subprocess",
+    "gates": false,
+    "on_fail": null,
+    "action": null,
+    "scoped": false
+  },
+  "log": [
+    {
+      "ts": 1797994452.8865962,
+      "event": "coordinator_exited",
+      "exit_code": 2,
+      "after_s": 30.738
+    }
+  ],
+  "admission": [
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-23T02:53:42+00:00",
+      "role": null,
+      "task_id": "task_3465e536df1b"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-23T02:53:42+00:00",
+      "role": null,
+      "task_id": "task_99d3c9934b91"
+    },
+    {
+      "event": "edit_admission.renewed",
+      "at": "2026-12-23T02:53:52+00:00",
+      "role": null,
+      "task_id": "task_3465e536df1b"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-23T02:53:52+00:00",
+      "role": null,
+      "task_id": "task_99d3c9934b91"
+    },
+    {
+      "event": "edit_admission.renewed",
+      "at": "2026-12-23T02:54:02+00:00",
+      "role": null,
+      "task_id": "task_3465e536df1b"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-23T02:54:02+00:00",
+      "role": null,
+      "task_id": "task_99d3c9934b91"
+    },
+    {
+      "event": "edit_admission.released",
+      "at": "2026-12-23T02:54:12+00:00",
+      "role": null,
+      "task_id": "task_3465e536df1b"
+    },
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-23T02:54:12+00:00",
+      "role": null,
+      "task_id": "task_99d3c9934b91"
+    },
+    {
+      "event": "edit_admission.released",
+      "at": "2026-12-23T02:54:12+00:00",
+      "role": null,
+      "task_id": "task_99d3c9934b91"
+    }
+  ]
+}

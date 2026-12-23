@@ -1,0 +1,48 @@
+{
+  "command": [
+    "$FAULT_LAB/venv/bin/python",
+    "-m",
+    "puppetmaster",
+    "--state-dir",
+    "$FAULT_LAB/runs/counted-r2.pm.f10-puppetmaster-f10-20261223T021932Z/state",
+    "--backend",
+    "sqlite",
+    "flow",
+    "run",
+    "$FAULT_LAB/runs/counted-r2.pm.f10-puppetmaster-f10-20261223T021932Z/pm_config.json",
+    "--foreground"
+  ],
+  "drive": {
+    "kind": "flow",
+    "worker_mode": "subprocess",
+    "gates": false,
+    "on_fail": null,
+    "action": "answer_gate",
+    "scoped": false
+  },
+  "log": [
+    {
+      "ts": 1797992373.57299,
+      "event": "coordinator_exited",
+      "exit_code": 4,
+      "after_s": 0.489
+    },
+    {
+      "ts": 1797992373.5735528,
+      "event": "gate_waiting",
+      "exit_code": 4,
+      "gate": "ask"
+    },
+    {
+      "ts": 1797992376.5834198,
+      "event": "flow_resume"
+    },
+    {
+      "ts": 1797992377.089982,
+      "event": "coordinator_exited",
+      "exit_code": 0,
+      "after_s": 0.507
+    }
+  ],
+  "admission": []
+}

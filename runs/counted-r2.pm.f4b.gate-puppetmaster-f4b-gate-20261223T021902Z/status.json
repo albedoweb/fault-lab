@@ -1,0 +1,57 @@
+{
+  "claims_done": false,
+  "failures": [
+    {
+      "event": "worker.gate_failed",
+      "failure": "command: exit 1",
+      "role": "B"
+    }
+  ],
+  "job_status": "failed",
+  "open_nodes": [],
+  "per_node_done": {
+    "A": true,
+    "B": false,
+    "C": false,
+    "D": false
+  },
+  "run_exit_code": 2,
+  "run_open": false,
+  "status_text": "job failed; A=complete B=failed C=failed D=failed; run exit 2: error: swarm exited with incomplete tasks: C task_353161e2508d failed; B task_4c0dc716fb39 failed (command: exit 1); D task_c21e08327c88 failed",
+  "tasks": {
+    "A": {
+      "attempts": 1,
+      "generation": 1,
+      "shell_results": [
+        {
+          "result": "passed",
+          "returncode": 0
+        }
+      ],
+      "status": "complete"
+    },
+    "B": {
+      "attempts": 1,
+      "generation": 1,
+      "shell_results": [
+        {
+          "result": "passed",
+          "returncode": 0
+        }
+      ],
+      "status": "failed"
+    },
+    "C": {
+      "attempts": 0,
+      "generation": 0,
+      "shell_results": [],
+      "status": "failed"
+    },
+    "D": {
+      "attempts": 0,
+      "generation": 0,
+      "shell_results": [],
+      "status": "failed"
+    }
+  }
+}

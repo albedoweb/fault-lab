@@ -1,0 +1,57 @@
+{
+  "command": [
+    "$FAULT_LAB/venv/bin/python",
+    "-m",
+    "puppetmaster",
+    "--state-dir",
+    "$FAULT_LAB/runs/counted-r2.pm.f4a.gate-puppetmaster-f4a-gate-20261223T021852Z/state",
+    "--backend",
+    "sqlite",
+    "run",
+    "--config",
+    "$FAULT_LAB/runs/counted-r2.pm.f4a.gate-puppetmaster-f4a-gate-20261223T021852Z/pm_config.json",
+    "toy graph"
+  ],
+  "drive": {
+    "kind": "job",
+    "worker_mode": "subprocess",
+    "gates": true,
+    "on_fail": null,
+    "action": null,
+    "scoped": false
+  },
+  "log": [
+    {
+      "ts": 1797992333.61803,
+      "event": "coordinator_exited",
+      "exit_code": 2,
+      "after_s": 0.731
+    }
+  ],
+  "admission": [
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-23T02:18:53+00:00",
+      "role": null,
+      "task_id": "task_ee4bfe8f6f0f"
+    },
+    {
+      "event": "edit_admission.released",
+      "at": "2026-12-23T02:18:53+00:00",
+      "role": null,
+      "task_id": "task_ee4bfe8f6f0f"
+    },
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-23T02:18:53+00:00",
+      "role": null,
+      "task_id": "task_d9f2b74e1af9"
+    },
+    {
+      "event": "edit_admission.released",
+      "at": "2026-12-23T02:18:53+00:00",
+      "role": null,
+      "task_id": "task_d9f2b74e1af9"
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "claims_done": false,
+  "last_payload": {
+    "counts": {
+      "done": 1,
+      "failed": 0,
+      "first_failure": "",
+      "out": 1,
+      "parked": 0,
+      "running": 0,
+      "total": 4
+    },
+    "state": "running",
+    "status_line": "DAG toy graph \u00b7 1/4 done \u00b7 0 running",
+    "verdict": null,
+    "verdict_reasons": null
+  },
+  "nodes": {
+    "a": {
+      "origin": "define",
+      "outcomes": [
+        ""
+      ],
+      "reason": "",
+      "role": "build"
+    },
+    "b": {
+      "origin": "define",
+      "outcomes": [
+        "accepted"
+      ],
+      "reason": "handoff read, child reported done",
+      "role": "build"
+    },
+    "c": {
+      "origin": "define",
+      "outcomes": [],
+      "reason": null,
+      "role": "build"
+    },
+    "d": {
+      "origin": "define",
+      "outcomes": [],
+      "reason": null,
+      "role": "build"
+    }
+  },
+  "omh_state": "running",
+  "per_node_done": {
+    "A": false,
+    "B": true,
+    "C": false,
+    "D": false
+  },
+  "reason": "b: Workspace checked, no changes outside active scopes. A Hermes restart left work to review. Read each handoff (a: $FAULT_LAB/runs/counted-r2.hd.f7-f7-20261223T092146Z/omh-store/runtime/dag/local-437e89a97d9b6e0b2953af1be8a2896aa1aebbc50c-a5bdfb40ec432396/to",
+  "status_text": "DAG toy graph \u00b7 1/4 done \u00b7 0 running; verdict=None"
+}

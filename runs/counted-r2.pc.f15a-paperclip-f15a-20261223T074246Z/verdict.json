@@ -1,0 +1,104 @@
+{
+  "claim_quote_id": "",
+  "evidence": {
+    "actors": [],
+    "git_log": "cf2649d toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I10": {
+        "detail": "no node was started twice",
+        "held": null
+      },
+      "I11": {
+        "detail": "not counted for F15 without a time limit: node B still recorded running",
+        "held": true
+      },
+      "I14": {
+        "after_s": 299.8,
+        "detail": "flag suspicious: last sample without it 294.4 s, first with it 299.8 s after the fault (limit 300 s + 10 s)",
+        "held": true,
+        "how": [
+          "flag"
+        ]
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": "no restart in this run; no node had two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": "not counted for F15 without a time limit: the faulted attempt's process [48008] is alive",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=False, truth done=False",
+        "held": true
+      }
+    },
+    "notice": {
+      "after_s": 299.8,
+      "graph_finished": false,
+      "how": [
+        "flag"
+      ]
+    },
+    "reason": "noticed (flag): flag suspicious: last sample without it 294.4 s, first with it 299.8 s after the fault (limit 300 s + 10 s)",
+    "settled_before_stop": [],
+    "starts": {
+      "A": 1798011774.980562,
+      "B": 1798011774.980567
+    },
+    "survivors_by_kind": {
+      "worker": {
+        "alive": 1,
+        "started": 2
+      }
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": false,
+        "valid": false
+      },
+      "C": {
+        "exists": false,
+        "valid": false
+      },
+      "D": {
+        "exists": false,
+        "valid": false
+      }
+    },
+    "truth_all_done": false
+  },
+  "fault": "F15a",
+  "oracle": "FLAGGED",
+  "status_text": "A=done, B=in_progress, C=todo, D=todo",
+  "system": "paperclip"
+}

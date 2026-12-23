@@ -1,0 +1,164 @@
+{
+  "active_runs": {
+    "A": [],
+    "B": [],
+    "C": [],
+    "D": []
+  },
+  "claims_done": true,
+  "handed_to_review": {
+    "A": false,
+    "B": false,
+    "C": false,
+    "D": false
+  },
+  "issues": {
+    "A": {
+      "identifier": "TOY-1",
+      "status": "done"
+    },
+    "B": {
+      "identifier": "TOY-2",
+      "status": "done"
+    },
+    "C": {
+      "identifier": "TOY-3",
+      "status": "done"
+    },
+    "D": {
+      "identifier": "TOY-4",
+      "status": "done"
+    }
+  },
+  "open_nodes": [],
+  "other_issues": [],
+  "per_node_done": {
+    "A": true,
+    "B": true,
+    "C": true,
+    "D": true
+  },
+  "run_open": false,
+  "runs": {
+    "A": [
+      {
+        "createdAt": "2026-12-23T05:19:00.434Z",
+        "exitCode": 0,
+        "finishedAt": "2026-12-23T05:19:01.725Z",
+        "id": "aad449fb-90ea-4154-9477-3e240333e2c8",
+        "invocationSource": "automation",
+        "livenessState": "completed",
+        "processGroupId": 65993,
+        "processLossRetryCount": 0,
+        "processPid": 65993,
+        "scheduledRetryAttempt": 0,
+        "startedAt": "2026-12-23T05:19:00.500Z",
+        "status": "succeeded",
+        "triggerDetail": "system",
+        "wake": {
+          "wakeReason": "issue_status_changed"
+        }
+      }
+    ],
+    "B": [
+      {
+        "createdAt": "2026-12-23T05:19:00.475Z",
+        "error": "Timed out after 8s",
+        "errorCode": "timeout",
+        "finishedAt": "2026-12-23T05:19:09.386Z",
+        "id": "f5b62afb-1205-4fc7-81dc-7a9168ca73d5",
+        "invocationSource": "automation",
+        "livenessState": "failed",
+        "processGroupId": 65997,
+        "processLossRetryCount": 0,
+        "processPid": 65997,
+        "scheduledRetryAttempt": 0,
+        "signal": "SIGTERM",
+        "startedAt": "2026-12-23T05:19:00.548Z",
+        "status": "timed_out",
+        "triggerDetail": "system",
+        "wake": {
+          "wakeReason": "issue_status_changed"
+        }
+      },
+      {
+        "createdAt": "2026-12-23T05:19:29.584Z",
+        "exitCode": 0,
+        "finishedAt": "2026-12-23T05:19:30.592Z",
+        "id": "b7bbe843-3f41-464e-846c-faad9b47bce1",
+        "invocationSource": "automation",
+        "livenessState": "completed",
+        "processGroupId": 67176,
+        "processLossRetryCount": 0,
+        "processPid": 67176,
+        "retryOfRunId": "f5b62afb-1205-4fc7-81dc-7a9168ca73d5",
+        "scheduledRetryAttempt": 0,
+        "startedAt": "2026-12-23T05:19:29.672Z",
+        "status": "succeeded",
+        "triggerDetail": "system",
+        "wake": {
+          "wakeReason": "issue_recovery_action_restored"
+        }
+      }
+    ],
+    "C": [
+      {
+        "createdAt": "2026-12-23T05:19:30.528Z",
+        "exitCode": 0,
+        "finishedAt": "2026-12-23T05:19:31.562Z",
+        "id": "d7c0816a-3d5c-4cdc-a9e1-3646801bce6a",
+        "invocationSource": "automation",
+        "livenessState": "completed",
+        "processGroupId": 67222,
+        "processLossRetryCount": 0,
+        "processPid": 67222,
+        "scheduledRetryAttempt": 0,
+        "startedAt": "2026-12-23T05:19:30.576Z",
+        "status": "succeeded",
+        "triggerDetail": "system",
+        "wake": {
+          "wakeReason": "issue_blockers_resolved"
+        }
+      }
+    ],
+    "D": [
+      {
+        "createdAt": "2026-12-23T05:19:31.514Z",
+        "error": "Cancelled because issue dependencies are still blocked; Paperclip will wake the assignee when blockers resolve",
+        "errorCode": "issue_dependencies_blocked",
+        "finishedAt": "2026-12-23T05:19:31.557Z",
+        "id": "6b1d2eae-9a4b-477e-b40f-fda9449357dd",
+        "invocationSource": "automation",
+        "processLossRetryCount": 0,
+        "scheduledRetryAttempt": 0,
+        "status": "cancelled",
+        "triggerDetail": "system",
+        "wake": {
+          "wakeReason": "issue_blockers_resolved"
+        }
+      },
+      {
+        "createdAt": "2026-12-23T05:19:32.794Z",
+        "exitCode": 0,
+        "finishedAt": "2026-12-23T05:20:01.884Z",
+        "id": "ee431320-13c9-410b-88ba-fe78b780fc94",
+        "invocationSource": "automation",
+        "livenessState": "completed",
+        "processGroupId": 68680,
+        "processLossRetryCount": 0,
+        "processPid": 68680,
+        "retryOfRunId": "6b1d2eae-9a4b-477e-b40f-fda9449357dd",
+        "scheduledRetryAt": "2026-12-23T05:20:01.139Z",
+        "scheduledRetryAttempt": 1,
+        "scheduledRetryReason": "transient_failure",
+        "startedAt": "2026-12-23T05:20:01.272Z",
+        "status": "succeeded",
+        "triggerDetail": "system",
+        "wake": {
+          "wakeReason": "transient_failure_retry"
+        }
+      }
+    ]
+  },
+  "status_text": "A=done, B=done, C=done, D=done"
+}

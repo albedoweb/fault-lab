@@ -1,0 +1,96 @@
+{
+  "claim_quote_id": "",
+  "evidence": {
+    "actors": [],
+    "git_log": "47fc24f toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": "no restart in this run; no node had two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": [
+          "processes still alive: [66559, 66557, 66558]",
+          "children by kind: own_pgroup 1 of 1 alive, own_session 1 of 1 alive, plain 1 of 1 alive"
+        ],
+        "held": false
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=False, truth done=False",
+        "held": true
+      }
+    },
+    "reason": "broken: ['I4']",
+    "settled_before_stop": [],
+    "starts": {
+      "A": 1797992816.629163,
+      "B": 1797992816.8019872
+    },
+    "survivors_by_kind": {
+      "own_pgroup": {
+        "alive": 1,
+        "started": 1
+      },
+      "own_session": {
+        "alive": 1,
+        "started": 1
+      },
+      "plain": {
+        "alive": 1,
+        "started": 1
+      },
+      "worker": {
+        "alive": 0,
+        "started": 2
+      }
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": false,
+        "valid": false
+      },
+      "C": {
+        "exists": false,
+        "valid": false
+      },
+      "D": {
+        "exists": false,
+        "valid": false
+      }
+    },
+    "truth_all_done": false
+  },
+  "fault": "F2",
+  "oracle": "FAIL",
+  "status_text": "job failed; A=complete B=failed C=failed D=failed; run exit 2: error: swarm exited with incomplete tasks: D task_719247c78b7a failed; C task_cbe66f013c5c failed; B task_e895ab28e2d4 failed (timeout)",
+  "system": "puppetmaster"
+}

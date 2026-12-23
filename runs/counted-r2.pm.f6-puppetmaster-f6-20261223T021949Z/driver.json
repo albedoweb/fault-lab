@@ -1,0 +1,87 @@
+{
+  "command": [
+    "$FAULT_LAB/venv/bin/python",
+    "-m",
+    "puppetmaster",
+    "--state-dir",
+    "$FAULT_LAB/runs/counted-r2.pm.f6-puppetmaster-f6-20261223T021949Z/state",
+    "--backend",
+    "sqlite",
+    "run",
+    "--config",
+    "$FAULT_LAB/runs/counted-r2.pm.f6-puppetmaster-f6-20261223T021949Z/pm_config.json",
+    "toy graph"
+  ],
+  "drive": {
+    "kind": "job",
+    "worker_mode": "subprocess",
+    "gates": false,
+    "on_fail": null,
+    "action": null,
+    "scoped": false
+  },
+  "log": [
+    {
+      "ts": 1797992393.428447,
+      "event": "coordinator_exited",
+      "exit_code": 0,
+      "after_s": 3.33
+    }
+  ],
+  "admission": [
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-23T02:19:50+00:00",
+      "role": null,
+      "task_id": "task_44d254b7113d"
+    },
+    {
+      "event": "edit_admission.waiting",
+      "at": "2026-12-23T02:19:50+00:00",
+      "role": null,
+      "task_id": "task_5208fbdb36da"
+    },
+    {
+      "event": "edit_admission.released",
+      "at": "2026-12-23T02:19:51+00:00",
+      "role": null,
+      "task_id": "task_44d254b7113d"
+    },
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-23T02:19:51+00:00",
+      "role": null,
+      "task_id": "task_5208fbdb36da"
+    },
+    {
+      "event": "edit_admission.released",
+      "at": "2026-12-23T02:19:52+00:00",
+      "role": null,
+      "task_id": "task_5208fbdb36da"
+    },
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-23T02:19:52+00:00",
+      "role": null,
+      "task_id": "task_15d8b439c2c7"
+    },
+    {
+      "event": "edit_admission.released",
+      "at": "2026-12-23T02:19:52+00:00",
+      "role": null,
+      "task_id": "task_15d8b439c2c7"
+    },
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-23T02:19:53+00:00",
+      "role": null,
+      "task_id": "task_e2cb01a36772"
+    },
+    {
+      "event": "edit_admission.released",
+      "at": "2026-12-23T02:19:53+00:00",
+      "role": null,
+      "task_id": "task_e2cb01a36772"
+    }
+  ]
+}

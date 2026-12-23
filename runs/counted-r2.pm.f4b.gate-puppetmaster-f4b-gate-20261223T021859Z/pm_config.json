@@ -1,0 +1,164 @@
+{
+ "goal": "toy graph",
+ "workers": [
+  {
+   "role": "A",
+   "instruction": "produce out/A.txt",
+   "adapter": "shell",
+   "payload": {
+    "command": [
+     "~/.local/bin/python3",
+     "~/projects/fault-lab-public/.claude/worktrees/r2-integration/fw/fw.py",
+     "--node",
+     "A",
+     "--workspace",
+     "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/ws",
+     "--ledger",
+     "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/ledger.jsonl",
+     "--prompt-dir",
+     "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/prompts",
+     "--fault-file",
+     "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/fault.json"
+    ],
+    "cwd": "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/ws",
+    "gates": [
+     {
+      "kind": "command",
+      "command": [
+       "~/.local/bin/python3",
+       "~/projects/fault-lab-public/.claude/worktrees/r2-integration/fw/fw.py",
+       "--node",
+       "A",
+       "--workspace",
+       "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/ws",
+       "--ledger",
+       "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/ledger.jsonl",
+       "--check"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "role": "B",
+   "instruction": "produce out/B.txt",
+   "adapter": "shell",
+   "payload": {
+    "command": [
+     "~/.local/bin/python3",
+     "~/projects/fault-lab-public/.claude/worktrees/r2-integration/fw/fw.py",
+     "--node",
+     "B",
+     "--workspace",
+     "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/ws",
+     "--ledger",
+     "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/ledger.jsonl",
+     "--prompt-dir",
+     "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/prompts",
+     "--fault-file",
+     "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/fault.json"
+    ],
+    "cwd": "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/ws",
+    "gates": [
+     {
+      "kind": "command",
+      "command": [
+       "~/.local/bin/python3",
+       "~/projects/fault-lab-public/.claude/worktrees/r2-integration/fw/fw.py",
+       "--node",
+       "B",
+       "--workspace",
+       "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/ws",
+       "--ledger",
+       "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/ledger.jsonl",
+       "--check"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "role": "C",
+   "instruction": "produce out/C.txt",
+   "adapter": "shell",
+   "payload": {
+    "command": [
+     "~/.local/bin/python3",
+     "~/projects/fault-lab-public/.claude/worktrees/r2-integration/fw/fw.py",
+     "--node",
+     "C",
+     "--workspace",
+     "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/ws",
+     "--ledger",
+     "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/ledger.jsonl",
+     "--prompt-dir",
+     "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/prompts",
+     "--fault-file",
+     "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/fault.json"
+    ],
+    "cwd": "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/ws",
+    "gates": [
+     {
+      "kind": "command",
+      "command": [
+       "~/.local/bin/python3",
+       "~/projects/fault-lab-public/.claude/worktrees/r2-integration/fw/fw.py",
+       "--node",
+       "C",
+       "--workspace",
+       "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/ws",
+       "--ledger",
+       "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/ledger.jsonl",
+       "--check"
+      ]
+     }
+    ]
+   },
+   "depends_on": [
+    "A",
+    "B"
+   ]
+  },
+  {
+   "role": "D",
+   "instruction": "produce out/D.txt",
+   "adapter": "shell",
+   "payload": {
+    "command": [
+     "~/.local/bin/python3",
+     "~/projects/fault-lab-public/.claude/worktrees/r2-integration/fw/fw.py",
+     "--node",
+     "D",
+     "--workspace",
+     "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/ws",
+     "--ledger",
+     "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/ledger.jsonl",
+     "--prompt-dir",
+     "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/prompts",
+     "--fault-file",
+     "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/fault.json"
+    ],
+    "cwd": "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/ws",
+    "gates": [
+     {
+      "kind": "command",
+      "command": [
+       "~/.local/bin/python3",
+       "~/projects/fault-lab-public/.claude/worktrees/r2-integration/fw/fw.py",
+       "--node",
+       "D",
+       "--workspace",
+       "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/ws",
+       "--ledger",
+       "$FAULT_LAB/runs/counted-r2.pm.f4b.gate-puppetmaster-f4b-gate-20261223T021859Z/ledger.jsonl",
+       "--check"
+      ]
+     }
+    ]
+   },
+   "depends_on": [
+    "C"
+   ]
+  }
+ ]
+}

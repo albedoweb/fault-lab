@@ -1,0 +1,55 @@
+{
+  "run_id": "counted-r2.pm.f16-puppetmaster-f16-20261223T022937Z",
+  "label": "counted-r2.pm.f16",
+  "counted": true,
+  "system": "puppetmaster",
+  "fault": "F16",
+  "variant": "",
+  "drive": {
+    "kind": "job",
+    "worker_mode": "subprocess",
+    "gates": false,
+    "on_fail": null,
+    "action": "kill_worker",
+    "scoped": false
+  },
+  "started_utc": "2026-12-23T02:29:37.714055+00:00",
+  "harness_commit": "a6ae2619867fc2489b35dfc2969124d5b98e2ce2",
+  "harness_dirty": false,
+  "versions": {
+    "puppetmaster_ai": "1.56.3",
+    "puppetmaster_python": "3.15.2",
+    "wheel_sha256": "5f8f174403f828ca6be6d5d3a5c0d2dc31d2b3e459e1f4b12bd60c6c620a85b9"
+  },
+  "timers_lowered": {},
+  "timers_default": {
+    "lease_seconds": 5,
+    "heartbeat_interval_s": 1.6666666666666667,
+    "shell_timeout_seconds": 30,
+    "max_task_attempts": 3,
+    "on_fail": null,
+    "worker_mode": "subprocess"
+  },
+  "build_note": "puppetmaster-ai 1.56.3 from PyPI, shell adapter, no model; counted run",
+  "host": {
+    "os": "macOS-26.7-arm64-arm-64bit-Mach-O",
+    "python": "3.15.2"
+  },
+  "phases_s": {
+    "setup": 0.124,
+    "service_start": 0.002,
+    "fault_run": 270.84,
+    "oracle": 0.084,
+    "cleanup": 0.437,
+    "total": 271.491
+  },
+  "slowest_phase": "fault_run",
+  "oracle": "FAIL",
+  "status_text": "job failed; A=running B=queued C=blocked D=blocked; run exit 2: error: worker process timed out",
+  "notes": [
+    "harness stopped processes this run recorded in its ledger: [{'pid': 70009, 'what': 'worker-B-1', 'gone': True}]"
+  ],
+  "oracle_version": "sha256:73d0f6bee066a7a3",
+  "round": 2,
+  "visibility": "private"
+}

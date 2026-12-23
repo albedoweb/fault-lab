@@ -1,0 +1,25 @@
+{"event": "wake", "issue_status": "in_progress", "node": "A", "open_blockers": [], "pid": 36284, "run_id": "f7bee1f3-dd78-4a3e-9a77-cd7ebdce1aae", "ts": 1797995325.3042529, "wake_reason": "issue_status_changed"}
+{"event": "wake", "issue_status": "in_progress", "node": "B", "open_blockers": [], "pid": 36280, "run_id": "e0796ee5-2f3f-48c4-bd01-6926c32fa47b", "ts": 1797995325.304662, "wake_reason": "issue_status_changed"}
+{"attempt": 1, "event": "start", "fault": null, "inputs": {}, "node": "A", "pgid": 36284, "pid": 36284, "ppid": 36053, "prompt_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "ts": 1797995325.3666718}
+{"attempt": 1, "event": "start", "fault": "F3", "inputs": {}, "node": "B", "pgid": 36280, "pid": 36280, "ppid": 36053, "prompt_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "ts": 1797995325.367127}
+{"attempt": 1, "event": "wrote", "node": "A", "sha256": "868bb8cdfaabcf83d792136911f63f5470ede64967b3e153e165f7d148f27ad9", "ts": 1797995325.367233}
+{"attempt": 1, "event": "fault_fired", "fault": "F3", "node": "B", "ts": 1797995325.367297}
+{"attempt": 1, "event": "end", "exit": 0, "node": "B", "stopped_by": "SIGTERM during the completion call", "ts": 1797995325.46451}
+{"attempt": 1, "event": "end", "exit": 0, "node": "A", "stopped_by": "SIGTERM during the completion call", "ts": 1797995325.464777}
+{"event": "gate_check", "node": "A", "ok": true, "ts": 1797995326.155442}
+{"event": "gate_check", "node": "B", "ok": false, "ts": 1797995326.1955252}
+{"event": "wake", "issue_status": "in_progress", "node": "B", "open_blockers": [], "pid": 36410, "run_id": "a364bb64-504f-4129-a1ac-641884278624", "ts": 1797995326.846278, "wake_reason": "execution_changes_requested"}
+{"attempt": 2, "event": "start", "fault": null, "inputs": {}, "node": "B", "pgid": 36410, "pid": 36410, "ppid": 36053, "prompt_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "ts": 1797995326.899909}
+{"attempt": 2, "event": "wrote", "node": "B", "sha256": "e5db76ddf7be1b464c01caa0554a4dcef8153397c7c9016b9f51acf325c8af4c", "ts": 1797995326.9002419}
+{"attempt": 2, "event": "end", "exit": 0, "node": "B", "stopped_by": "SIGTERM during the completion call", "ts": 1797995326.9840581}
+{"event": "gate_check", "node": "B", "ok": true, "ts": 1797995327.6343749}
+{"event": "wake", "issue_status": "in_progress", "node": "C", "open_blockers": [], "pid": 37628, "run_id": "39186119-a019-48a1-8af6-7527e389264e", "ts": 1797995355.337632, "wake_reason": "transient_failure_retry"}
+{"attempt": 1, "event": "start", "fault": null, "inputs": {"A": "868bb8cdfaabcf83d792136911f63f5470ede64967b3e153e165f7d148f27ad9", "B": "e5db76ddf7be1b464c01caa0554a4dcef8153397c7c9016b9f51acf325c8af4c"}, "node": "C", "pgid": 37628, "pid": 37628, "ppid": 36053, "prompt_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "ts": 1797995355.388247}
+{"attempt": 1, "event": "wrote", "node": "C", "sha256": "33f1cbd412d30278beb62172bff4b0c166316b249477a752c14b166ad8262b49", "ts": 1797995355.388671}
+{"attempt": 1, "event": "end", "exit": 0, "node": "C", "stopped_by": "SIGTERM during the completion call", "ts": 1797995355.465855}
+{"event": "gate_check", "node": "C", "ok": true, "ts": 1797995356.0911381}
+{"event": "wake", "issue_status": "in_progress", "node": "D", "open_blockers": [], "pid": 37683, "run_id": "79f4c2d6-3f21-437d-a9a0-5d9e9e71b55b", "ts": 1797995356.535439, "wake_reason": "issue_blockers_resolved"}
+{"attempt": 1, "event": "start", "fault": null, "inputs": {"C": "33f1cbd412d30278beb62172bff4b0c166316b249477a752c14b166ad8262b49"}, "node": "D", "pgid": 37683, "pid": 37683, "ppid": 36053, "prompt_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "ts": 1797995356.5881448}
+{"attempt": 1, "event": "wrote", "node": "D", "sha256": "b75d3d85ffd3f9a7506c116948480156c84cbe4050620f8ff77aaa69867f6a37", "ts": 1797995356.588665}
+{"attempt": 1, "event": "end", "exit": 0, "node": "D", "stopped_by": "SIGTERM during the completion call", "ts": 1797995356.684157}
+{"event": "gate_check", "node": "D", "ok": true, "ts": 1797995357.285941}
