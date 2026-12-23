@@ -155,6 +155,17 @@ class RoundTwo(unittest.TestCase):
         self.assertEqual({r['class'] for r in cli}, {'supplementary'})
 
 
+    def test_counted_cells_of_one_fault_are_not_pooled(self):
+        """Every registered round-2 cell (its label) has its own (system, fault, reviewer, option, params)."""
+        keys = {}
+        for r in self.records:
+            if r['run_id'].startswith('counted-r2.'):
+                k = (r['system'], r['fault'], r['reviewer'], r['option'], json.dumps(r['params'], sort_keys=True))
+                keys.setdefault(k, set()).add(r['label'])
+        self.assertTrue(keys)
+        self.assertEqual([v for v in keys.values() if len(v) > 1], [])
+
+
 class Compare(unittest.TestCase):
     def rows(self, records, versions=('v1', 'v2'), **kw):
         return compare.table(records, 's', list(versions) if versions else None, **kw)[1]

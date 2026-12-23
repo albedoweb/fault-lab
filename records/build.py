@@ -41,6 +41,12 @@ ROUND2_COUNTED_SUPPLEMENTARY = {  # counted round-2 runs only: trials of these v
 }
 
 
+PM_VARIANT_OPTION = {  # round 2: setups of one Puppetmaster fault that must not be pooled (the cell id is in `label`)
+    'gate': 'command completion gate', 'retry': 'retry(2)', 'scoped': 'one write_scope per node',
+    'cli': 'resumed with CLI commands only', 'wait': 'resumed with the CLI command wait', 'flow': 'flow',
+}
+
+
 class NotConverted(Exception):
     pass
 
@@ -124,9 +130,16 @@ def option_of(folder, system, fault, rj, params):
             out.append('default lead')
     elif system == 'paperclip' and rj.get('variant'):
         out.append({'review': 'review stage', 'limit': 'timeoutSec set', 'graceful': 'timeoutSec set, graceful restart',
-                    'key': 'worker keys its effect by issue id'}.get(rj['variant'], ''))
+                    'key': 'worker keys its effect by issue id', 'group': 'old worker stays in the started group',
+                    'chatty': 'stuck worker keeps printing', 'hour': 'watched 70 minutes'}.get(rj['variant'], ''))
+    elif system == 'paperclip' and row in ('F12a', 'F12b') and round_of(rj.get('label') or '') == 2:
+        out.append('old worker leaves in a session of its own')
     elif system == 'puppetmaster' and str(rj.get('variant') or '').startswith('key'):
         out.append('worker keys its effect by job id and role' + (', retry(2)' if rj['variant'] == 'key-retry' else ''))
+    elif system == 'puppetmaster' and rj.get('variant') in PM_VARIANT_OPTION:
+        out.append(PM_VARIANT_OPTION[rj['variant']])
+    elif system == 'puppetmaster' and not rj.get('variant') and row in ('F7', 'F12b'):
+        out.append('resumed with Orchestrator.adopt')
     elif system == 'openworker':
         if row == 'F6' and rj.get('workspace_option'):
             out.append('workspace ' + rj['workspace_option'])
