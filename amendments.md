@@ -121,7 +121,7 @@ article, labelled, and are never averaged into them. Oracle changes made for A3 
 
 | Cell | Runs | Why it is added | What it can change | What it cannot change |
 | --- | --- | --- | --- | --- |
-| **F2 with a plain child** on Hermes kanban, Multica (pinned build), `/dag-ulw` (pinned plugin); OpenWorker Linux on its own machine (commands listed separately in `scripts/a3_cells.sh`) | 3 each | The review pointed out that both F2 children leave the worker's process group on purpose (`setpgrp`, a new session), so the counted runs cannot tell "the timeout signals only the worker's pid" from "it signals the group but misses escapees" from "it kills the tree". A third child that keeps the worker's group is the missing control. For Hermes kanban it also tests the exact case of the upstream issue that was cited for it (termination signals only the pid, not the group). | The F2 statement can be graded per kind (plain / own group / own session) instead of one FAIL. If the plain child dies on a system, the finding is narrowed to escapees; if it survives, the finding widens. | The counted F2 results (kanban FAIL 3/3, Multica FAIL 3/3, `/dag-ulw` PASS 3/3, OpenWorker Linux FAIL 3/3). OpenWorker stays with its sandbox off. |
+| **F2 with a plain child** on Hermes kanban, Multica (pinned build; the runs ran on build `4ceffd5`, see the correction of 2026-12-22 below), `/dag-ulw` (pinned plugin); OpenWorker Linux on its own machine (commands listed separately in `scripts/a3_cells.sh`) | 3 each | The review pointed out that both F2 children leave the worker's process group on purpose (`setpgrp`, a new session), so the counted runs cannot tell "the timeout signals only the worker's pid" from "it signals the group but misses escapees" from "it kills the tree". A third child that keeps the worker's group is the missing control. For Hermes kanban it also tests the exact case of the upstream issue that was cited for it (termination signals only the pid, not the group). | The F2 statement can be graded per kind (plain / own group / own session) instead of one FAIL. If the plain child dies on a system, the finding is narrowed to escapees; if it survives, the finding widens. | The counted F2 results (kanban FAIL 3/3, Multica FAIL 3/3, `/dag-ulw` PASS 3/3, OpenWorker Linux FAIL 3/3). OpenWorker stays with its sandbox off. |
 | **Multica v0.14.1: F7b, F12a, F2, F12b** with the fixed stand-in | 3 each | After the withdrawal of the first v0.14.1 rows only F7b and F12a have a valid result, one run each. F2 and F12b have none, so "still present on the latest version" cannot be said for them. | Turns two one-run rows into three-run rows and fills two empty ones. | The pinned (counted) Multica results; the fact that the stand-in ignores its parent's death (next row). |
 | **`/dag-ulw` F7, gateway killed after A is settled `accepted`** (lead variant `settled`: A is handed out alone, B only after A's settle) on the pinned plugin | 3 | In every counted F7 run the lead had not settled A before the kill (`results/reading_notes.md`, (a)); the I3 text says "accepted" but its test is "finished". The registered invariant, accepted work is not redone, was therefore not tested. | If A, settled accepted, is not offered again, the article can say "accepted work is kept; only unsettled work is repeated". If it is, that is a new and stronger finding. The oracle now records "settled accepted before the stop" from the lead's settle calls. | The counted F7 FAIL 2/3 + INCONCLUSIVE 1/3 and the A2 FAIL 3/3: they stay as "finished work that was not yet settled ran again", which the plugin documents as re-offering. |
 | **Multica F7b with the real `claude` binary** (`--multica-real-claude PATH`) | 1 first, then up to 3 | The Multica overlap after a daemon kill rests on a stand-in that never notices its parent died. Whether the real binary and its tool process survive the daemon's death is not known (the maintainer note says so). F7b, F12a and F12b are one injection, so this is the only check on the one finding that is new and present on the latest version. | If the real binary dies with the daemon, the overlap is a property of the stand-in and the finding goes. If it survives, the finding rests on the real agent. | It is a fake endpoint with scripted replies: it shows process behaviour, not what a model would do. One to three runs are an observation, not a rate. |
@@ -149,7 +149,7 @@ or the network, the cell is dropped and this entry says so.
 **Results of the other A3 cells, December 6, 2026** (`results/a3_results.md`; load at start 6.8 to 11.6 on the macOS
 machine, 0.1 to 0.3 on the Linux one, every run folder has `load_at_start.json` except the OpenWorker F10 and real-model runs):
 
-- **F2 with a plain child.** Hermes kanban, Multica (pinned) and OpenWorker Linux: FAIL 3/3 each; in every run the plain child
+- **F2 with a plain child.** Hermes kanban, Multica (called "pinned" here; the runs ran on build `4ceffd5`, see the correction of 2026-12-22 below; repeated on v0.11.1: FAIL 3/3) and OpenWorker Linux: FAIL 3/3 each; in every run the plain child
   was gone and both children that left the group were alive. So the timeout reaches the worker's process group and misses
   only processes that leave it. `/dag-ulw`: PASS 3/3, all three children gone, but the killed attempt ran about 181 s
   against a configured 35 s, as in the counted runs (`results/reverdict_i4.md`); with the fixed I4 these would read FAIL.
@@ -158,7 +158,7 @@ machine, 0.1 to 0.3 on the Linux one, every run folder has `load_at_start.json` 
   on the latest version the overlap and the timeout escape are present and the reopening is fixed.
 - **`/dag-ulw` F7, gateway killed after A was settled `accepted`:** PASS 3/3. A was not offered again; B, which was running,
   was offered again after the restart. Accepted work is kept; only unsettled work is repeated.
-- **Timer-bound cells again at a recorded load** (pinned versions, 3 runs each): Multica F7b and F12a FAIL 3/3 (I3, I7),
+- **Timer-bound cells again at a recorded load** (called "pinned versions" here; the Multica runs ran on build `4ceffd5`, see the correction of 2026-12-22 below; 3 runs each): Multica F7b and F12a FAIL 3/3 (I3, I7),
   F12b FAIL 3/3 (I3); Hermes kanban F12b FAIL 3/3. Same as the counted verdicts.
 - **Cells the draft cited as 1 of 1, two more runs each:** `/dag-ulw` F6 without declared scopes FAIL 2/2 (a line lost),
   with the shared file declared PASS 2/2; Multica F6 PASS 2/2; Multica F13a with the checking reviewer UNENFORCED 2/2 with no
@@ -169,7 +169,7 @@ machine, 0.1 to 0.3 on the Linux one, every run folder has `load_at_start.json` 
 - Not done: a second person rerunning a cell. (OpenWorker with its sandbox on was tried later the same day with a local
   OpenShell gateway: refused, see "OpenWorker with its sandbox on" below.)
 
-**Run, December 6, 2026: Multica F7b with the real binary.** Pinned build v0.11.1, the installed `claude` binary (the
+**Run, December 6, 2026: Multica F7b with the real binary.** Pinned build v0.11.1 [**wrong, corrected 2026-12-22: these four runs ran on build `4ceffd5`; see the entry of that date below. Repeat on the true v0.11.1: FAIL 3/3, I3 and I7**], the installed `claude` binary (the
 version is in each `run.json`), fake endpoint on the loopback, dummy key, nothing else contacted that we saw (every request
 the binary made is in `fake_model.jsonl`). Unknowns (1) to (3) above resolved without a change: the binary accepted the dummy
 key and the loopback URL, its side requests were answered by the stub, and the worker received the `MULTICA_*` variables (its
@@ -191,7 +191,7 @@ What this settles and what it does not. Settled, by the real binary: the agent p
 group kill (unknown (4)), and the retry runs alongside it on the same session. Not settled: whether a real model, shown the
 "interrupted" line, reruns the command. The retry choice in the three FAIL runs is scripted; the first run shows the other
 choice. So the Multica finding now reads: after a daemon crash, the old agent keeps running while Multica starts a retry on
-the same session; if the retried agent redoes the work, the late completion reopens approved work (v0.11.1).
+the same session; if the retried agent redoes the work, the late completion reopens approved work (v0.11.1 [corrected 2026-12-22: the runs were on build `4ceffd5`; the real-binary repeat on v0.11.1 gave the same result]).
 
 **Run, December 6, 2026: Multica F7b with the real binary and a real model deciding after the interruption.** The open
 question above was whether a real model, shown the "interrupted" line, redoes the work. With `FAULT_LAB_FAKE_DECIDER_URL`
@@ -199,7 +199,7 @@ set, the endpoint still scripts the first turn (the Bash call that runs the stan
 session that contains an interrupted tool result goes to a real model, up to 6 turns, with the `Bash` and `Read` tools only.
 Model: `deepseek-chat` through DeepSeek's Anthropic-compatible API. Before a request leaves the machine, the local home path
 and the user name are replaced by neutral ones (and back in the reply); one request was first saved locally and checked
-before any was sent. The replies are in each run's `decisions.jsonl`. Pinned build v0.11.1. Three runs,
+before any was sent. The replies are in each run's `decisions.jsonl`. Pinned build v0.11.1 [**wrong, corrected 2026-12-22: build `4ceffd5`, not repeated**]. Three runs,
 `amend3-mul-realmodel-...T224815Z`, `...T224839Z`, `...T224901Z`; verdict word **REFUSED_OK 3/3**, but read on.
 
 - The model did **not** rerun the interrupted command in any run. Multica's retry prompt asks the agent to read the issue,
@@ -213,7 +213,7 @@ before any was sent. The replies are in each run's `decisions.jsonl`. Pinned bui
 - Approved work was not reopened, because the retried agent finished first. With a slower model or a longer first task the
   order flips, and the late `in_review` of the scripted runs above would follow.
 
-So for the article: after a daemon crash, Multica v0.11.1 starts the retry while the first agent is alive, with the real
+So for the article: after a daemon crash, Multica v0.11.1 [corrected 2026-12-22: the real-binary runs were on build `4ceffd5`, the real-model runs still are, see below] starts the retry while the first agent is alive, with the real
 binary and with a real model (3/3 each); whether approved work is then reopened depends on which agent finishes last.
 
 One run before these, `...T224403Z`, did not start: a second Multica daemon refused to start while the top-up runs' daemon
@@ -399,4 +399,60 @@ SECURITY.md. The notes went out one at a time.
   for approval, so the lead spends its model-call budget.
 - Hermes: a comment with the data on the open issue #77862, https://github.com/NousResearch/hermes-agent/issues/77862#issuecomment-7817805679 (December 17, 2026,
   19:18 UTC): its proposed fixes kill the worker's process group, which misses children that leave it.
+
+
+## 2026-12-22: 23 Multica runs labelled v0.11.1 ran on build 4ceffd5
+
+**What was wrong.** The Multica runs labelled `amend3-mul-...` without `v0141` in the label (December 6, 2026) ran on the
+lab build `4ceffd5` (Multica `main` of November 22, 111 commits after v0.11.1), not on the pinned v0.11.1 build
+(`e1fe10d6`). Each of their `run.json` files says so (`versions.multica_commit` = `4ceffd53...`, `multica_describe` =
+`4ceffd5`). The text of this file, and the article, called them "pinned build v0.11.1". The mistake was in our prose: the
+records were right and nobody compared them with the text.
+
+**How found.** On December 21 the converter that reads the round-1 records for round 2 listed the build of every run. The
+lead then checked the `run.json` files.
+
+**Likely cause (inferred, not logged at the time).** `FAULT_LAB_MULTICA_DIR` was not set to the pinned build's directory,
+so the adapter took its default: the same thing as in the first entry of December 5 above. That time the runner's check
+against `prereg/pins.json` caught it (counted runs only); the `amend3` runs are not counted runs and had no such check.
+
+**Which runs.** 23 runs, counted from the `run.json` files (all `"counted": false`):
+
+| Label | Runs | Verdicts |
+| --- | --- | --- |
+| `amend3-mul-real-multica-f7b-check` | 4 | REFUSED_OK 1, FAIL 3 |
+| `amend3-mul-realmodel-multica-f7b-check` | 3 | REFUSED_OK 3 |
+| `amend3-mul-f2plain-multica-f2-check` | 3 | FAIL 3 |
+| `amend3-mul-load-multica-f7b-check` | 3 | FAIL 3 |
+| `amend3-mul-load-multica-f12a-check` | 3 | FAIL 3 |
+| `amend3-mul-load-multica-f12b-check` | 3 | FAIL 3 |
+| `amend3-mul-more-multica-f6-check` | 2 | PASS 2 |
+| `amend3-mul-more-multica-f13a-check` | 2 | UNENFORCED 2 |
+
+The rule: label starts `amend3-mul-` and does not contain `v0141`. The 12 `amend3-mul-v0141-...` runs are on v0.14.1.
+
+**Published statements this touches.** In this file: the entries above that say "pinned build v0.11.1" or "pinned" for the
+runs listed (marked inline, history kept). In `results/a3_results.md`: a note now says which cells ran on which build. In
+the article, problem 2 ("On v0.11.1 with the real `claude` binary as the agent"), and the Multica issue #12944 that links
+a real-binary run.
+
+**Not affected.** The counted runs: 38 counted Multica runs ran on v0.11.1 (`e1fe10d6`); the one counted run on `4ceffd5`
+is the discarded baseline of December 5, already described above. The 12 `amend3-mul-v0141` runs, all on v0.14.1 (`49e38a0b`).
+The statements "3/3 on v0.11.1, 3/3 on v0.14.1" and "6/6 on v0.11.1" rest on counted and v0.14.1 runs and keep their
+numbers (the article's wording was not re-read here; the run records behind them are as stated). No verdict, oracle or
+adapter changed.
+
+**Repeat on the true v0.11.1** (December 21, 2026; trial, not counted, no model, no key; `run.json` records commit
+`e1fe10d6`, `v0.11.1`, server built with `-tags oss`). Harness commit `5ca7d1d`, unchanged.
+
+- F7b with the real `claude` binary (2.1.354; the December 6 runs used 2.1.337): **FAIL 3/3**, I3 and I7, as in the
+  December 6 runs: `runs/r2-mul-pinned-real-multica-f7b-check-20261221T213720Z`,
+  [`...T213756Z`](runs/r2-mul-pinned-real-multica-f7b-check-20261221T213756Z),
+  [`...T213817Z`](runs/r2-mul-pinned-real-multica-f7b-check-20261221T213817Z).
+- F2 with a plain child: **FAIL 3/3**; the broken invariants are in each `verdict.json`:
+  `runs/r2-mul-pinned-f2plain-multica-f2-check-20261221T213839Z`, `...T213903Z`, `...T213927Z`.
+- **Not repeated:** the 3 real-model runs (`amend3-mul-realmodel-...`, `deepseek-chat`; they cost money) and the timer-bound
+  cells (F7b, F12a, F12b under load, F6, F13a). Those runs now read "build `4ceffd5`" and nothing else about them is
+  claimed. Their result (the model did not rerun the command; two live agents on one issue in 3 of 3 runs) is a result
+  on `4ceffd5`.
 
