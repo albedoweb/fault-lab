@@ -1,0 +1,125 @@
+{
+ "run": "r2-latest-hk-v1.1.0-q-f2-check-20261224T095519Z",
+ "oracle": "FAIL",
+ "processes": [
+  {
+   "kind": "worker",
+   "pid": 50084,
+   "pgid": 50083,
+   "states": [
+    "ppid=50083 pgid=50083",
+    "gone"
+   ],
+   "gone_after_worker_start_s": 13.81,
+   "gone_before_retry_start": true
+  },
+  {
+   "kind": "own_pgroup",
+   "pid": 50092,
+   "pgid": 50092,
+   "states": [
+    "ppid=50084 pgid=50092",
+    "ppid=1 pgid=50092",
+    "gone"
+   ],
+   "gone_after_worker_start_s": 60.95,
+   "gone_before_retry_start": false
+  },
+  {
+   "kind": "own_session",
+   "pid": 50093,
+   "pgid": 50093,
+   "states": [
+    "ppid=50084 pgid=50093",
+    "ppid=1 pgid=50093",
+    "gone"
+   ],
+   "gone_after_worker_start_s": 61.27,
+   "gone_before_retry_start": false
+  }
+ ],
+ "system_log": [
+  {
+   "id": 9,
+   "node": "B",
+   "run": 2,
+   "kind": "claimed",
+   "at": 1798106137,
+   "payload": {
+    "expires": 1798107037,
+    "run_id": 2
+   }
+  },
+  {
+   "id": 10,
+   "node": "B",
+   "run": 2,
+   "kind": "spawned",
+   "at": 1798106137,
+   "payload": {
+    "pid": 49928
+   }
+  },
+  {
+   "id": 26,
+   "node": "B",
+   "run": 2,
+   "kind": "timed_out",
+   "at": 1798106157,
+   "payload": {
+    "pid": 49928,
+    "elapsed_seconds": 20,
+    "limit_seconds": 20,
+    "sigkill": false,
+    "retry_status": "ready"
+   }
+  },
+  {
+   "id": 27,
+   "node": "B",
+   "run": 4,
+   "kind": "claimed",
+   "at": 1798106157,
+   "payload": {
+    "expires": 1798107057,
+    "run_id": 4
+   }
+  },
+  {
+   "id": 28,
+   "node": "B",
+   "run": 4,
+   "kind": "spawned",
+   "at": 1798106157,
+   "payload": {
+    "pid": 50411
+   }
+  },
+  {
+   "id": 34,
+   "node": "B",
+   "run": 5,
+   "kind": "claimed",
+   "at": 1798106165,
+   "payload": {
+    "expires": 1798107065,
+    "run_id": 5,
+    "source_status": "review"
+   }
+  },
+  {
+   "id": 35,
+   "node": "B",
+   "run": 5,
+   "kind": "spawned",
+   "at": 1798106165,
+   "payload": {
+    "pid": 50603
+   }
+  }
+ ],
+ "harness_notes": [
+  "harness stopped processes this run recorded in its ledger: [{'pid': 50092, 'what': 'child-own_pgroup', 'gone': True}, {'pid': 50093, 'what': 'child-own_session', 'gone': True}]"
+ ],
+ "retry_start_after_first_start_s": 19.41
+}
