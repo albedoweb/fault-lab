@@ -11,6 +11,10 @@ import build  # noqa: E402
 import check_releases  # noqa: E402
 import versions  # noqa: E402
 
+CLASSES = ('Processes that live too long', 'Waiting and noticing', 'State after a restart', 'Two workers, one task',
+           'Promises that do nothing')
+SECTIONS = ['What you see', 'Why it happens', 'Check your own system', 'How to fix it', 'Where I saw it', 'Read more']
+
 
 def recorded_verdicts():
     out = {}
@@ -52,6 +56,20 @@ class Data(unittest.TestCase):
     def test_no_run_is_listed_twice_for_one_finding(self):
         seen = [(c['finding'], r['path']) for c in build.read_lines('checks.jsonl') for r in c['runs']]
         self.assertEqual(len(seen), len(set(seen)))
+
+    def test_every_finding_has_a_problem_and_every_problem_a_finding_and_a_text(self):
+        folder = os.path.join(REPO, 'tracker', 'problems')
+        problems = build.read_lines(os.path.join('problems', 'problems.jsonl'))
+        slugs = [p['slug'] for p in problems]
+        self.assertEqual(len(slugs), len(set(slugs)))
+        self.assertEqual({f['problem'] for f in build.read_lines('findings.jsonl')}, set(slugs))
+        self.assertEqual({n[:-3] for n in os.listdir(folder) if n.endswith('.md')}, set(slugs))
+        for p in problems:
+            self.assertIn(p['class'], CLASSES)
+            with open(os.path.join(folder, p['slug'] + '.md'), encoding='utf-8') as f:
+                text = f.read()
+            self.assertEqual(re.findall(r'^## (.+)$', text, re.M), SECTIONS, p['slug'])
+            self.assertEqual(text.count('[cases]'), 1)
 
     def test_written_files_are_current(self):
         rows = build.load()
