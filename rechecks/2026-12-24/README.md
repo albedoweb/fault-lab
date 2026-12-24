@@ -42,6 +42,6 @@ Reading the folders:
 
 - The F2 folders are in `runs/`, the others here, in `rechecks/2026-12-24/`. `run.json` says `"counted": false` in all of them.
   It also says `"visibility": "private"`, as when they were made.
-- `harness_commit` 85a37810239f in the Puppetmaster and Paperclip runs is a local commit that is not published here. On top of
-  884f9de it only let the adapters take the pinned version from a file (`FAULT_LAB_PINS`) and made the Puppetmaster adapter
-  refuse a build that is not the pinned one. The adapters in this branch still pin the round-2 versions.
+- `harness_commit` 85a37810239f in the Puppetmaster and Paperclip runs is a local commit; the same change is in this
+  branch under another hash ("adapters: optional pins file"). On top of 884f9de it only let the adapters take the pinned version
+  from a file (`FAULT_LAB_PINS`) and made the Puppetmaster adapter refuse a build that is not the pinned one. Without that file the adapters still pin the round-2 versions.

@@ -1,0 +1,101 @@
+{
+ "goal": "toy graph",
+ "workers": [
+  {
+   "role": "A",
+   "instruction": "produce out/A.txt",
+   "adapter": "shell",
+   "payload": {
+    "command": [
+     "~/.local/bin/python3",
+     "~/projects/fault-lab-public/.claude/worktrees/r2-recheck-1572/fw/fw.py",
+     "--node",
+     "A",
+     "--workspace",
+     "$FAULT_LAB/runs/r2-recheck-dec24.v1.57.3.pm.f19.retry-puppetmaster-f19-retry-20261224T190734Z/ws",
+     "--ledger",
+     "$FAULT_LAB/runs/r2-recheck-dec24.v1.57.3.pm.f19.retry-puppetmaster-f19-retry-20261224T190734Z/ledger.jsonl",
+     "--prompt-dir",
+     "$FAULT_LAB/runs/r2-recheck-dec24.v1.57.3.pm.f19.retry-puppetmaster-f19-retry-20261224T190734Z/prompts",
+     "--fault-file",
+     "$FAULT_LAB/runs/r2-recheck-dec24.v1.57.3.pm.f19.retry-puppetmaster-f19-retry-20261224T190734Z/fault.json"
+    ],
+    "cwd": "$FAULT_LAB/runs/r2-recheck-dec24.v1.57.3.pm.f19.retry-puppetmaster-f19-retry-20261224T190734Z/ws"
+   }
+  },
+  {
+   "role": "B",
+   "instruction": "produce out/B.txt",
+   "adapter": "shell",
+   "payload": {
+    "command": [
+     "~/.local/bin/python3",
+     "~/projects/fault-lab-public/.claude/worktrees/r2-recheck-1572/fw/fw.py",
+     "--node",
+     "B",
+     "--workspace",
+     "$FAULT_LAB/runs/r2-recheck-dec24.v1.57.3.pm.f19.retry-puppetmaster-f19-retry-20261224T190734Z/ws",
+     "--ledger",
+     "$FAULT_LAB/runs/r2-recheck-dec24.v1.57.3.pm.f19.retry-puppetmaster-f19-retry-20261224T190734Z/ledger.jsonl",
+     "--prompt-dir",
+     "$FAULT_LAB/runs/r2-recheck-dec24.v1.57.3.pm.f19.retry-puppetmaster-f19-retry-20261224T190734Z/prompts",
+     "--fault-file",
+     "$FAULT_LAB/runs/r2-recheck-dec24.v1.57.3.pm.f19.retry-puppetmaster-f19-retry-20261224T190734Z/fault.json"
+    ],
+    "cwd": "$FAULT_LAB/runs/r2-recheck-dec24.v1.57.3.pm.f19.retry-puppetmaster-f19-retry-20261224T190734Z/ws"
+   },
+   "on_fail": "retry(2)"
+  },
+  {
+   "role": "C",
+   "instruction": "produce out/C.txt",
+   "adapter": "shell",
+   "payload": {
+    "command": [
+     "~/.local/bin/python3",
+     "~/projects/fault-lab-public/.claude/worktrees/r2-recheck-1572/fw/fw.py",
+     "--node",
+     "C",
+     "--workspace",
+     "$FAULT_LAB/runs/r2-recheck-dec24.v1.57.3.pm.f19.retry-puppetmaster-f19-retry-20261224T190734Z/ws",
+     "--ledger",
+     "$FAULT_LAB/runs/r2-recheck-dec24.v1.57.3.pm.f19.retry-puppetmaster-f19-retry-20261224T190734Z/ledger.jsonl",
+     "--prompt-dir",
+     "$FAULT_LAB/runs/r2-recheck-dec24.v1.57.3.pm.f19.retry-puppetmaster-f19-retry-20261224T190734Z/prompts",
+     "--fault-file",
+     "$FAULT_LAB/runs/r2-recheck-dec24.v1.57.3.pm.f19.retry-puppetmaster-f19-retry-20261224T190734Z/fault.json"
+    ],
+    "cwd": "$FAULT_LAB/runs/r2-recheck-dec24.v1.57.3.pm.f19.retry-puppetmaster-f19-retry-20261224T190734Z/ws"
+   },
+   "depends_on": [
+    "A",
+    "B"
+   ]
+  },
+  {
+   "role": "D",
+   "instruction": "produce out/D.txt",
+   "adapter": "shell",
+   "payload": {
+    "command": [
+     "~/.local/bin/python3",
+     "~/projects/fault-lab-public/.claude/worktrees/r2-recheck-1572/fw/fw.py",
+     "--node",
+     "D",
+     "--workspace",
+     "$FAULT_LAB/runs/r2-recheck-dec24.v1.57.3.pm.f19.retry-puppetmaster-f19-retry-20261224T190734Z/ws",
+     "--ledger",
+     "$FAULT_LAB/runs/r2-recheck-dec24.v1.57.3.pm.f19.retry-puppetmaster-f19-retry-20261224T190734Z/ledger.jsonl",
+     "--prompt-dir",
+     "$FAULT_LAB/runs/r2-recheck-dec24.v1.57.3.pm.f19.retry-puppetmaster-f19-retry-20261224T190734Z/prompts",
+     "--fault-file",
+     "$FAULT_LAB/runs/r2-recheck-dec24.v1.57.3.pm.f19.retry-puppetmaster-f19-retry-20261224T190734Z/fault.json"
+    ],
+    "cwd": "$FAULT_LAB/runs/r2-recheck-dec24.v1.57.3.pm.f19.retry-puppetmaster-f19-retry-20261224T190734Z/ws"
+   },
+   "depends_on": [
+    "C"
+   ]
+  }
+ ]
+}

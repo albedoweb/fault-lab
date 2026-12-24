@@ -1,0 +1,53 @@
+{
+  "run_id": "r2-recheck-dec24.v1.57.3.pm.f18.key-retry-puppetmaster-f18-key-retry-20261224T190736Z",
+  "label": "r2-recheck-dec24.v1.57.3.pm.f18.key-retry",
+  "counted": false,
+  "system": "puppetmaster",
+  "fault": "F18",
+  "variant": "key-retry",
+  "drive": {
+    "kind": "job",
+    "worker_mode": "subprocess",
+    "gates": false,
+    "on_fail": "retry(2)",
+    "action": null,
+    "scoped": false
+  },
+  "started_utc": "2026-12-24T19:07:36.804808+00:00",
+  "harness_commit": "b863ad77106d90d38b3601d54c54185527f8b88f",
+  "harness_dirty": true,
+  "versions": {
+    "puppetmaster_ai": "1.57.3",
+    "puppetmaster_python": "3.15.2",
+    "wheel_sha256": "43b6ce0590d41238277af5562092ad186caba113faf4ec4a9ddcdb8324d37336"
+  },
+  "timers_lowered": {},
+  "timers_default": {
+    "lease_seconds": 5,
+    "heartbeat_interval_s": 1.6666666666666667,
+    "shell_timeout_seconds": 30,
+    "max_task_attempts": 3,
+    "on_fail": null,
+    "worker_mode": "subprocess"
+  },
+  "build_note": "puppetmaster-ai 1.57.3 from PyPI, shell adapter, no model; trial run, not a counted result",
+  "host": {
+    "os": "macOS-26.7-arm64-arm-64bit-Mach-O",
+    "python": "3.15.2"
+  },
+  "phases_s": {
+    "setup": 0.124,
+    "service_start": 0.002,
+    "fault_run": 2.045,
+    "oracle": 0.098,
+    "cleanup": 0.097,
+    "total": 2.367
+  },
+  "slowest_phase": "fault_run",
+  "oracle": "PASS",
+  "status_text": "job complete; A=complete B=complete C=complete D=complete; run exit 0",
+  "notes": [],
+  "oracle_version": "sha256:73d0f6bee066a7a3",
+  "round": 2,
+  "visibility": "private"
+}

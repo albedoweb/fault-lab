@@ -489,3 +489,8 @@ B started). `pc.f16.graceful`: the first attempt of B was ended by the server's 
 
 34 trial runs, separate from round 2 and not counted: F2 on Multica v0.17.2 and Hermes Agent v1.1.0, and selected cells on
 Puppetmaster 1.57.0 and Paperclip 2026.1221.0. Verdicts, limits and links: `rechecks/2026-12-24/README.md`.
+
+## 2026-12-24: Puppetmaster 1.57.2 and 1.57.3
+
+21 trial runs, separate from round 2 and not counted, after the maintainer's fixes for our two issues. Verdicts, times, limits and
+links: `rechecks/2026-12-24-puppetmaster-1.57.3/README.md`. The adapters can now take the pinned version from a file (`FAULT_LAB_PINS`).
