@@ -55,7 +55,7 @@ class Data(unittest.TestCase):
 
     def test_written_files_are_current(self):
         rows = build.load()
-        for path, text in ((build.MD, build.markdown(rows)), (build.PAGE, build.page(rows))):
+        for path, text in build.outputs(rows):
             with open(path, encoding='utf-8') as f:
                 self.assertEqual(f.read(), text)
 
@@ -65,6 +65,19 @@ class Data(unittest.TestCase):
         ids = re.findall(r'<tbody id="([^"]+)"', text)
         self.assertEqual(sorted(ids), sorted(f['id'] for f in build.read_lines('findings.jsonl')))
         self.assertIn('puppetmaster-332', ids)
+
+
+    def test_open_first_then_newest_report(self):
+        rows = build.load()
+        places = [build.ORDER.index(r['status']) for r in rows]
+        self.assertEqual(places, sorted(places))
+        for a, b in zip(rows, rows[1:]):
+            if a['status'] == b['status']:
+                self.assertGreater(a['reported_at'], b['reported_at'])
+
+    def test_headline_leaves_out_zero_parts(self):
+        text = ' '.join(build.summary([{'status': build.OPEN}, {'status': build.FIXED}]))
+        self.assertEqual(text, '2 found 1 fixed and checked 1 open')
 
 
 class Status(unittest.TestCase):

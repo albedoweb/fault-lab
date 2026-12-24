@@ -1,14 +1,17 @@
 # Findings table
 
 One row per failure that has a public issue: where it was found, whether it is fixed, and on which version that was checked.
-The table for reading is [`FINDINGS.md`](FINDINGS.md); `site/index.html` is the same as a web page.
+The table for reading is [`FINDINGS.md`](FINDINGS.md); `site/index.html` is the same as a web page, for
+`faults.albedoweb.com`.
 
 | File | What | How it changes |
 |---|---|---|
 | `findings.jsonl` | one line per failure: system, promise with its quote, issue, releases that claim a fix | by hand, when upstream says something new |
 | `checks.jsonl` | one line per failure, version, date and kind of run, with every run folder | lines are only added, never edited |
 | `releases.json` | newest release of each system | `python3 tracker/check_releases.py`, by hand |
-| `FINDINGS.md`, `site/index.html` | the table | `python3 tracker/build.py` |
+| `FINDINGS.md`, `site/` | the table; the site also has `robots.txt`, `sitemap.xml`, `CNAME` | `python3 tracker/build.py` |
+
+A row with `article_url: null` shows "none yet". When the article is out, fill in the address; the link text is `article_label`.
 
 The status is worked out from the checks and is written in no data file:
 
@@ -28,3 +31,19 @@ release ([`amendments.md`](../amendments.md), December 22).
 
 New version run: add a line to `checks.jsonl`, run `check_releases.py` and `build.py`, then
 `python3 -m unittest tests.test_tracker`.
+
+## Web page
+
+GitHub Pages serves branch `gh-pages`, which holds only the content of `tracker/site`. After a commit that changes the page:
+
+```
+python3 tracker/build.py --check
+git push origin "$(git subtree split --prefix tracker/site):refs/heads/gh-pages"
+```
+
+First time only, in this order: push `gh-pages`; in the repository settings, Pages, choose branch `gh-pages`, folder `/ (root)`,
+custom domain `faults.albedoweb.com`; add the DNS record; when the certificate is ready, turn on "Enforce HTTPS".
+
+| Type | Name | Target | Proxy | TTL |
+|---|---|---|---|---|
+| CNAME | `faults` | `albedoweb.github.io` | DNS only | Auto |

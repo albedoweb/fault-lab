@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""build.py: make tracker/FINDINGS.md and tracker/site/index.html from the data files.
+"""build.py: make tracker/FINDINGS.md and the files of tracker/site from the data files.
 
-    python3 tracker/build.py            # write both
+    python3 tracker/build.py            # write them
     python3 tracker/build.py --check    # exit 1 when a written file differs from the data
 
 Input: findings.jsonl, checks.jsonl (lines are only added), releases.json (from check_releases.py). The status is worked out
@@ -23,11 +23,15 @@ GITHUB = 'https://github.com/albedoweb/fault-lab'
 FILES = GITHUB + '/tree/harness/'
 BLOB = GITHUB + '/blob/harness/'
 MD = os.path.join(HERE, 'FINDINGS.md')
-PAGE = os.path.join(HERE, 'site', 'index.html')
+SITE = os.path.join(HERE, 'site')
+PAGE = os.path.join(SITE, 'index.html')
+HOST = 'faults.albedoweb.com'
+URL = 'https://%s/' % HOST
 
 OPEN, RELEASED, FIXED, INCOMPLETE, BACK = 'Open', 'Fix released', 'Fixed, checked', 'Fix incomplete', 'Came back'
 MARK = {OPEN: '○', RELEASED: '◐', FIXED: '●', INCOMPLETE: '◐', BACK: '○'}
 CLASS = {OPEN: 'open', RELEASED: 'part', FIXED: 'fixed', INCOMPLETE: 'part', BACK: 'open'}
+ORDER = [OPEN, BACK, INCOMPLETE, RELEASED, FIXED]  # what still fails comes first
 SHORT = {'counted': '', 'later run': ', not counted', 'trial': ', trial'}
 KIND = {'counted': 'counted', 'later run': 'later run, not counted', 'trial': 'trial'}
 
@@ -43,8 +47,12 @@ RULES = [
                            'The two are never added up.'),
     ('A few runs', 'They show that something happens. They are not a rate. All runs on this page were made on one Mac.'),
     ('No scores, no ranking', 'The systems got different numbers of tests, so more rows do not mean a worse system. '
-                              'Rows are in alphabetical order.'),
+                              'Open failures come first, then the fixed ones; in each group the newest report is on top.'),
 ]
+DESCRIPTION = 'Failures found by injecting faults into multi-agent AI systems, with the versions where each was found, fixed and checked again.'
+ISSUES = GITHUB + '/issues'
+CALL = 'Send me your system to test!'
+CALL_TEXT = ('Open an issue in ', 'fault-lab', ' with a link to it, and tell me what must never happen in it.')
 
 
 def read_lines(name):
@@ -109,7 +117,7 @@ def load():
     with open(os.path.join(HERE, 'releases.json'), encoding='utf-8') as f:
         releases = json.load(f)
     rows = []
-    for f in sorted(read_lines('findings.jsonl'), key=lambda f: (f['system'].lower(), f['id'])):
+    for f in read_lines('findings.jsonl'):
         row = dict(f, **assess(f, checks))
         row['checks'] = sorted((c for c in checks if c['finding'] == f['id']),
                                key=lambda c: (versions.key(c['version']), c['date'], c['kind'] == 'counted'), reverse=True)
@@ -119,6 +127,8 @@ def load():
         if row['fixed_in']:
             row['hours'] = (when(row['fixed_in']['released_at']) - when(f['reported_at'])).total_seconds() / 3600
         rows.append(row)
+    rows.sort(key=lambda r: r['reported_at'], reverse=True)
+    rows.sort(key=lambda r: ORDER.index(r['status']))
     unknown = {c['finding'] for c in checks} - {r['id'] for r in rows}
     if unknown:
         raise ValueError('checks without a finding: %s' % sorted(unknown))
@@ -152,17 +162,8 @@ def looked_up(rows):
 
 def summary(rows):
     n = index(rows)
-    parts = ['%d found' % len(rows), '%d fixed and checked' % n[FIXED], '%d fix released, not checked' % n[RELEASED]]
-    parts += ['%d %s' % (n[s], s.lower()) for s in (INCOMPLETE, BACK) if n[s]]
-    return parts + ['%d open' % n[OPEN]]
-
-
-def per_system(rows):
-    out = []
-    for system in sorted({r['system'] for r in rows}, key=str.lower):
-        mine = [r for r in rows if r['system'] == system]
-        out.append('%s %d found, %d fixed' % (system, len(mine), sum(r['status'] == FIXED for r in mine)))
-    return out
+    words = [(FIXED, 'fixed and checked'), (RELEASED, 'fix released, not checked'), (INCOMPLETE, 'fix incomplete'), (BACK, 'came back'), (OPEN, 'open')]
+    return ['%d found' % len(rows)] + ['%d %s' % (n[status], word) for status, word in words if n[status]]
 
 
 def median_hours(rows):
@@ -215,7 +216,7 @@ def html_row(r):
         ('Last checked', '%s<small>%s%s</small>' % (e(last['version']), day(last['date']), SHORT[last['kind']])),
         ('Newest release', newest),
         ('Evidence', '%s<small class="runs">runs %s</small>' % (e(result(last)), run_links(last))),
-        ('Article', '<span class="nw">%s</span>' % link(r['article_url'], 'Round 1') if r['article_url'] else '<span class="none">none yet</span>'),
+        ('Article', '<span class="nw">%s</span>' % link(r['article_url'], r['article_label']) if r['article_url'] else '<span class="none">none yet</span>'),
     ]
     out = ['<tbody id="%s">' % e(r['id']), '<tr>']
     for i, (name, body) in enumerate(cells):
@@ -304,15 +305,18 @@ def page(rows):
     heads = ['System', 'What breaks', 'Promised?', 'Found in', 'Reported', 'Fixed in', 'Last checked', 'Newest release', 'Evidence', 'Article']
     parts = summary(rows)
     first, second = cells_tested()
-    description = 'Failures found by injecting faults into multi-agent AI systems, with the versions where each was found, fixed and checked again.'
     median = median_hours(rows)
     out = ['<!DOCTYPE html>', '<html lang="en">', '<head>', '<meta charset="utf-8">',
            '<meta name="viewport" content="width=device-width, initial-scale=1">',
-           '<title>%s</title>' % e(TITLE), '<meta name="description" content="%s">' % e(description),
+           '<title>%s</title>' % e(TITLE), '<meta name="description" content="%s">' % e(DESCRIPTION),
+           '<link rel="canonical" href="%s">' % URL, '<meta property="og:type" content="website">',
+           '<meta property="og:site_name" content="Albedo Lab">', '<meta property="og:url" content="%s">' % URL,
+           '<meta property="og:title" content="%s">' % e(TITLE), '<meta property="og:description" content="%s">' % e(DESCRIPTION),
+           '<meta name="twitter:card" content="summary">',
            '<link rel="icon" href="data:,">', '<style>%s</style>' % CSS, '</head>', '<body>', '<main>',
            '<div class="text">', '<h1>%s</h1>' % e(TITLE), '<p>%s</p>' % e(METHOD),
+           '<p>Do you build such a system? %s</p>' % link('#send', 'Send it to me to test.'),
            '<p class="index"><b>%s</b></p>' % ' · '.join(e(p) for p in parts)]
-    out.append('<p class="soft">%s.</p>' % e('; '.join(per_system(rows))))
     text = 'Tested: %d cells in round 1, %d in round 2. A cell is one fault on one system in one setting.' % (first, second)
     if median is not None:
         text += ' Median time from the report to the release with the fix: %s, over the %s fixed and checked.' % (duration(median), plural(index(rows)[FIXED], 'failure'))
@@ -327,7 +331,8 @@ def page(rows):
     out += ['</dl>', '</div>', '</main>', '<footer><div class="text">', '<h2>More</h2>', '<ul>']
     for url, text in FOOTER:
         out.append('<li>%s</li>' % link(url, text))
-    out += ['</ul>', '</div></footer>', '</body>', '</html>']
+    out += ['</ul>', '<h2 id="send">%s</h2>' % e(CALL), '<p>%s%s%s</p>' % (CALL_TEXT[0], link(ISSUES, CALL_TEXT[1]), CALL_TEXT[2])]
+    out += ['</div></footer>', '</body>', '</html>']
     return '\n'.join(out) + '\n'
 
 
@@ -364,18 +369,29 @@ def markdown(rows):
                  '[%s](%s), by %s' % (r['report'], r['report_url'], 'me' if r['reported_by'] == 'us' else 'others'), fixed,
                  '%s, %s%s' % (last['version'], day(last['date']), SHORT[last['kind']]),
                  '[%s](%s)%s' % (r['newest']['version'], r['newest']['url'], ', not checked' if r['stale'] else ''),
-                 '%s: %s' % (result(last), runs), '[Round 1](%s)' % r['article_url'] if r['article_url'] else 'none yet']
+                 '%s: %s' % (result(last), runs), '[%s](%s)' % (r['article_label'], r['article_url']) if r['article_url'] else 'none yet']
         out.append('| ' + ' | '.join(cells) + ' |')
     out += ['', '## How to read it', '']
     out += ['- **%s:** %s' % rule for rule in RULES]
-    out += ['', 'All checks, also on older versions: [`checks.jsonl`](checks.jsonl).']
+    out += ['', 'All checks, also on older versions: [`checks.jsonl`](checks.jsonl).',
+            '', '**%s** %s[%s](%s)%s' % (CALL, CALL_TEXT[0], CALL_TEXT[1], ISSUES, CALL_TEXT[2])]
     return '\n'.join(out) + '\n'
+
+
+def outputs(rows):
+    """Every written file with its text."""
+    changed = max([looked_up(rows)[:10]] + [c['date'] for r in rows for c in r['checks']])
+    sitemap = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+               '  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n</urlset>\n' % (URL, changed))
+    return [(MD, markdown(rows)), (PAGE, page(rows)), (os.path.join(SITE, 'sitemap.xml'), sitemap),
+            (os.path.join(SITE, 'robots.txt'), 'User-agent: *\nAllow: /\n\nSitemap: %ssitemap.xml\n' % URL),
+            (os.path.join(SITE, 'CNAME'), HOST + '\n'), (os.path.join(SITE, '.nojekyll'), '')]
 
 
 def main(argv):
     rows = load()
     status = 0
-    for path, text in ((MD, markdown(rows)), (PAGE, page(rows))):
+    for path, text in outputs(rows):
         if '--check' in argv:
             with open(path, encoding='utf-8') as f:
                 if f.read() != text:
