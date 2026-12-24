@@ -38,6 +38,12 @@ NODES = ['A', 'B', 'C', 'D']
 PARENTS = {'A': [], 'B': [], 'C': ['A', 'B'], 'D': ['C']}
 GOAL = 'toy graph'
 VERSION = '1.56.3'
+WHEEL_SHA256 = None   # round 2 compares the wheel's hash in the run record (counted_round2.check_record)
+# A recheck of another release: FAULT_LAB_PINS names a JSON file whose pins replace the ones above; nothing else changes.
+if os.environ.get('FAULT_LAB_PINS'):
+    with open(os.environ['FAULT_LAB_PINS']) as _f:
+        _pin = json.load(_f)['puppetmaster']
+    VERSION, WHEEL_SHA256 = _pin['version'], _pin['wheel_sha256']
 # Puppetmaster's own values in 1.56.3. The harness lowers none of them; they are written into every run record.
 DEFAULTS = {
     'lease_seconds': 5,                  # config.py SwarmConfig
@@ -199,6 +205,18 @@ def _ps():
         if len(p) == 5:
             out.append({'pid': int(p[0]), 'pgid': int(p[1]), 'ppid': int(p[2]), 'stat': p[3], 'command': p[4]})
     return out
+
+
+def check_install(lab, venv=None):
+    """Refuse a build that is not the pinned one, before any run folder exists. Raises RuntimeError."""
+    ad = Puppetmaster(lab, lab, venv)
+    v = ad.versions()
+    if v.get('puppetmaster_ai') != VERSION:
+        raise RuntimeError('puppetmaster-ai is %s, the pinned version is %s: refusing to run'
+                           % (v.get('puppetmaster_ai'), VERSION))
+    if WHEEL_SHA256 and v.get('wheel_sha256') != WHEEL_SHA256:
+        raise RuntimeError('the wheel differs from the pinned one: refusing to run')
+    return v
 
 
 class Puppetmaster:

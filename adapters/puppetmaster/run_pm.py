@@ -59,6 +59,7 @@ def main(argv=None):
         raise SystemExit('set FAULT_LAB to the scratch directory')
     lab = os.path.abspath(lab)
     adapter = load_adapter()
+    adapter.check_install(lab)  # a wrong build stops here, before any run folder exists
     sh, ps_table = run_cell.sh, run_cell.ps_table
 
     t_total = time.time()

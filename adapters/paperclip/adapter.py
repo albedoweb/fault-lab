@@ -49,6 +49,11 @@ INTEGRITY = {
     'paperclipai': 'sha512-Qjw7I1AXTLVcyBv2vKufmj2eHOFCCixXTnYOd/Al9EoXWQTFlehe9TBjXxWzERDonBf8urlW0okochqrjCGUbw==',
     '@paperclipai/server': 'sha512-vL2KB8/tnUkCx2CzRKWVE4B0sYVnTVkxilsyC2PuayjH8/v7EE/0qAvpJtwPdUyId2jGdldvGdt73yukNWVjIA==',
 }
+# A recheck of another release: FAULT_LAB_PINS names a JSON file whose pins replace the three above; nothing else changes.
+if os.environ.get('FAULT_LAB_PINS'):
+    with open(os.environ['FAULT_LAB_PINS']) as _f:
+        _pin = json.load(_f)['paperclip']
+    VERSION, COMMIT, INTEGRITY = _pin['version'], _pin['commit'], _pin['integrity']
 # Paperclip's own values in this version, written into every run record.
 DEFAULTS = {
     'process_timeoutSec': 0,         # adapters/process/execute.ts: 0 = no limit
