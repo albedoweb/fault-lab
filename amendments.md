@@ -479,3 +479,8 @@ The round-2 plan, trials, counted runs and results are published: `prereg/round2
   91 cells are not pooled; no oracle, adapter or verdict changed.
 - `run.json` of these runs says `"visibility": "private"`, as when they were made; `records/round2_published.txt` lists what is
   public now.
+
+## 2026-12-23: two sentences corrected in `results/round2.md`
+
+No verdict changed. Paperclip `pc.f17.limit`: B ran 75 s from its own start, not "after the restart" (the restart came 6-7 s after
+B started). `pc.f16.graceful`: the first attempt of B was ended by the server's shutdown after 1.4 s, not by the time limit.
