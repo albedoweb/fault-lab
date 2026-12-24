@@ -38,6 +38,9 @@ A run is private if its `run.json` has `"visibility"` other than `"public"`, or 
 `--include-private --out FILE` writes them, only outside the repository. The private list and the evidence of a private
 run must not be committed here either.
 
+`records/round2_published.txt` names the round-2 runs the owner published on December 23, 2026. They are public in
+`round2.jsonl`; their `run.json` still says `private`, as when the run was made. Security runs cannot be listed there.
+
 ## What `compare.py` keeps apart
 
 One row per (fault, reviewer, option, platform, construct, params); classes are counted apart inside an entry;

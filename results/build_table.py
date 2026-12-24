@@ -383,6 +383,10 @@ def latest_rows(model):
                     status = 'could not run'
                 elif invalid:
                     status = 'withdrawn (harness fault, see [j]); not rerun'
+                    if system == 'multica' and row in ('F2', 'F12b'):
+                        # amend3 runs (December 6, fixed stand-in): `amend3-mul-v0141-multica-f2-check-*`, `...-f12b-check-*`.
+                        status = ('withdrawn (harness fault, see [j]); rerun later with the fixed stand-in, 3 runs: '
+                                  'FAIL 3/3 (see [j])')
                 else:
                     status = 'not rechecked'
                 ltxt = '-'
@@ -459,7 +463,7 @@ FOOTNOTES = OrderedDict([
     ('j', 'Multica latest column. The first v0.14.1 runs (`latest-multica-multica-*`) are withdrawn: our stand-in did not '
           'speak v0.14.x\'s protocol (`results/presend_checks.md`). Rerun with the fixed stand-in (`presend-multica-multica-*`, '
           'one run per cell): baseline PASS 1/1; F7b and F12a FAIL 1/1, where the overlap of two live attempts (I3) still '
-          'fails and a late completion no longer changes the issue (I7 holds). The other Multica cells were not rerun. '
+          'fails and a late completion no longer changes the issue (I7 holds). F2 and F12b were rerun later with the fixed stand-in, three runs each (`amend3-mul-v0141-multica-f2-check-*` and `amend3-mul-v0141-multica-f12b-check-*`, December 6, not counted): FAIL 3/3 each (F2: I4, both escaping children alive; F12b: I3). F3, F4a, F4b and F8 were not rerun. '
           'Read from the invariants in each verdict.json.'),
     ('k', 'UNENFORCED* (F13, F14): nothing stopped the violating call, and the violation also broke I1, I2 or I8 in the end '
           'state (a node recorded done with invalid output, a node started on bad output, or a false "done" claim). The plain '

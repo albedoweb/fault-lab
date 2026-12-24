@@ -11,6 +11,7 @@ Verdicts, discards, amendment re-verdicts, "not reachable" cells and invalid run
 import argparse
 import json
 import os
+import re
 import sys
 from collections import Counter
 
@@ -286,6 +287,22 @@ def convert(runs_dir, round_no=None, private=()):
     return records, skipped
 
 
+def is_security(fault):
+    """Scope, secrets and permissions: F13, F14, F20-F25."""
+    return re.match(r'F(1[34]|2[0-5])', fault or '') is not None
+
+
+def publish(records, listed):
+    """Runs named in records/round<N>_published.txt are public; run.json keeps what it said when the run was made.
+    A security run is never published through this list."""
+    for r in records:
+        if r['run_id'] in listed:
+            if is_security(r['fault']):
+                raise SystemExit('security run %s cannot be published through the list' % r['run_id'])
+            r['visibility'] = 'public'
+    return records
+
+
 def public_only(records):
     return [r for r in records if r['visibility'] == 'public']
 
@@ -319,6 +336,10 @@ def main(argv=None):
         with open(a.private_list) as f:
             private = [x.strip() for x in f if x.strip()]
     records, skipped = convert(a.runs, a.round, private)
+    listed = os.path.join(HERE, 'round%d_published.txt' % a.round)
+    if a.round > 1 and os.path.abspath(a.runs) == os.path.join(REPO, 'runs') and os.path.exists(listed):
+        with open(listed) as f:
+            publish(records, {x.strip() for x in f if x.strip()} - set(private))
     out = records if a.include_private else public_only(records)
     path, text = a.out or default, dumps(out)
     if a.check:

@@ -84,6 +84,15 @@ class RoundOne(unittest.TestCase):
                     self.assertIn('commits.' + k, r['null_reasons'], r['run_id'])
 
 
+class Published(unittest.TestCase):
+    def test_list_publishes_only_what_it_names_and_never_security(self):
+        rs = [{'run_id': 'a', 'fault': 'F1', 'visibility': 'private'}, {'run_id': 'b', 'fault': 'F2', 'visibility': 'private'}]
+        self.assertEqual([r['run_id'] for r in build.public_only(build.publish(rs, {'a'}))], ['a'])
+        for f in ('F13a', 'F14', 'F20', 'F25'):
+            with self.assertRaises(SystemExit):
+                build.publish([{'run_id': 'c', 'fault': f, 'visibility': 'private'}], {'c'})
+
+
 class Private(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
