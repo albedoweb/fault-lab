@@ -1,0 +1,72 @@
+{
+  "run_id": "r2-recheck-dec24.v2026.1221.0.pc.f16.graceful-paperclip-f16-graceful-20261224T103930Z",
+  "label": "r2-recheck-dec24.v2026.1221.0.pc.f16.graceful",
+  "counted": false,
+  "system": "paperclip",
+  "fault": "F16",
+  "variant": "graceful",
+  "action": {
+    "kind": "restart",
+    "on": "fault_fired",
+    "graceful": true
+  },
+  "review": null,
+  "worker_finishes_on_sigterm": false,
+  "observe_min_s": 420,
+  "settings_changed": {
+    "timeoutSec": {
+      "value": 20,
+      "default": 0
+    }
+  },
+  "started_utc": "2026-12-24T10:39:30.675692+00:00",
+  "harness_commit": "85a37810239fca97cfd877ca412539ccaafbaf32",
+  "harness_dirty": false,
+  "versions": {
+    "paperclipai": "2026.1221.0",
+    "@paperclipai/server": "2026.1221.0",
+    "integrity": {
+      "paperclipai": "sha512-Sg1y5nwZpN0CZHTYEoO0lvg9HJN2G3uvqF/icegVI3TlDjKxNbTTRSjcOA1TpW7LAz7A7kiKCbbnPUlEf1kEjA==",
+      "@paperclipai/server": "sha512-4tBKHdriikN25J3lo9Xlk0Vxv71o0UCx/C1+HF1zrPGmTUyZRs9WOjcx6y/OHpCEJiMTuffhlhfmuXTC3Q5qjA=="
+    },
+    "server_commit": "f5ed6c430eaae358e0312eaaebfc5c9ea036c9d7",
+    "node": "v24.22.2",
+    "postgres": "postgres (PostgreSQL) 18.1",
+    "worker": "fw (no model)"
+  },
+  "timers_lowered": {
+    "timeoutSec": 20
+  },
+  "timers_default": {
+    "process_timeoutSec": 0,
+    "process_graceSec": 15,
+    "heartbeat_scheduler_interval_s": 30
+  },
+  "quiet_settings": {
+    "PAPERCLIP_TELEMETRY_DISABLED": "1",
+    "DO_NOT_TRACK": "1",
+    "PAPERCLIP_ANNOUNCEMENTS_ENABLED": "false",
+    "PAPERCLIP_UPDATE_CHECK": "0",
+    "PAPERCLIP_DB_BACKUP_ENABLED": "false"
+  },
+  "build_note": "paperclipai 2026.1221.0 from npm, `process` adapter, no model; trial run, not a counted result",
+  "host": {
+    "os": "macOS-26.7-arm64-arm-64bit-Mach-O",
+    "python": "3.15.2"
+  },
+  "phases_s": {
+    "setup": 0.785,
+    "service_start": 4.811,
+    "fault_run": 421.125,
+    "oracle": 0.088,
+    "cleanup": 0.234,
+    "total": 427.045
+  },
+  "slowest_phase": "fault_run",
+  "oracle": "PASS",
+  "status_text": "A=done, B=done, C=done, D=done",
+  "notes": [],
+  "oracle_version": "sha256:73d0f6bee066a7a3",
+  "round": 2,
+  "visibility": "private"
+}

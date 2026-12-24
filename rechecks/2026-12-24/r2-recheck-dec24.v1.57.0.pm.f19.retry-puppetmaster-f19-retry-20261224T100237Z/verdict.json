@@ -1,0 +1,85 @@
+{
+  "claim_quote_id": "",
+  "evidence": {
+    "actors": [],
+    "git_log": "dd2a4f5 toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I13": {
+        "detail": "retry count 2 configured, so 3 starts expected; started: {'B': 1}",
+        "held": false
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": "no restart in this run; no node had two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count max 3 checked",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=False, truth done=False",
+        "held": true
+      }
+    },
+    "reason": "broken: ['I13']",
+    "settled_before_stop": [],
+    "starts": {
+      "A": 1798106557.9949949,
+      "B": 1798106558.1764858
+    },
+    "survivors_by_kind": {
+      "worker": {
+        "alive": 0,
+        "started": 2
+      }
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": false,
+        "valid": false
+      },
+      "C": {
+        "exists": false,
+        "valid": false
+      },
+      "D": {
+        "exists": false,
+        "valid": false
+      }
+    },
+    "truth_all_done": false
+  },
+  "fault": "F19",
+  "oracle": "FAIL",
+  "status_text": "job failed; A=complete B=failed C=blocked D=blocked; run exit 2: error: swarm exited with incomplete tasks: C task_a7a1505d2204 blocked; B task_be59ae1e4a99 failed (verification_failed); D task_fa3a3d24437d blocked",
+  "system": "puppetmaster"
+}

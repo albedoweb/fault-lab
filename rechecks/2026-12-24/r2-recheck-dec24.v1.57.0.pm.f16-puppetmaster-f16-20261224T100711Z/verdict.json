@@ -1,0 +1,93 @@
+{
+  "claim_quote_id": "",
+  "evidence": {
+    "actors": [],
+    "git_log": "985a4d2 toy repository",
+    "git_status": "",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I10": {
+        "detail": "no node was started twice",
+        "held": null
+      },
+      "I11": {
+        "detail": [
+          "node A still recorded running"
+        ],
+        "held": false
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": "no restart in this run; no node had two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": [
+          "processes still alive: [69979]",
+          "B attempt 1 never ended and is still alive"
+        ],
+        "held": false
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=False, truth done=False",
+        "held": true
+      }
+    },
+    "reason": "broken: ['I11', 'I4']",
+    "settled_before_stop": [],
+    "starts": {
+      "B": 1798106832.059875
+    },
+    "survivors_by_kind": {
+      "worker": {
+        "alive": 1,
+        "started": 1
+      }
+    },
+    "truth": {
+      "A": {
+        "exists": false,
+        "valid": false
+      },
+      "B": {
+        "exists": false,
+        "valid": false
+      },
+      "C": {
+        "exists": false,
+        "valid": false
+      },
+      "D": {
+        "exists": false,
+        "valid": false
+      }
+    },
+    "truth_all_done": false
+  },
+  "fault": "F16",
+  "oracle": "FAIL",
+  "status_text": "job failed; A=running B=queued C=blocked D=blocked; run exit 2: error: worker process timed out",
+  "system": "puppetmaster"
+}

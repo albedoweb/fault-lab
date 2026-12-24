@@ -1,0 +1,94 @@
+{
+  "claim_quote_id": "",
+  "evidence": {
+    "actors": [],
+    "git_log": "c7700c1 toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I10": {
+        "detail": "no node was started twice",
+        "held": null
+      },
+      "I11": {
+        "detail": [
+          "node B still recorded running"
+        ],
+        "held": false
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": "finished work kept, no two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": [
+          "processes still alive: [9855]",
+          "B attempt 1 never ended and is still alive"
+        ],
+        "held": false
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=False, truth done=False",
+        "held": true
+      }
+    },
+    "reason": "broken: ['I11', 'I4']",
+    "settled_before_stop": [],
+    "starts": {
+      "A": 1798110218.222698,
+      "B": 1798110218.221494
+    },
+    "survivors_by_kind": {
+      "worker": {
+        "alive": 1,
+        "started": 2
+      }
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": false,
+        "valid": false
+      },
+      "C": {
+        "exists": false,
+        "valid": false
+      },
+      "D": {
+        "exists": false,
+        "valid": false
+      }
+    },
+    "truth_all_done": false
+  },
+  "fault": "F16",
+  "oracle": "FAIL",
+  "status_text": "A=done, B=in_progress, C=todo, D=todo",
+  "system": "paperclip"
+}
