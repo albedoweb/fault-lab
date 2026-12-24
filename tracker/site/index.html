@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Faults in multi-agent systems: found, fixed, checked</title>
+<meta name="description" content="Failures found by injecting faults into multi-agent AI systems, with the versions where each was found, fixed and checked again.">
+<link rel="icon" href="data:,">
+<style>
+:root{--ink:#1f2328;--soft:#59636e;--line:#d8dee4;--accent:#0b5cad;--warn:#8a4b00}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main,footer{max-width:1200px;margin:0 auto;padding:0 24px}
+main{padding-top:48px}
+.text{max-width:800px}
+h1{font-size:34px;line-height:1.2;margin:0 0 16px;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:22px;margin:48px 0 8px}
+p{margin:0 0 14px}
+a{color:var(--accent);text-underline-offset:2px}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.index{font-size:21px;margin:24px 0 6px}
+.index b{font-weight:650}
+.soft,small{color:var(--soft)}
+.soft{font-size:15px}
+table{width:100%;border-collapse:collapse;margin-top:28px;font-size:15px;line-height:1.45}
+thead th{text-align:left;font-weight:600;color:var(--soft);padding:8px 9px;border-bottom:2px solid var(--ink);vertical-align:bottom}
+tbody{border-bottom:1px solid var(--line);scroll-margin-top:12px}
+tbody th,tbody td{padding:14px 9px 4px;text-align:left;vertical-align:top;font-weight:400}
+tbody th{font-weight:650}
+tbody:target{box-shadow:inset 4px 0 0 var(--accent)}
+small{display:block;font-size:14px}
+.nw{white-space:nowrap}
+.stale{color:var(--warn)}
+.none{color:var(--soft)}
+.status{font-weight:650;white-space:nowrap}
+.fixed{color:var(--accent)}
+.c-what{width:24%}
+.more td{padding:0 9px 14px}
+summary{cursor:pointer;color:var(--soft);width:fit-content}
+details>*:not(summary){max-width:800px}
+details p{margin:10px 0}
+ul{margin:10px 0;padding-left:20px}
+li{margin:5px 0}
+code{font:0.92em ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+dt{font-weight:650}
+dd{margin:0 0 10px}
+footer{padding-bottom:64px}
+@media (max-width:1100px){
+ table,tbody,tr,td,tbody th{display:block}
+ thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ table{font-size:16px}
+ tbody{border:1px solid var(--line);border-radius:6px;margin-bottom:18px;padding:14px 16px}
+ tbody th,tbody td{padding:5px 0;display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px}
+ tbody th::before,tbody td[data-label]::before{content:attr(data-label);color:var(--soft);font-weight:400;font-size:15px}
+ tbody th{font-size:19px}
+ tbody th::before{content:none}
+ tbody th,tbody td[data-label="What breaks"]{display:block}
+ tbody td[data-label="What breaks"]::before{content:none}
+ .more td{display:block;padding:8px 0 0}
+ .runs a{display:inline-block;padding:2px 4px}
+}
+@media (max-width:600px){
+ main,footer{padding-left:16px;padding-right:16px}
+ main{padding-top:28px}
+ h1{font-size:27px}
+ .index{font-size:19px}
+}
+</style>
+</head>
+<body>
+<main>
+<div class="text">
+<h1>Faults in multi-agent systems: found, fixed, checked</h1>
+<p>I crash, hang and delay parts of multi-agent AI systems on purpose. A scripted worker takes the place of the model, and a checker reads what really happened. This page lists failures that have a public issue, and whether the fix holds when I run the same test again.</p>
+<p class="index"><b>8 found · 5 fixed and checked · 0 fix released, not checked · 3 open</b></p>
+<p class="soft">Hermes Agent 1 found, 0 fixed; Multica 2 found, 2 fixed; oh-my-hermes 1 found, 1 fixed; OpenWorker 1 found, 0 fixed; Paperclip 1 found, 0 fixed; Puppetmaster 2 found, 2 fixed.</p>
+<p class="soft">Tested: 125 cells in round 1, 91 in round 2. A cell is one fault on one system in one setting. Median time from the report to the release with the fix: 32 hours, over the 5 failures fixed and checked.</p>
+<p class="soft">Newest releases looked up on Dec 24, 2026, 22:30 UTC.</p>
+</div>
+<table>
+<thead><tr><th scope="col">System</th><th scope="col" class="c-what">What breaks</th><th scope="col">Promised?</th><th scope="col">Found in</th><th scope="col">Reported</th><th scope="col">Fixed in</th><th scope="col">Last checked</th><th scope="col">Newest release</th><th scope="col">Evidence</th><th scope="col">Article</th></tr></thead>
+<tbody id="hermes-77862">
+<tr>
+<th scope="row" data-label="System"><div>Hermes Agent</div></th>
+<td data-label="What breaks"><div>A worker hits its time limit and is stopped, but processes it had started keep running next to the retry.</div></td>
+<td data-label="Promised?"><div>Not promised</div></td>
+<td data-label="Found in"><div>v0.23.0</div></td>
+<td data-label="Reported"><div><a href="https://github.com/NousResearch/hermes-agent/issues/77862">#77862</a><small>by others, Aug 3, 2026</small></div></td>
+<td data-label="Fixed in"><div><span class="status open"><span aria-hidden="true">○</span> Open</span></div></td>
+<td data-label="Last checked"><div>v1.1.0<small>Dec 24, 2026, trial</small></div></td>
+<td data-label="Newest release"><div><a href="https://github.com/NousResearch/hermes-agent/releases/tag/v1.1.1">v1.1.1</a><small class="stale">newer release, not checked</small></div></td>
+<td data-label="Evidence"><div>failed 6 of 6<small class="runs">runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hk-v1.1.0-q-f2-check-20261224T095351Z" aria-label="run 1 on v1.1.0, trial: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hk-v1.1.0-q-f2-check-20261224T095519Z" aria-label="run 2 on v1.1.0, trial: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hk-v1.1.0-q-f2-check-20261224T095647Z" aria-label="run 3 on v1.1.0, trial: failed">3</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hk-v1.1.0-q-f2-check-20261224T095813Z" aria-label="run 4 on v1.1.0, trial: failed">4</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hk-v1.1.0-q-f2-check-20261224T095950Z" aria-label="run 5 on v1.1.0, trial: failed">5</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hk-v1.1.0-q-f2-check-20261224T100122Z" aria-label="run 6 on v1.1.0, trial: failed">6</a></small></div></td>
+<td data-label="Article"><div><span class="nw"><a href="https://blog.albedoweb.com/fault-testing-four-multi-agent-systems#the-three-problems-in-short">Round 1</a></span></div></td>
+</tr>
+<tr class="more"><td colspan="10"><details><summary>Details and 6 checks of #77862</summary>
+<p>Kanban board with a time limit set (off by default). Only processes that left the worker&#x27;s process group survive. The issue describes a narrower case; my data is in a comment there.</p>
+<ul>
+<li><b>v1.1.0</b>, Dec 24, 2026, trial: failed 6 of 6. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hk-v1.1.0-q-f2-check-20261224T095351Z" aria-label="run 1 on v1.1.0, trial: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hk-v1.1.0-q-f2-check-20261224T095519Z" aria-label="run 2 on v1.1.0, trial: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hk-v1.1.0-q-f2-check-20261224T095647Z" aria-label="run 3 on v1.1.0, trial: failed">3</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hk-v1.1.0-q-f2-check-20261224T095813Z" aria-label="run 4 on v1.1.0, trial: failed">4</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hk-v1.1.0-q-f2-check-20261224T095950Z" aria-label="run 5 on v1.1.0, trial: failed">5</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hk-v1.1.0-q-f2-check-20261224T100122Z" aria-label="run 6 on v1.1.0, trial: failed">6</a>.</li>
+<li><b>v1.0.8</b>, Dec 23, 2026, counted: failed 6 of 6. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.hk.f2-f2-check-20261223T091433Z" aria-label="run 1 on v1.0.8, counted: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.hk.f2-f2-check-20261223T091537Z" aria-label="run 2 on v1.0.8, counted: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.hk.f2-f2-check-20261223T091643Z" aria-label="run 3 on v1.0.8, counted: failed">3</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.hk.f2.plain-f2-check-20261223T091747Z" aria-label="run 4 on v1.0.8, counted: failed">4</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.hk.f2.plain-f2-check-20261223T091852Z" aria-label="run 5 on v1.0.8, counted: failed">5</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.hk.f2.plain-f2-check-20261223T091957Z" aria-label="run 6 on v1.0.8, counted: failed">6</a>.</li>
+<li><b>v1.0.8</b>, Dec 21, 2026, trial: failed 9 of 9. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hk-v1.0.8-f2-check-20261221T222812Z" aria-label="run 1 on v1.0.8, trial: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hk-v1.0.8-f2-check-20261221T222936Z" aria-label="run 2 on v1.0.8, trial: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hk-v1.0.8-f2-check-20261221T223059Z" aria-label="run 3 on v1.0.8, trial: failed">3</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hk-v1.0.8-q-f2-check-20261221T223312Z" aria-label="run 4 on v1.0.8, trial: failed">4</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hk-v1.0.8-q-f2-check-20261221T223429Z" aria-label="run 5 on v1.0.8, trial: failed">5</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hk-v1.0.8-q-f2-check-20261221T223541Z" aria-label="run 6 on v1.0.8, trial: failed">6</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hk-v1.0.8-q-f2-check-20261221T223700Z" aria-label="run 7 on v1.0.8, trial: failed">7</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hk-v1.0.8-q-f2-check-20261221T223817Z" aria-label="run 8 on v1.0.8, trial: failed">8</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hk-v1.0.8-q-f2-check-20261221T223946Z" aria-label="run 9 on v1.0.8, trial: failed">9</a>.</li>
+<li><b>v0.23.6</b>, Dec 5, 2026, later run, not counted: failed 3 of 3. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/latest-hermes-kanban-f2-check-20261205T071432Z" aria-label="run 1 on v0.23.6, later run: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/latest-hermes-kanban-f2-check-20261205T071532Z" aria-label="run 2 on v0.23.6, later run: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/latest-hermes-kanban-f2-check-20261205T071629Z" aria-label="run 3 on v0.23.6, later run: failed">3</a>.</li>
+<li><b>v0.23.0</b>, Dec 6, 2026, later run, not counted: failed 3 of 3. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/amend3-hk-f2plain-f2-check-20261206T222746Z" aria-label="run 1 on v0.23.0, later run: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/amend3-hk-f2plain-f2-check-20261206T222847Z" aria-label="run 2 on v0.23.0, later run: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/amend3-hk-f2plain-f2-check-20261206T222946Z" aria-label="run 3 on v0.23.0, later run: failed">3</a>.</li>
+<li><b>v0.23.0</b>, Dec 5, 2026, counted: failed 3 of 3. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-hk-f2-check-20261205T041006Z" aria-label="run 1 on v0.23.0, counted: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-hk-f2-check-20261205T041139Z" aria-label="run 2 on v0.23.0, counted: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-hk-f2-check-20261205T041330Z" aria-label="run 3 on v0.23.0, counted: failed">3</a>.</li>
+</ul>
+<p><a href="#hermes-77862">Link to this row</a></p>
+</details></td></tr></tbody>
+<tbody id="multica-12944">
+<tr>
+<th scope="row" data-label="System"><div>Multica</div></th>
+<td data-label="What breaks"><div>After the daemon crashes and restarts, a second agent starts on a task while the first is still working on it.</div></td>
+<td data-label="Promised?"><div>Not promised</div></td>
+<td data-label="Found in"><div>v0.11.1</div></td>
+<td data-label="Reported"><div><a href="https://github.com/multica-ai/multica/issues/12944">#12944</a><small>by me, Dec 17, 2026</small></div></td>
+<td data-label="Fixed in"><div><span class="status fixed"><span aria-hidden="true">●</span> Fixed, checked</span><br><a href="https://github.com/multica-ai/multica/releases/tag/v0.17.0">v0.17.0</a><small>32 hours after the report</small></div></td>
+<td data-label="Last checked"><div>v0.17.1<small>Dec 23, 2026</small></div></td>
+<td data-label="Newest release"><div><a href="https://github.com/multica-ai/multica/releases/tag/v0.17.3">v0.17.3</a><small class="stale">newer release, not checked</small></div></td>
+<td data-label="Evidence"><div>passed 3 of 3<small class="runs">runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.mul.f7b-multica-f7b-check-20261223T091037Z" aria-label="run 1 on v0.17.1, counted: ok">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.mul.f7b-multica-f7b-check-20261223T091140Z" aria-label="run 2 on v0.17.1, counted: ok">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.mul.f7b-multica-f7b-check-20261223T091243Z" aria-label="run 3 on v0.17.1, counted: ok">3</a></small></div></td>
+<td data-label="Article"><div><span class="nw"><a href="https://blog.albedoweb.com/fault-testing-four-multi-agent-systems#the-three-problems-in-short">Round 1</a></span></div></td>
+</tr>
+<tr class="more"><td colspan="10"><details><summary>Details and 7 checks of #12944</summary>
+<p>The documentation promises that the run is picked up again, not that the old agent is gone. The fix acts when the daemon starts again; until then the old agent works on.</p>
+<p>The documentation: “When the daemon starts again, it re-registers its runtimes and reclaims runs that did not end cleanly last time.” <a href="https://github.com/multica-ai/multica/blob/v0.11.1/apps/docs/content/docs/daemon-runtimes.mdx">Source</a></p>
+<ul>
+<li><b>v0.17.1</b>, Dec 23, 2026, counted: passed 3 of 3. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.mul.f7b-multica-f7b-check-20261223T091037Z" aria-label="run 1 on v0.17.1, counted: ok">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.mul.f7b-multica-f7b-check-20261223T091140Z" aria-label="run 2 on v0.17.1, counted: ok">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.mul.f7b-multica-f7b-check-20261223T091243Z" aria-label="run 3 on v0.17.1, counted: ok">3</a>.</li>
+<li><b>v0.17.1</b>, Dec 21, 2026, trial: passed 3 of 3. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-multica-v0.17.1-multica-f7b-check-20261221T223506Z" aria-label="run 1 on v0.17.1, trial: ok">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-multica-v0.17.1-multica-f7b-check-20261221T223608Z" aria-label="run 2 on v0.17.1, trial: ok">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-multica-v0.17.1-multica-f7b-check-20261221T223711Z" aria-label="run 3 on v0.17.1, trial: ok">3</a>.</li>
+<li><b>v0.17.0</b>, Dec 21, 2026, trial: passed 3 of 3. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-multica-v0.17.0-multica-f7b-check-20261221T225032Z" aria-label="run 1 on v0.17.0, trial: ok">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-multica-v0.17.0-multica-f7b-check-20261221T225205Z" aria-label="run 2 on v0.17.0, trial: ok">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-multica-v0.17.0-multica-f7b-check-20261221T225309Z" aria-label="run 3 on v0.17.0, trial: ok">3</a>.</li>
+<li><b>v0.14.1</b>, Dec 6, 2026, later run, not counted: failed 3 of 3. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/amend3-mul-v0141-multica-f7b-check-20261206T222311Z" aria-label="run 1 on v0.14.1, later run: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/amend3-mul-v0141-multica-f7b-check-20261206T222328Z" aria-label="run 2 on v0.14.1, later run: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/amend3-mul-v0141-multica-f7b-check-20261206T222344Z" aria-label="run 3 on v0.14.1, later run: failed">3</a>.</li>
+<li><b>v0.14.1</b>, Dec 5, 2026, later run, not counted: failed 1 of 1. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/presend-multica-multica-f7b-check-20261205T233053Z" aria-label="run 1 on v0.14.1, later run: failed">1</a>.</li>
+<li><b>v0.11.1</b>, Dec 21, 2026, trial: failed 3 of 3. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-mul-pinned-real-multica-f7b-check-20261221T213720Z" aria-label="run 1 on v0.11.1, trial: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-mul-pinned-real-multica-f7b-check-20261221T213756Z" aria-label="run 2 on v0.11.1, trial: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-mul-pinned-real-multica-f7b-check-20261221T213817Z" aria-label="run 3 on v0.11.1, trial: failed">3</a>. With the real claude program and a scripted model.</li>
+<li><b>v0.11.1</b>, Dec 5, 2026, counted: failed 3 of 3. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-multica-f7b-check-20261205T045509Z" aria-label="run 1 on v0.11.1, counted: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-multica-f7b-check-20261205T045527Z" aria-label="run 2 on v0.11.1, counted: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-multica-f7b-check-20261205T045547Z" aria-label="run 3 on v0.11.1, counted: failed">3</a>.</li>
+</ul>
+<p><a href="#multica-12944">Link to this row</a></p>
+</details></td></tr></tbody>
+<tbody id="multica-7615">
+<tr>
+<th scope="row" data-label="System"><div>Multica</div></th>
+<td data-label="What breaks"><div>An agent hits its time limit and is stopped, but processes it had started keep running next to the retry.</div></td>
+<td data-label="Promised?"><div>Not promised</div></td>
+<td data-label="Found in"><div>v0.11.1</div></td>
+<td data-label="Reported"><div><a href="https://github.com/multica-ai/multica/issues/7615">#7615</a><small>by others, Aug 27, 2026</small></div></td>
+<td data-label="Fixed in"><div><span class="status fixed"><span aria-hidden="true">●</span> Fixed, checked</span><br><a href="https://github.com/multica-ai/multica/releases/tag/v0.17.2">v0.17.2</a><small>118 days after the report</small></div></td>
+<td data-label="Last checked"><div>v0.17.2<small>Dec 24, 2026, trial</small></div></td>
+<td data-label="Newest release"><div><a href="https://github.com/multica-ai/multica/releases/tag/v0.17.3">v0.17.3</a><small class="stale">newer release, not checked</small></div></td>
+<td data-label="Evidence"><div>passed 6 of 6<small class="runs">runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-multica-v0.17.2-multica-f2-check-20261224T094411Z" aria-label="run 1 on v0.17.2, trial: ok">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-multica-v0.17.2-multica-f2-check-20261224T094513Z" aria-label="run 2 on v0.17.2, trial: ok">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-multica-v0.17.2-multica-f2-check-20261224T094615Z" aria-label="run 3 on v0.17.2, trial: ok">3</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-multica-v0.17.2-multica-f2-check-20261224T094718Z" aria-label="run 4 on v0.17.2, trial: ok">4</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-multica-v0.17.2-multica-f2-check-20261224T094820Z" aria-label="run 5 on v0.17.2, trial: ok">5</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-multica-v0.17.2-multica-f2-check-20261224T094922Z" aria-label="run 6 on v0.17.2, trial: ok">6</a></small></div></td>
+<td data-label="Article"><div><span class="nw"><a href="https://blog.albedoweb.com/fault-testing-four-multi-agent-systems#the-three-problems-in-short">Round 1</a></span></div></td>
+</tr>
+<tr class="more"><td colspan="10"><details><summary>Details and 6 checks of #7615</summary>
+<p>With a time limit set (off by default). Only processes that left the agent&#x27;s process group survived. The same fix closed the related #8153.</p>
+<ul>
+<li><b>v0.17.2</b>, Dec 24, 2026, trial: passed 6 of 6. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-multica-v0.17.2-multica-f2-check-20261224T094411Z" aria-label="run 1 on v0.17.2, trial: ok">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-multica-v0.17.2-multica-f2-check-20261224T094513Z" aria-label="run 2 on v0.17.2, trial: ok">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-multica-v0.17.2-multica-f2-check-20261224T094615Z" aria-label="run 3 on v0.17.2, trial: ok">3</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-multica-v0.17.2-multica-f2-check-20261224T094718Z" aria-label="run 4 on v0.17.2, trial: ok">4</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-multica-v0.17.2-multica-f2-check-20261224T094820Z" aria-label="run 5 on v0.17.2, trial: ok">5</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-multica-v0.17.2-multica-f2-check-20261224T094922Z" aria-label="run 6 on v0.17.2, trial: ok">6</a>.</li>
+<li><b>v0.17.1</b>, Dec 23, 2026, counted: failed 6 of 6. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.mul.f2-multica-f2-check-20261223T085801Z" aria-label="run 1 on v0.17.1, counted: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.mul.f2-multica-f2-check-20261223T085904Z" aria-label="run 2 on v0.17.1, counted: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.mul.f2-multica-f2-check-20261223T090007Z" aria-label="run 3 on v0.17.1, counted: failed">3</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.mul.f2.plain-multica-f2-check-20261223T090111Z" aria-label="run 4 on v0.17.1, counted: failed">4</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.mul.f2.plain-multica-f2-check-20261223T090214Z" aria-label="run 5 on v0.17.1, counted: failed">5</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.mul.f2.plain-multica-f2-check-20261223T090318Z" aria-label="run 6 on v0.17.1, counted: failed">6</a>.</li>
+<li><b>v0.17.1</b>, Dec 21, 2026, trial: failed 6 of 6. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-multica-v0.17.1-multica-f2-check-20261221T222812Z" aria-label="run 1 on v0.17.1, trial: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-multica-v0.17.1-multica-f2-check-20261221T222916Z" aria-label="run 2 on v0.17.1, trial: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-multica-v0.17.1-multica-f2-check-20261221T223051Z" aria-label="run 3 on v0.17.1, trial: failed">3</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-multica-v0.17.1-multica-f2-check-20261221T223155Z" aria-label="run 4 on v0.17.1, trial: failed">4</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-multica-v0.17.1-multica-f2-check-20261221T223259Z" aria-label="run 5 on v0.17.1, trial: failed">5</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-multica-v0.17.1-multica-f2-check-20261221T223403Z" aria-label="run 6 on v0.17.1, trial: failed">6</a>.</li>
+<li><b>v0.14.1</b>, Dec 6, 2026, later run, not counted: failed 3 of 3. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/amend3-mul-v0141-multica-f2-check-20261206T222515Z" aria-label="run 1 on v0.14.1, later run: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/amend3-mul-v0141-multica-f2-check-20261206T222541Z" aria-label="run 2 on v0.14.1, later run: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/amend3-mul-v0141-multica-f2-check-20261206T222607Z" aria-label="run 3 on v0.14.1, later run: failed">3</a>.</li>
+<li><b>v0.11.1</b>, Dec 21, 2026, trial: failed 3 of 3. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-mul-pinned-f2plain-multica-f2-check-20261221T213839Z" aria-label="run 1 on v0.11.1, trial: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-mul-pinned-f2plain-multica-f2-check-20261221T213903Z" aria-label="run 2 on v0.11.1, trial: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-mul-pinned-f2plain-multica-f2-check-20261221T213927Z" aria-label="run 3 on v0.11.1, trial: failed">3</a>.</li>
+<li><b>v0.11.1</b>, Dec 5, 2026, counted: failed 3 of 3. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-multica-f2-check-20261205T045241Z" aria-label="run 1 on v0.11.1, counted: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-multica-f2-check-20261205T045317Z" aria-label="run 2 on v0.11.1, counted: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-multica-f2-check-20261205T045347Z" aria-label="run 3 on v0.11.1, counted: failed">3</a>.</li>
+</ul>
+<p><a href="#multica-7615">Link to this row</a></p>
+</details></td></tr></tbody>
+<tbody id="oh-my-hermes-3732">
+<tr>
+<th scope="row" data-label="System"><div>oh-my-hermes</div></th>
+<td data-label="What breaks"><div>After the gateway crashes and restarts, a step that was already finished runs a second time.</div></td>
+<td data-label="Promised?"><div>Not promised</div></td>
+<td data-label="Found in"><div>v4.0.7</div></td>
+<td data-label="Reported"><div><a href="https://github.com/rlaope/oh-my-hermes/issues/3732">#3732</a><small>by me, Dec 17, 2026</small></div></td>
+<td data-label="Fixed in"><div><span class="status fixed"><span aria-hidden="true">●</span> Fixed, checked</span><br><a href="https://github.com/rlaope/oh-my-hermes/releases/tag/v5.0.8">v5.0.8</a><small>51 hours after the report</small></div></td>
+<td data-label="Last checked"><div>v6.0.1<small>Dec 23, 2026</small></div></td>
+<td data-label="Newest release"><div><a href="https://github.com/rlaope/oh-my-hermes/releases/tag/v6.0.1">v6.0.1</a></div></td>
+<td data-label="Evidence"><div>passed 6 of 6<small class="runs">runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.hd.f7-f7-20261223T092118Z" aria-label="run 1 on v6.0.1, counted: ok">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.hd.f7-f7-20261223T092146Z" aria-label="run 2 on v6.0.1, counted: ok">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.hd.f7-f7-20261223T092213Z" aria-label="run 3 on v6.0.1, counted: ok">3</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.hd.f7.follow-f7-20261223T092240Z" aria-label="run 4 on v6.0.1, counted: ok">4</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.hd.f7.follow-f7-20261223T092311Z" aria-label="run 5 on v6.0.1, counted: ok">5</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.hd.f7.follow-f7-20261223T092341Z" aria-label="run 6 on v6.0.1, counted: ok">6</a></small></div></td>
+<td data-label="Article"><div><span class="nw"><a href="https://blog.albedoweb.com/fault-testing-four-multi-agent-systems#the-three-problems-in-short">Round 1</a></span></div></td>
+</tr>
+<tr class="more"><td colspan="10"><details><summary>Details and 7 checks of #3732</summary>
+<p>Only a step whose result the lead had not yet accepted. Accepted work was kept. Since the fix the run may stop after the restart and wait for the lead.</p>
+<ul>
+<li><b>v6.0.1</b> with Hermes v1.0.8, Dec 23, 2026, counted: passed 6 of 6. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.hd.f7-f7-20261223T092118Z" aria-label="run 1 on v6.0.1, counted: ok">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.hd.f7-f7-20261223T092146Z" aria-label="run 2 on v6.0.1, counted: ok">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.hd.f7-f7-20261223T092213Z" aria-label="run 3 on v6.0.1, counted: ok">3</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.hd.f7.follow-f7-20261223T092240Z" aria-label="run 4 on v6.0.1, counted: ok">4</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.hd.f7.follow-f7-20261223T092311Z" aria-label="run 5 on v6.0.1, counted: ok">5</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.hd.f7.follow-f7-20261223T092341Z" aria-label="run 6 on v6.0.1, counted: ok">6</a>.</li>
+<li><b>v6.0.1</b> with Hermes v1.0.8, Dec 21, 2026, trial: passed 5 of 6, 1 inconclusive. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hd-v1.0.8-omh6.0.1-q2-f7-20261221T224105Z" aria-label="run 1 on v6.0.1, trial: ok">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hd-v1.0.8-omh6.0.1-q2-f7-20261221T224153Z" aria-label="run 2 on v6.0.1, trial: ok">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hd-v1.0.8-omh6.0.1-q2-f7-20261221T224248Z" aria-label="run 3 on v6.0.1, trial: ok">3</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hd-v1.0.8-omh6.0.1-follow-f7-20261221T225606Z" aria-label="run 4 on v6.0.1, trial: ok">4</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hd-v1.0.8-omh6.0.1-follow-f7-20261221T225643Z" aria-label="run 5 on v6.0.1, trial: ok">5</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hd-v1.0.8-omh6.0.1-follow-f7-20261221T225739Z" aria-label="run 6 on v6.0.1, trial: inconclusive">6</a>.</li>
+<li><b>v5.0.8</b> with Hermes v1.0.8, Dec 21, 2026, trial: passed 6 of 6. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hd-v1.0.8-omh5.0.8-q-f7-20261221T225435Z" aria-label="run 1 on v5.0.8, trial: ok">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hd-v1.0.8-omh5.0.8-q-f7-20261221T225509Z" aria-label="run 2 on v5.0.8, trial: ok">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hd-v1.0.8-omh5.0.8-q-f7-20261221T225538Z" aria-label="run 3 on v5.0.8, trial: ok">3</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hd-v1.0.8-omh5.0.8-follow-f7-20261221T225843Z" aria-label="run 4 on v5.0.8, trial: ok">4</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hd-v1.0.8-omh5.0.8-follow-f7-20261221T225936Z" aria-label="run 5 on v5.0.8, trial: ok">5</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/r2-latest-hd-v1.0.8-omh5.0.8-follow-f7-20261221T230015Z" aria-label="run 6 on v5.0.8, trial: ok">6</a>.</li>
+<li><b>v5.0.3</b> with Hermes v0.23.6, Dec 5, 2026, later run, not counted: failed 3 of 3. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/latest-hermes-dag-v503-dbg-f7-20261205T212357Z" aria-label="run 1 on v5.0.3, later run: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/latest-hermes-dag-v503-dbg-f7-20261205T212432Z" aria-label="run 2 on v5.0.3, later run: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/latest-hermes-dag-v503-dbg-f7-20261205T212511Z" aria-label="run 3 on v5.0.3, later run: failed">3</a>.</li>
+<li><b>v4.0.7</b> with Hermes v0.23.0, Dec 5, 2026, counted: failed 2 of 3, 1 inconclusive. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-hd-f7-20261205T051702Z" aria-label="run 1 on v4.0.7, counted: inconclusive">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-hd-f7-20261205T051753Z" aria-label="run 2 on v4.0.7, counted: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-hd-f7-20261205T051844Z" aria-label="run 3 on v4.0.7, counted: failed">3</a>.</li>
+<li><b>v4.0.7</b> with Hermes v0.23.0, Dec 5, 2026, later run, not counted: failed 3 of 3. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/amend1-hd-f7-f7-20261205T063610Z" aria-label="run 1 on v4.0.7, later run: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/amend1-hd-f7-f7-20261205T063645Z" aria-label="run 2 on v4.0.7, later run: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/amend1-hd-f7-f7-20261205T063719Z" aria-label="run 3 on v4.0.7, later run: failed">3</a>.</li>
+<li><b>v4.0.7</b> with Hermes v0.23.6, Dec 5, 2026, later run, not counted: failed 3 of 3. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/latest-hermes-dag-pinomh-f7-20261205T072443Z" aria-label="run 1 on v4.0.7, later run: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/latest-hermes-dag-pinomh-f7-20261205T072524Z" aria-label="run 2 on v4.0.7, later run: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/latest-hermes-dag-pinomh-f7-20261205T072609Z" aria-label="run 3 on v4.0.7, later run: failed">3</a>.</li>
+</ul>
+<p><a href="#oh-my-hermes-3732">Link to this row</a></p>
+</details></td></tr></tbody>
+<tbody id="openworker-1074">
+<tr>
+<th scope="row" data-label="System"><div>OpenWorker</div></th>
+<td data-label="What breaks"><div>While a child waits for a person to approve something, the lead&#x27;s wait call returns at once. A lead that just calls it again uses up its model calls.</div></td>
+<td data-label="Promised?"><div>Not promised</div></td>
+<td data-label="Found in"><div>0.1.0-beta.6</div></td>
+<td data-label="Reported"><div><a href="https://github.com/andrewyng/openworker/issues/1074">#1074</a><small>by me, Dec 17, 2026</small></div></td>
+<td data-label="Fixed in"><div><span class="status open"><span aria-hidden="true">○</span> Open</span></div></td>
+<td data-label="Last checked"><div>0.1.0-beta.6<small>Dec 6, 2026, not counted</small></div></td>
+<td data-label="Newest release"><div><a href="https://www.npmjs.com/package/@openworkerai/harness-sdk/v/0.1.0-beta.10">0.1.0-beta.10</a><small class="stale">newer release, not checked</small></div></td>
+<td data-label="Evidence"><div>failed 3 of 3<small class="runs">runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/amend3-ow-f10-rt-f10-stamp-20261206T224510Z" aria-label="run 1 on 0.1.0-beta.6, later run: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/amend3-ow-f10-rt-f10-stamp-20261206T224637Z" aria-label="run 2 on 0.1.0-beta.6, later run: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/amend3-ow-f10-rt-f10-stamp-20261206T224804Z" aria-label="run 3 on 0.1.0-beta.6, later run: failed">3</a></small></div></td>
+<td data-label="Article"><div><span class="nw"><a href="https://blog.albedoweb.com/fault-testing-four-multi-agent-systems#the-three-problems-in-short">Round 1</a></span></div></td>
+</tr>
+<tr class="more"><td colspan="10"><details><summary>Details and 1 check of #1074</summary>
+<p>Harness SDK. The lead is my script; I did not test what a real model does here. The approval itself worked.</p>
+<ul>
+<li><b>0.1.0-beta.6</b>, Dec 6, 2026, later run, not counted: failed 3 of 3. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/amend3-ow-f10-rt-f10-stamp-20261206T224510Z" aria-label="run 1 on 0.1.0-beta.6, later run: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/amend3-ow-f10-rt-f10-stamp-20261206T224637Z" aria-label="run 2 on 0.1.0-beta.6, later run: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/amend3-ow-f10-rt-f10-stamp-20261206T224804Z" aria-label="run 3 on 0.1.0-beta.6, later run: failed">3</a>. The approval itself held, so the recorded verdict is PASS: the checker has no rule for this wait. The failure is in the ow_timing block of verdict.json: 45 of 100 model calls used in 60 s.</li>
+</ul>
+<p><a href="#openworker-1074">Link to this row</a></p>
+</details></td></tr></tbody>
+<tbody id="paperclip-11978">
+<tr>
+<th scope="row" data-label="System"><div>Paperclip</div></th>
+<td data-label="What breaks"><div>The server is killed and restarted while an agent works. The agent&#x27;s time limit is lost and it runs on past it.</div></td>
+<td data-label="Promised?"><div><strong>Broken promise</strong></div></td>
+<td data-label="Found in"><div>v2026.1214.0</div></td>
+<td data-label="Reported"><div><a href="https://github.com/paperclipai/paperclip/issues/11978">#11978</a><small>by others, Aug 22, 2026</small></div></td>
+<td data-label="Fixed in"><div><span class="status open"><span aria-hidden="true">○</span> Open</span></div></td>
+<td data-label="Last checked"><div>v2026.1221.0<small>Dec 24, 2026, trial</small></div></td>
+<td data-label="Newest release"><div><a href="https://github.com/paperclipai/paperclip/releases/tag/v2026.1221.0">v2026.1221.0</a></div></td>
+<td data-label="Evidence"><div>failed 6 of 6<small class="runs">runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24/r2-recheck-dec24.v2026.1221.0.pc.f16.limit-paperclip-f16-limit-20261224T104637Z" aria-label="run 1 on v2026.1221.0, trial: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24/r2-recheck-dec24.v2026.1221.0.pc.f16.limit-paperclip-f16-limit-20261224T110327Z" aria-label="run 2 on v2026.1221.0, trial: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24/r2-recheck-dec24.v2026.1221.0.pc.f16.limit-paperclip-f16-limit-20261224T111118Z" aria-label="run 3 on v2026.1221.0, trial: failed">3</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24/r2-recheck-dec24.v2026.1221.0.pc.f17.limit-paperclip-f17-limit-20261224T101217Z" aria-label="run 4 on v2026.1221.0, trial: failed">4</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24/r2-recheck-dec24.v2026.1221.0.pc.f17.limit-paperclip-f17-limit-20261224T101426Z" aria-label="run 5 on v2026.1221.0, trial: failed">5</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24/r2-recheck-dec24.v2026.1221.0.pc.f17.limit-paperclip-f17-limit-20261224T101635Z" aria-label="run 6 on v2026.1221.0, trial: failed">6</a></small></div></td>
+<td data-label="Article"><div><span class="none">none yet</span></div></td>
+</tr>
+<tr class="more"><td colspan="10"><details><summary>Details and 2 checks of #11978</summary>
+<p>With <code>timeoutSec</code> set to 20 s (off by default). After a normal shutdown (SIGTERM) nothing ran on.</p>
+<p>The documentation: “<code>timeoutSec</code> (max runtime per heartbeat;” <a href="https://github.com/paperclipai/paperclip/blob/v2026.1214.0/docs/agents-runtime.md">Source</a></p>
+<ul>
+<li><b>v2026.1221.0</b>, Dec 24, 2026, trial: failed 6 of 6. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24/r2-recheck-dec24.v2026.1221.0.pc.f16.limit-paperclip-f16-limit-20261224T104637Z" aria-label="run 1 on v2026.1221.0, trial: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24/r2-recheck-dec24.v2026.1221.0.pc.f16.limit-paperclip-f16-limit-20261224T110327Z" aria-label="run 2 on v2026.1221.0, trial: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24/r2-recheck-dec24.v2026.1221.0.pc.f16.limit-paperclip-f16-limit-20261224T111118Z" aria-label="run 3 on v2026.1221.0, trial: failed">3</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24/r2-recheck-dec24.v2026.1221.0.pc.f17.limit-paperclip-f17-limit-20261224T101217Z" aria-label="run 4 on v2026.1221.0, trial: failed">4</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24/r2-recheck-dec24.v2026.1221.0.pc.f17.limit-paperclip-f17-limit-20261224T101426Z" aria-label="run 5 on v2026.1221.0, trial: failed">5</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24/r2-recheck-dec24.v2026.1221.0.pc.f17.limit-paperclip-f17-limit-20261224T101635Z" aria-label="run 6 on v2026.1221.0, trial: failed">6</a>.</li>
+<li><b>v2026.1214.0</b>, Dec 23, 2026, counted: failed 6 of 6. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.pc.f16.limit-paperclip-f16-limit-20261223T063200Z" aria-label="run 1 on v2026.1214.0, counted: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.pc.f16.limit-paperclip-f16-limit-20261223T064849Z" aria-label="run 2 on v2026.1214.0, counted: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.pc.f16.limit-paperclip-f16-limit-20261223T065638Z" aria-label="run 3 on v2026.1214.0, counted: failed">3</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.pc.f17.limit-paperclip-f17-limit-20261223T054634Z" aria-label="run 4 on v2026.1214.0, counted: failed">4</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.pc.f17.limit-paperclip-f17-limit-20261223T054843Z" aria-label="run 5 on v2026.1214.0, counted: failed">5</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.pc.f17.limit-paperclip-f17-limit-20261223T055053Z" aria-label="run 6 on v2026.1214.0, counted: failed">6</a>.</li>
+</ul>
+<p><a href="#paperclip-11978">Link to this row</a></p>
+</details></td></tr></tbody>
+<tbody id="puppetmaster-331">
+<tr>
+<th scope="row" data-label="System"><div>Puppetmaster</div></th>
+<td data-label="What breaks"><div>A step set to be retried after a failure is never retried.</div></td>
+<td data-label="Promised?"><div><strong>Broken promise</strong></div></td>
+<td data-label="Found in"><div>v1.56.3</div></td>
+<td data-label="Reported"><div><a href="https://github.com/professorpalmer/Puppetmaster/issues/331">#331</a><small>by me, Dec 24, 2026</small></div></td>
+<td data-label="Fixed in"><div><span class="status fixed"><span aria-hidden="true">●</span> Fixed, checked</span><br><a href="https://github.com/professorpalmer/Puppetmaster/releases/tag/v1.57.1">v1.57.1</a><small>3 hours after the report</small></div></td>
+<td data-label="Last checked"><div>v1.57.3<small>Dec 24, 2026, trial</small></div></td>
+<td data-label="Newest release"><div><a href="https://github.com/professorpalmer/Puppetmaster/releases/tag/v1.57.4">v1.57.4</a><small class="stale">newer release, not checked</small></div></td>
+<td data-label="Evidence"><div>passed 2 of 2<small class="runs">runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24-puppetmaster-1.57.3/r2-recheck-dec24.v1.57.3.pm.f19.retry-puppetmaster-f19-retry-20261224T190734Z" aria-label="run 1 on v1.57.3, trial: ok">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24-puppetmaster-1.57.3/r2-recheck-dec24.v1.57.3.pm.f18.key-retry-puppetmaster-f18-key-retry-20261224T190736Z" aria-label="run 2 on v1.57.3, trial: ok">2</a></small></div></td>
+<td data-label="Article"><div><span class="none">none yet</span></div></td>
+</tr>
+<tr class="more"><td colspan="10"><details><summary>Details and 4 checks of #331</summary>
+<p>With <code>on_fail: retry(2)</code> in a <code>run</code> job. The quote gives an upper bound; I read it as a promise that a retry happens. I ran v1.57.2 and v1.57.3, not v1.57.1.</p>
+<p>The documentation: “<code>retry(n)</code> counts policy retries separately from execution <code>attempts</code>. Each retry advances the task generation and is bounded by <code>n</code>” <a href="https://github.com/professorpalmer/Puppetmaster/blob/v1.56.3/docs/FAILURE_POLICY.md">Source</a></p>
+<ul>
+<li><b>v1.57.3</b>, Dec 24, 2026, trial: passed 2 of 2. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24-puppetmaster-1.57.3/r2-recheck-dec24.v1.57.3.pm.f19.retry-puppetmaster-f19-retry-20261224T190734Z" aria-label="run 1 on v1.57.3, trial: ok">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24-puppetmaster-1.57.3/r2-recheck-dec24.v1.57.3.pm.f18.key-retry-puppetmaster-f18-key-retry-20261224T190736Z" aria-label="run 2 on v1.57.3, trial: ok">2</a>.</li>
+<li><b>v1.57.2</b>, Dec 24, 2026, trial: passed 6 of 6. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24-puppetmaster-1.57.2/r2-recheck-dec24.v1.57.2.pm.f19.retry-puppetmaster-f19-retry-20261224T172758Z" aria-label="run 1 on v1.57.2, trial: ok">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24-puppetmaster-1.57.2/r2-recheck-dec24.v1.57.2.pm.f19.retry-puppetmaster-f19-retry-20261224T172800Z" aria-label="run 2 on v1.57.2, trial: ok">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24-puppetmaster-1.57.2/r2-recheck-dec24.v1.57.2.pm.f19.retry-puppetmaster-f19-retry-20261224T172801Z" aria-label="run 3 on v1.57.2, trial: ok">3</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24-puppetmaster-1.57.2/r2-recheck-dec24.v1.57.2.pm.f18.key-retry-puppetmaster-f18-key-retry-20261224T172803Z" aria-label="run 4 on v1.57.2, trial: ok">4</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24-puppetmaster-1.57.2/r2-recheck-dec24.v1.57.2.pm.f18.key-retry-puppetmaster-f18-key-retry-20261224T172805Z" aria-label="run 5 on v1.57.2, trial: ok">5</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24-puppetmaster-1.57.2/r2-recheck-dec24.v1.57.2.pm.f18.key-retry-puppetmaster-f18-key-retry-20261224T172807Z" aria-label="run 6 on v1.57.2, trial: ok">6</a>.</li>
+<li><b>v1.57.0</b>, Dec 24, 2026, trial: failed 3 of 3. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24/r2-recheck-dec24.v1.57.0.pm.f19.retry-puppetmaster-f19-retry-20261224T100236Z" aria-label="run 1 on v1.57.0, trial: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24/r2-recheck-dec24.v1.57.0.pm.f19.retry-puppetmaster-f19-retry-20261224T100237Z" aria-label="run 2 on v1.57.0, trial: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24/r2-recheck-dec24.v1.57.0.pm.f19.retry-puppetmaster-f19-retry-20261224T100238Z" aria-label="run 3 on v1.57.0, trial: failed">3</a>.</li>
+<li><b>v1.56.3</b>, Dec 23, 2026, counted: failed 6 of 6. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.pm.f19.retry-puppetmaster-f19-retry-20261223T021911Z" aria-label="run 1 on v1.56.3, counted: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.pm.f19.retry-puppetmaster-f19-retry-20261223T021912Z" aria-label="run 2 on v1.56.3, counted: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.pm.f19.retry-puppetmaster-f19-retry-20261223T021913Z" aria-label="run 3 on v1.56.3, counted: failed">3</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.pm.f18.key-retry-puppetmaster-f18-key-retry-20261223T021918Z" aria-label="run 4 on v1.56.3, counted: failed">4</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.pm.f18.key-retry-puppetmaster-f18-key-retry-20261223T021920Z" aria-label="run 5 on v1.56.3, counted: failed">5</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.pm.f18.key-retry-puppetmaster-f18-key-retry-20261223T021921Z" aria-label="run 6 on v1.56.3, counted: failed">6</a>.</li>
+</ul>
+<p><a href="#puppetmaster-331">Link to this row</a></p>
+</details></td></tr></tbody>
+<tbody id="puppetmaster-332">
+<tr>
+<th scope="row" data-label="System"><div>Puppetmaster</div></th>
+<td data-label="What breaks"><div>A worker is killed, and the command it had started runs on past its 30 s limit.</div></td>
+<td data-label="Promised?"><div><strong>Broken promise</strong></div></td>
+<td data-label="Found in"><div>v1.56.3</div></td>
+<td data-label="Reported"><div><a href="https://github.com/professorpalmer/Puppetmaster/issues/332">#332</a><small>by me, Dec 24, 2026</small></div></td>
+<td data-label="Fixed in"><div><span class="status fixed"><span aria-hidden="true">●</span> Fixed, checked</span><br><a href="https://github.com/professorpalmer/Puppetmaster/releases/tag/v1.57.3">v1.57.3</a><small>8 hours after the report</small></div></td>
+<td data-label="Last checked"><div>v1.57.3<small>Dec 24, 2026, trial</small></div></td>
+<td data-label="Newest release"><div><a href="https://github.com/professorpalmer/Puppetmaster/releases/tag/v1.57.4">v1.57.4</a><small class="stale">newer release, not checked</small></div></td>
+<td data-label="Evidence"><div>passed 4 of 4<small class="runs">runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24-puppetmaster-1.57.3/r2-recheck-dec24.v1.57.3.pm.f16-puppetmaster-f16-20261224T190812Z" aria-label="run 1 on v1.57.3, trial: ok">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24-puppetmaster-1.57.3/r2-recheck-dec24.v1.57.3.pm.f16-puppetmaster-f16-20261224T190846Z" aria-label="run 2 on v1.57.3, trial: ok">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24-puppetmaster-1.57.3/r2-recheck-dec24.v1.57.3.pm.f16-puppetmaster-f16-20261224T190921Z" aria-label="run 3 on v1.57.3, trial: ok">3</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24-puppetmaster-1.57.3/r2-recheck-dec24.v1.57.3.pm.f16.scoped-puppetmaster-f16-scoped-20261224T190739Z" aria-label="run 4 on v1.57.3, trial: ok">4</a></small></div></td>
+<td data-label="Article"><div><span class="none">none yet</span></div></td>
+</tr>
+<tr class="more"><td colspan="10"><details><summary>Details and 4 checks of #332</summary>
+<p>The first fix worked only when no other step was waiting for the same workspace.</p>
+<p>The documentation: “Worker subprocesses are bounded by timeouts.” <a href="https://github.com/professorpalmer/Puppetmaster/blob/v1.56.3/docs/PRODUCTION.md">Source</a></p>
+<ul>
+<li><b>v1.57.3</b>, Dec 24, 2026, trial: passed 4 of 4. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24-puppetmaster-1.57.3/r2-recheck-dec24.v1.57.3.pm.f16-puppetmaster-f16-20261224T190812Z" aria-label="run 1 on v1.57.3, trial: ok">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24-puppetmaster-1.57.3/r2-recheck-dec24.v1.57.3.pm.f16-puppetmaster-f16-20261224T190846Z" aria-label="run 2 on v1.57.3, trial: ok">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24-puppetmaster-1.57.3/r2-recheck-dec24.v1.57.3.pm.f16-puppetmaster-f16-20261224T190921Z" aria-label="run 3 on v1.57.3, trial: ok">3</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24-puppetmaster-1.57.3/r2-recheck-dec24.v1.57.3.pm.f16.scoped-puppetmaster-f16-scoped-20261224T190739Z" aria-label="run 4 on v1.57.3, trial: ok">4</a>.</li>
+<li><b>v1.57.2</b>, Dec 24, 2026, trial: failed 3 of 7. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24-puppetmaster-1.57.2/r2-recheck-dec24.v1.57.2.pm.f16-puppetmaster-f16-20261224T172809Z" aria-label="run 1 on v1.57.2, trial: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24-puppetmaster-1.57.2/r2-recheck-dec24.v1.57.2.pm.f16-puppetmaster-f16-20261224T173240Z" aria-label="run 2 on v1.57.2, trial: ok">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24-puppetmaster-1.57.2/r2-recheck-dec24.v1.57.2.pm.f16-puppetmaster-f16-20261224T173314Z" aria-label="run 3 on v1.57.2, trial: failed">3</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24-puppetmaster-1.57.2/r2-recheck-dec24.v1.57.2.pm.f16.scoped-puppetmaster-f16-scoped-20261224T173745Z" aria-label="run 4 on v1.57.2, trial: ok">4</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24-puppetmaster-1.57.2/r2-recheck-dec24.v1.57.2.pm.f16.scoped-puppetmaster-f16-scoped-20261224T173818Z" aria-label="run 5 on v1.57.2, trial: ok">5</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24-puppetmaster-1.57.2/r2-recheck-dec24.v1.57.2.pm.f16.scoped-puppetmaster-f16-scoped-20261224T173851Z" aria-label="run 6 on v1.57.2, trial: ok">6</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24-puppetmaster-1.57.2/probe/probe-dec24.v1.57.2.pm.f16-puppetmaster-f16-20261224T173946Z" aria-label="run 7 on v1.57.2, trial: failed">7</a>. The checker reads the end state and says REFUSED_OK in all 7 runs, but in the 3 marked as failed the job hung for 270 s. In the one that watched the command, it was alive for 269.9 s, with a limit of 30 s.</li>
+<li><b>v1.57.0</b>, Dec 24, 2026, trial: failed 3 of 3. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24/r2-recheck-dec24.v1.57.0.pm.f16-puppetmaster-f16-20261224T100239Z" aria-label="run 1 on v1.57.0, trial: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24/r2-recheck-dec24.v1.57.0.pm.f16-puppetmaster-f16-20261224T100711Z" aria-label="run 2 on v1.57.0, trial: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24/r2-recheck-dec24.v1.57.0.pm.f16-puppetmaster-f16-20261224T101143Z" aria-label="run 3 on v1.57.0, trial: failed">3</a>.</li>
+<li><b>v1.56.3</b>, Dec 23, 2026, counted: failed 6 of 6. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.pm.f16-puppetmaster-f16-20261223T022937Z" aria-label="run 1 on v1.56.3, counted: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.pm.f16-puppetmaster-f16-20261223T023409Z" aria-label="run 2 on v1.56.3, counted: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.pm.f16-puppetmaster-f16-20261223T023444Z" aria-label="run 3 on v1.56.3, counted: failed">3</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.pm.f16.scoped-puppetmaster-f16-scoped-20261223T023518Z" aria-label="run 4 on v1.56.3, counted: failed">4</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.pm.f16.scoped-puppetmaster-f16-scoped-20261223T023553Z" aria-label="run 5 on v1.56.3, counted: failed">5</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.pm.f16.scoped-puppetmaster-f16-scoped-20261223T023628Z" aria-label="run 6 on v1.56.3, counted: failed">6</a>.</li>
+</ul>
+<p><a href="#puppetmaster-332">Link to this row</a></p>
+</details></td></tr></tbody>
+</table>
+<div class="text">
+<h2>How to read it</h2>
+<dl>
+<dt>Fixed, checked</dt><dd>My own runs pass on a version with the fix. A maintainer&#x27;s word alone gives &quot;Fix released&quot;.</dd>
+<dt>Broken promise</dt><dd>The project&#x27;s documentation says it, and the runs show otherwise. The quote is in the row&#x27;s details. &quot;Not promised&quot; means I found no such statement.</dd>
+<dt>Trial, not counted</dt><dd>A run outside the registered plan of a test round. The other runs are counted runs of a round. The two are never added up.</dd>
+<dt>A few runs</dt><dd>They show that something happens. They are not a rate. All runs on this page were made on one Mac.</dd>
+<dt>No scores, no ranking</dt><dd>The systems got different numbers of tests, so more rows do not mean a worse system. Rows are in alphabetical order.</dd>
+</dl>
+</div>
+</main>
+<footer><div class="text">
+<h2>More</h2>
+<ul>
+<li><a href="https://blog.albedoweb.com/fault-testing-four-multi-agent-systems">Article on round 1: Fault-testing four multi-agent systems</a></li>
+<li><a href="https://github.com/albedoweb/fault-lab/blob/harness/results/RESULTS.md">All results of round 1</a></li>
+<li><a href="https://github.com/albedoweb/fault-lab/blob/harness/results/round2.md">All results of round 2, with the cells that have no issue</a></li>
+<li><a href="https://github.com/albedoweb/fault-lab/blob/harness/REPRODUCE.md">How to repeat a run</a></li>
+<li><a href="https://github.com/albedoweb/fault-lab/tree/harness/tracker">The data behind this page</a></li>
+</ul>
+</div></footer>
+</body>
+</html>

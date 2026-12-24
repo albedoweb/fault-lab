@@ -1,0 +1,117 @@
+"""The findings table: its data agree with the run folders, and the status follows from the checks."""
+import json
+import os
+import re
+import sys
+import unittest
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(REPO, 'tracker'))
+import build  # noqa: E402
+import check_releases  # noqa: E402
+import versions  # noqa: E402
+
+
+def recorded_verdicts():
+    out = {}
+    for name in ('round1.jsonl', 'round2.jsonl'):
+        with open(os.path.join(REPO, 'records', name), encoding='utf-8') as f:
+            for line in f:
+                r = json.loads(line)
+                out[r['evidence'].rstrip('/')] = r['verdict']
+    return out
+
+
+def finding(*fixes):
+    return {'id': 'x', 'fix_releases': [{'version': v, 'released_at': '2026-01-02T00:00:00Z', 'url': ''} for v in fixes]}
+
+
+def check(version, ok, failed, date='2026-01-01', inconclusive=0):
+    return {'finding': 'x', 'version': version, 'date': date, 'kind': 'trial', 'ok': ok, 'failed': failed, 'inconclusive': inconclusive}
+
+
+class Data(unittest.TestCase):
+    def test_every_run_exists_and_has_the_recorded_verdict(self):
+        recorded = recorded_verdicts()
+        for c in build.read_lines('checks.jsonl'):
+            for r in c['runs']:
+                with open(os.path.join(REPO, r['path'], 'verdict.json'), encoding='utf-8') as f:
+                    own = json.load(f)['oracle']
+                self.assertEqual(r['verdict'], recorded.get(r['path'], own), r['path'])
+                self.assertIn(c['date'].replace('-', ''), r['path'])
+            for key in ('ok', 'failed', 'inconclusive'):
+                self.assertEqual(c[key], sum(r['result'] == key for r in c['runs']))
+
+    def test_result_follows_the_verdict_unless_a_note_says_why(self):
+        for c in build.read_lines('checks.jsonl'):
+            for r in c['runs']:
+                plain = {'PASS': 'ok', 'REFUSED_OK': 'ok', 'FAIL': 'failed', 'INCONCLUSIVE': 'inconclusive'}[r['verdict']]
+                if r['result'] != plain:
+                    self.assertIn('note', c, r['path'])
+
+    def test_no_run_is_listed_twice_for_one_finding(self):
+        seen = [(c['finding'], r['path']) for c in build.read_lines('checks.jsonl') for r in c['runs']]
+        self.assertEqual(len(seen), len(set(seen)))
+
+    def test_written_files_are_current(self):
+        rows = build.load()
+        for path, text in ((build.MD, build.markdown(rows)), (build.PAGE, build.page(rows))):
+            with open(path, encoding='utf-8') as f:
+                self.assertEqual(f.read(), text)
+
+    def test_page_needs_no_script_and_every_row_has_its_anchor(self):
+        text = build.page(build.load())
+        self.assertNotIn('<script', text)
+        ids = re.findall(r'<tbody id="([^"]+)"', text)
+        self.assertEqual(sorted(ids), sorted(f['id'] for f in build.read_lines('findings.jsonl')))
+        self.assertIn('puppetmaster-332', ids)
+
+
+class Status(unittest.TestCase):
+    def status(self, f, *checks):
+        a = build.assess(f, list(checks))
+        return a['status'], a['fixed_in'] and a['fixed_in']['version']
+
+    def test_statuses(self):
+        self.assertEqual(self.status(finding(), check('1.0', 0, 3)), (build.OPEN, None))
+        self.assertEqual(self.status(finding('1.1'), check('1.0', 0, 3)), (build.RELEASED, None))
+        self.assertEqual(self.status(finding('1.1'), check('1.0', 0, 3), check('1.2', 3, 0)), (build.FIXED, '1.1'))
+        self.assertEqual(self.status(finding('1.1'), check('1.0', 0, 3), check('1.2', 2, 1)), (build.INCOMPLETE, None))
+        self.assertEqual(self.status(finding('1.1'), check('1.1', 3, 0), check('1.2', 0, 3)), (build.BACK, None))
+
+    def test_second_fix_after_an_incomplete_one(self):
+        old = check('1.0', 0, 3), check('1.2', 2, 1)
+        self.assertEqual(self.status(finding('1.1', '1.3'), *old), (build.RELEASED, None))
+        self.assertEqual(self.status(finding('1.1', '1.3'), *old, check('1.3', 3, 0)), (build.FIXED, '1.3'))
+
+    def test_an_inconclusive_run_alone_decides_nothing(self):
+        self.assertEqual(self.status(finding('1.1'), check('1.0', 0, 3), check('1.1', 0, 0, inconclusive=1)), (build.RELEASED, None))
+
+    def test_a_pass_without_a_claimed_fix_is_refused(self):
+        with self.assertRaises(ValueError):
+            build.assess(finding(), [check('1.0', 3, 0)])
+
+
+class Releases(unittest.TestCase):
+    def test_version_order(self):
+        order = ['0.1.0-beta.9', '0.1.0-beta.10', '0.1.0', 'v0.9.1', 'v0.10.0']
+        self.assertEqual(sorted(order, key=versions.key), order)
+
+    def test_newest_github_is_the_last_published_stable_one(self):
+        def r(tag, at, pre=False):
+            return {'tag_name': tag, 'published_at': at, 'prerelease': pre, 'draft': False}
+        found = check_releases.newest_github([r('v2026.9.24', '2026-09-24T00:00:00Z'), r('v1.1.1', '2026-12-24T00:00:00Z'),
+                                              r('other-v9.0.0', '2026-12-25T00:00:00Z'), r('v1.2.0', '2026-12-25T00:00:00Z', True)], 'a/b')
+        self.assertEqual(found['version'], 'v1.1.1')
+
+    def test_a_failed_lookup_keeps_the_old_entry_and_is_reported(self):
+        def broken(url):
+            raise OSError('no network')
+        old = {'Multica': {'version': 'v1.0.0', 'looked_up_at': 'then'}}
+        new, errors = check_releases.update(old, 'now', broken)
+        self.assertEqual(new, old)
+        self.assertEqual(len(errors), len(check_releases.SOURCES))
+
+
+if __name__ == '__main__':
+    unittest.main()
