@@ -484,3 +484,8 @@ The round-2 plan, trials, counted runs and results are published: `prereg/round2
 
 No verdict changed. Paperclip `pc.f17.limit`: B ran 75 s from its own start, not "after the restart" (the restart came 6-7 s after
 B started). `pc.f16.graceful`: the first attempt of B was ended by the server's shutdown after 1.4 s, not by the time limit.
+
+## 2026-12-24: trial reruns on newer releases
+
+34 trial runs, separate from round 2 and not counted: F2 on Multica v0.17.2 and Hermes Agent v1.1.0, and selected cells on
+Puppetmaster 1.57.0 and Paperclip 2026.1221.0. Verdicts, limits and links: `rechecks/2026-12-24/README.md`.
