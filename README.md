@@ -29,6 +29,10 @@ current on December 5-6 is in `results/latest_recheck.md`; newer releases were n
 December 6 apply to new runs only; read-only re-readings of the counted runs are in `results/reverdict_i4.md` and
 `results/liveness_scan.md`. Every run record and verdict is published here, including the inconvenient ones.
 
+What was found, what is fixed and on which version that was checked: [`tracker/FINDINGS.md`](tracker/FINDINGS.md).
+
 To repeat a cell: `REPRODUCE.md`. The full working journal: `NOTES.md`.
+
+**Send me your system to test!** Open an issue in [fault-lab](https://github.com/albedoweb/fault-lab/issues) with a link to it, and tell me what must never happen in it.
 
 MIT licence.
