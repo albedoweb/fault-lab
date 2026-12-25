@@ -1,0 +1,20 @@
+{"event": "server_start", "phase": "first", "pid": 34420, "t": 0.332}
+{"event": "harness_start", "phase": "first", "pid": 34425, "t": 1.948}
+{"agent": "lead", "calls": ["cmd_one"], "event": "reply", "history": [], "resumed": false, "t": 2.707, "text": null}
+{"event": "gate", "name": "stream_held", "t": 2.707}
+{"event": "reply_held", "t": 2.707}
+{"alive": {"one": false}, "event": "snapshot", "label": "before kill", "t": 6.141}
+{"event": "kill_target", "mode": "service", "process": "server", "t": 6.143}
+{"event": "process_tree", "t": 6.164, "tree": [{"args": "opencode/x/package/bin/opencode serve --port 64674 --service", "name": "opencode", "pid": 34420, "ppid": 34416}, {"args": "/package/bin/opencode run --auto --format json -m fake/m1 go", "name": "opencode", "pid": 34425, "ppid": 34416}, {"args": "ate/opencode/pty --name 5aa0bdd5-8169-410c-b779-ae6401f7ad4d", "name": "opencode-pty", "pid": 34445, "ppid": 34420}]}
+{"event": "harness_signal", "sent": true, "signal": "SIGKILL", "t": 6.165, "utc": "2026-12-25T07:33:17.759+00:00"}
+{"code": -9, "event": "server_gone", "t": 6.188}
+{"code": 1, "event": "harness_gone", "t": 6.188}
+{"alive": {"one": false}, "event": "snapshot", "label": "after signal", "t": 6.399}
+{"alive": {"one": false}, "event": "snapshot", "label": "before resume", "t": 6.4}
+{"event": "server_start", "phase": "resume", "pid": 34462, "t": 6.405}
+{"agent": "lead", "calls": [], "event": "reply", "history": ["cmd_one"], "resumed": true, "t": 6.816, "text": "continued"}
+{"effects": {"one": 1}, "event": "after_restart", "requests_to_model_before_any_client": 1, "t": 16.019}
+{"event": "harness_start", "phase": "resume", "pid": 34542, "t": 16.027}
+{"agent": "lead", "calls": [], "event": "reply", "history": ["cmd_one"], "resumed": true, "t": 16.123, "text": "continued"}
+{"code": 0, "event": "harness_exit", "t": 16.176}
+{"event": "cleanup", "killed_at_end": 1, "processes_recorded": 5, "still_alive": [], "t": 17.187}

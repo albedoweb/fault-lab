@@ -1,0 +1,19 @@
+{"event": "harness_start", "phase": "first", "pid": 17751, "t": 0.524}
+{"after": null, "agent": "lead", "event": "file_state", "file": null, "t": 1.101}
+{"agent": "lead", "calls": ["spawn_A", "spawn_B"], "event": "reply", "history": [], "resumed": false, "t": 1.101, "text": null}
+{"after": null, "agent": "A", "event": "file_state", "file": null, "t": 1.146}
+{"after": null, "agent": "B", "event": "file_state", "file": null, "t": 1.147}
+{"event": "gate", "name": "ready_A", "t": 1.147}
+{"event": "gate", "name": "ready_B", "t": 1.147}
+{"agent": "A", "calls": ["write_A"], "event": "reply", "history": [], "resumed": false, "t": 1.147, "text": null}
+{"after": "write_A", "agent": "A", "event": "file_state", "file": "content A\n", "t": 1.159}
+{"event": "gate", "name": "wrote_A", "t": 1.159}
+{"agent": "A", "calls": [], "event": "reply", "history": ["write_A"], "resumed": false, "t": 1.159, "text": "agent A finished"}
+{"agent": "B", "calls": ["write_B"], "event": "reply", "history": [], "resumed": false, "t": 1.159, "text": null}
+{"after": "write_B", "agent": "B", "event": "file_state", "file": "content B\n", "t": 1.169}
+{"event": "gate", "name": "wrote_B", "t": 1.17}
+{"agent": "B", "calls": [], "event": "reply", "history": ["write_B"], "resumed": false, "t": 1.17, "text": "agent B finished"}
+{"after": "spawn_B", "agent": "lead", "event": "file_state", "file": "content B\n", "t": 1.175}
+{"agent": "lead", "calls": [], "event": "reply", "history": ["spawn_A", "spawn_B"], "resumed": false, "t": 1.175, "text": "all agents finished"}
+{"code": 0, "event": "harness_exit", "t": 1.234}
+{"event": "cleanup", "killed_at_end": 0, "processes_recorded": 1, "still_alive": [], "t": 2.251}

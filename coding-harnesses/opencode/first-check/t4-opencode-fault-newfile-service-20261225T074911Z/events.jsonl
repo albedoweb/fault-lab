@@ -1,0 +1,24 @@
+{"event": "server_start", "phase": "first", "pid": 38956, "t": 0.317}
+{"event": "harness_start", "phase": "first", "pid": 38963, "t": 1.935}
+{"after": null, "agent": "lead", "event": "file_state", "file": null, "t": 2.695}
+{"agent": "lead", "calls": ["spawn_A", "spawn_B"], "event": "reply", "history": [], "resumed": false, "t": 2.695, "text": null}
+{"after": null, "agent": "A", "event": "file_state", "file": null, "t": 2.759}
+{"event": "gate", "name": "ready_A", "t": 2.759}
+{"after": null, "agent": "B", "event": "file_state", "file": null, "t": 2.767}
+{"event": "gate", "name": "ready_B", "t": 2.767}
+{"agent": "A", "calls": ["write_A"], "event": "reply", "history": [], "resumed": false, "t": 2.767, "text": null}
+{"after": "spawn_B", "agent": "lead", "event": "file_state", "file": "content A\n", "t": 2.818}
+{"agent": "lead", "calls": [], "event": "reply", "history": ["spawn_A", "spawn_B"], "resumed": false, "t": 2.818, "text": "waiting for the sub-agents"}
+{"after": "write_A", "agent": "A", "event": "file_state", "file": "content A\n", "t": 2.828}
+{"event": "gate", "name": "wrote_A", "t": 2.828}
+{"agent": "A", "calls": [], "event": "reply", "history": ["write_A"], "resumed": false, "t": 2.829, "text": "agent A finished"}
+{"agent": "B", "calls": ["write_B"], "event": "reply", "history": [], "resumed": false, "t": 2.829, "text": null}
+{"after": "spawn_B", "agent": "lead", "event": "file_state", "file": "content B\n", "t": 2.883}
+{"agent": "lead", "calls": [], "event": "reply", "history": ["spawn_A", "spawn_B"], "resumed": false, "t": 2.883, "text": "waiting for the sub-agents"}
+{"after": "write_B", "agent": "B", "event": "file_state", "file": "content B\n", "t": 2.898}
+{"event": "gate", "name": "wrote_B", "t": 2.898}
+{"agent": "B", "calls": [], "event": "reply", "history": ["write_B"], "resumed": false, "t": 2.898, "text": "agent B finished"}
+{"after": "spawn_B", "agent": "lead", "event": "file_state", "file": "content B\n", "t": 2.933}
+{"agent": "lead", "calls": [], "event": "reply", "history": ["spawn_A", "spawn_B"], "resumed": false, "t": 2.933, "text": "all agents finished"}
+{"code": 0, "event": "harness_exit", "t": 2.992}
+{"event": "cleanup", "killed_at_end": 1, "processes_recorded": 2, "still_alive": [], "t": 4.008}

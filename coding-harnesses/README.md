@@ -27,6 +27,17 @@ running at the kill.
 The other Codex results are known or are not findings: Add File replaces an existing file ([#25399](https://github.com/openai/codex/issues/25399)); processes
 outlive Codex ([#15379](https://github.com/openai/codex/issues/15379), [#21994](https://github.com/openai/codex/issues/21994)).
 
+## What came out for the other four
+
+- **Gemini CLI 0.74.1.** Two commands run in parallel, one has finished, the CLI is killed with `kill -9`. After the resume
+  the model gets the same text for both ("may have executed partially or completed"), 6 of 6 in the first check and again in the second. The output
+  of the finished one is not in the session file. After SIGTERM the same happened in 2 of 9 runs. I found no report
+  of either; the documents say nothing about a kill.
+- **Pi 1.11.0.** The same fault, "No result provided" for both: already reported, [#7053](https://github.com/earendil-works/pi/issues/7053).
+- **Claude Code 2.1.358** and **OpenCode 2.6.7** gave the finished output to the model in every usable run of this kind.
+- One file created by two sub-agents: the first text is replaced in all four that have sub-agents, Codex included, and nobody is told that another
+  agent's text is gone. One agent alone overwrites an existing file too.
+
 ## All five
 
 "n of n" counts usable runs. A cell says what happened. **Modes:** Claude Code 2.1.358 `-p`, permission prompts off; Codex
@@ -100,10 +111,12 @@ Found by searching each project's issues; "not found" means not found by our que
 - `codex/first-check/`: all 62 Codex runs with their controls, and 5 runs of the stand-alone reproduction.
 - `codex/second-check/`: 21 runs by the second worker and 4 of the reproduction. `SECOND-CHECK.md` is its report.
 - `codex/repro/`: the reproduction, two files, no bench needed.
-- The run records of the other four are not published here yet; their column rests on our word until then.
+- `claude-code/`, `gemini-cli/`, `opencode/`, `pi/`: the same two folders for each of the other four, 241 runs in all.
+  [RUNS.md](RUNS.md) lists every one. Second checks: [Claude Code](SECOND-CHECK-claude-code.md),
+  [Gemini CLI](SECOND-CHECK-gemini-cli.md), [Pi and OpenCode](SECOND-CHECK-pi-opencode.md).
 
 Left out of the run folders: scratch homes, databases, session files and the record of the bench's own guard. Paths to the
-lab are written `<LAB>`, the time zone `<TZ>`. Runs marked "not usable" below are kept in the folder.
+lab are written `<LAB>`, the time zone `<TZ>`. Runs marked "not usable" are kept in the folder.
 
 `FINISHED_LOST` in the records is the bench's label for "finished, and not given to the model". The output is not lost
 from the disk.

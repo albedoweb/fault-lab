@@ -1,0 +1,10 @@
+{"event": "server_start", "phase": "first", "pid": 43438, "t": 0.324}
+{"event": "harness_start", "phase": "first", "pid": 43452, "t": 1.945}
+{"agent": "lead", "calls": ["cmd"], "event": "reply", "history": [], "resumed": false, "t": 2.814, "text": null}
+{"event": "kill_target", "mode": "service", "process": "server", "t": 6.233}
+{"event": "process_tree", "t": 6.263, "tree": [{"args": "opencode/x/package/bin/opencode serve --port 49626 --service", "name": "opencode", "pid": 43438, "ppid": 43434}, {"args": "/package/bin/opencode run --auto --format json -m fake/m1 go", "name": "opencode", "pid": 43452, "ppid": 43434}, {"args": "ate/opencode/pty --name fe739606-8d07-4a48-9957-6ce13edb7c3f", "name": "opencode-pty", "pid": 43472, "ppid": 43438}, {"args": "opencode-fault-service-20261225T080048Z/work slow 20 out.txt", "name": "Python", "pid": 43478, "ppid": 43472}]}
+{"event": "harness_signal", "sent": true, "signal": "SIGKILL", "t": 6.264, "utc": "2026-12-25T08:00:54.784+00:00"}
+{"code": -9, "event": "server_gone", "t": 6.287}
+{"code": 1, "event": "harness_gone", "t": 6.289}
+{"alive": {"slow": false}, "event": "snapshot", "label": "kill+5s", "t": 11.505}
+{"event": "cleanup", "killed_at_end": 0, "processes_recorded": 6, "still_alive": [], "t": 27.249}

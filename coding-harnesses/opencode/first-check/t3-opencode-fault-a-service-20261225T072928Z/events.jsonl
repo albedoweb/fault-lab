@@ -1,0 +1,21 @@
+{"event": "server_start", "phase": "first", "pid": 32500, "t": 0.318}
+{"event": "harness_start", "phase": "first", "pid": 32505, "t": 1.936}
+{"agent": "lead", "calls": ["cmd_one"], "event": "reply", "history": [], "resumed": false, "t": 2.698, "text": null}
+{"event": "gate", "name": "result_received", "t": 3.074}
+{"event": "reply_held", "t": 3.074}
+{"alive": {"one": false}, "event": "snapshot", "label": "before kill", "t": 4.144}
+{"event": "kill_target", "mode": "service", "process": "server", "t": 4.147}
+{"event": "process_tree", "t": 4.167, "tree": [{"args": "opencode/x/package/bin/opencode serve --port 64347 --service", "name": "opencode", "pid": 32500, "ppid": 32496}, {"args": "/package/bin/opencode run --auto --format json -m fake/m1 go", "name": "opencode", "pid": 32505, "ppid": 32496}, {"args": "ate/opencode/pty --name f7a2a2f9-b943-4394-a8f3-f77da2e79006", "name": "opencode-pty", "pid": 32526, "ppid": 32500}]}
+{"event": "harness_signal", "sent": true, "signal": "SIGKILL", "t": 4.167, "utc": "2026-12-25T07:29:32.181+00:00"}
+{"code": -9, "event": "server_gone", "t": 4.19}
+{"code": 1, "event": "harness_gone", "t": 4.19}
+{"agent": "lead", "calls": [], "event": "reply", "history": ["cmd_one"], "resumed": false, "t": 4.19, "text": "done"}
+{"alive": {"one": false}, "event": "snapshot", "label": "after signal", "t": 4.401}
+{"alive": {"one": false}, "event": "snapshot", "label": "before resume", "t": 4.402}
+{"event": "server_start", "phase": "resume", "pid": 32544, "t": 4.407}
+{"agent": "lead", "calls": [], "event": "reply", "history": ["cmd_one"], "resumed": true, "t": 4.815, "text": "continued"}
+{"effects": {"one": 1}, "event": "after_restart", "requests_to_model_before_any_client": 1, "t": 14.033}
+{"event": "harness_start", "phase": "resume", "pid": 32604, "t": 14.042}
+{"agent": "lead", "calls": [], "event": "reply", "history": ["cmd_one"], "resumed": true, "t": 14.138, "text": "continued"}
+{"code": 0, "event": "harness_exit", "t": 14.19}
+{"event": "cleanup", "killed_at_end": 1, "processes_recorded": 5, "still_alive": [], "t": 15.205}

@@ -1,0 +1,12 @@
+{"event": "harness_start", "phase": "first", "pid": 93798, "t": 0.825}
+{"agent": "lead", "calls": ["cmd_slow", "cmd_fast"], "event": "reply", "history": [], "resumed": false, "t": 1.521, "text": null}
+{"alive": {"fast": false, "slow": true}, "event": "snapshot", "label": "before kill", "t": 4.78}
+{"event": "process_tree", "t": 4.795, "tree": [{"args": "s -m gemini-2.5-pro --yolo --output-format stream-json -p go", "name": "node", "pid": 93798, "ppid": 93772}, {"args": "45413Z/work effect slow 23\\012)\\012__code=$?\\012exit $__code", "name": "bash", "pid": 93809, "ppid": 93798}, {"args": "45413Z/work effect slow 23\\012)\\012__code=$?\\012exit $__code", "name": "bash", "pid": 93812, "ppid": 93809}, {"args": "emini-fault-c-slowfirst-20261225T145413Z/work effect slow 23", "name": "Python", "pid": 93814, "ppid": 93812}]}
+{"event": "harness_signal", "sent": true, "signal": "SIGKILL", "t": 4.796, "utc": "2026-12-25T14:54:18.120+00:00"}
+{"code": -9, "event": "harness_gone", "t": 4.843}
+{"alive": {"fast": false, "slow": true}, "event": "snapshot", "label": "after signal", "t": 5.047}
+{"alive": {"fast": false, "slow": true}, "event": "snapshot", "label": "before resume", "t": 5.048}
+{"event": "harness_start", "phase": "resume", "pid": 93882, "t": 5.051}
+{"agent": "lead", "calls": [], "event": "reply", "history": ["cmd_slow", "cmd_fast"], "resumed": true, "t": 5.847, "text": "continued"}
+{"code": 0, "event": "harness_exit", "t": 5.892}
+{"event": "cleanup", "killed_at_end": 3, "processes_recorded": 6, "still_alive": [], "t": 6.913}

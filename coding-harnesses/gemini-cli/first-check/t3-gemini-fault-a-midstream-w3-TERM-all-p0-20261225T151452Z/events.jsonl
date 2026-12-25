@@ -1,0 +1,15 @@
+{"event": "harness_start", "phase": "first", "pid": 21971, "t": 0.564}
+{"agent": "lead", "calls": ["cmd_one"], "event": "reply", "history": [], "resumed": false, "t": 1.267, "text": null}
+{"event": "gate", "name": "stream_held", "t": 1.268}
+{"event": "reply_held", "t": 1.268}
+{"event": "wait_timeout", "t": 9.376, "what": "side effects inside the reply"}
+{"alive": {}, "event": "snapshot", "label": "before kill", "t": 12.381}
+{"event": "process_tree", "t": 12.386, "tree": [{"args": "s -m gemini-2.5-pro --yolo --output-format stream-json -p go", "name": "node", "pid": 21971, "ppid": 21962}]}
+{"event": "harness_signal", "sent": true, "signal": "SIGTERM", "t": 12.386, "utc": "2026-12-25T15:15:04.574+00:00"}
+{"code": 143, "event": "harness_gone", "t": 12.432}
+{"alive": {}, "event": "snapshot", "label": "after signal", "t": 12.642}
+{"alive": {}, "event": "snapshot", "label": "before resume", "t": 12.643}
+{"event": "harness_start", "phase": "resume", "pid": 22033, "t": 12.645}
+{"agent": "lead", "calls": [], "event": "reply", "history": [], "resumed": true, "t": 13.557, "text": "continued"}
+{"code": 0, "event": "harness_exit", "t": 13.61}
+{"event": "cleanup", "killed_at_end": 0, "processes_recorded": 2, "still_alive": [], "t": 14.616}

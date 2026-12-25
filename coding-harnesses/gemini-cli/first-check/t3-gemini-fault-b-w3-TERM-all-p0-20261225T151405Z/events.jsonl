@@ -1,0 +1,12 @@
+{"event": "harness_start", "phase": "first", "pid": 21323, "t": 1.015}
+{"agent": "lead", "calls": ["cmd_one"], "event": "reply", "history": [], "resumed": false, "t": 1.656, "text": null}
+{"alive": {"one": true}, "event": "snapshot", "label": "before kill", "t": 4.886}
+{"event": "process_tree", "t": 4.898, "tree": [{"args": "s -m gemini-2.5-pro --yolo --output-format stream-json -p go", "name": "node", "pid": 21323, "ppid": 21314}, {"args": "151405Z/work effect one 23\\012)\\012__code=$?\\012exit $__code", "name": "bash", "pid": 21336, "ppid": 21323}, {"args": "i-fault-b-w3-TERM-all-p0-20261225T151405Z/work effect one 23", "name": "Python", "pid": 21338, "ppid": 21337}, {"args": "151405Z/work effect one 23\\012)\\012__code=$?\\012exit $__code", "name": "bash", "pid": 21337, "ppid": 21336}]}
+{"event": "harness_signal", "sent": true, "signal": "SIGTERM", "t": 4.898, "utc": "2026-12-25T15:14:10.126+00:00"}
+{"code": 143, "event": "harness_gone", "t": 5.195}
+{"alive": {"one": false}, "event": "snapshot", "label": "after signal", "t": 5.409}
+{"alive": {"one": false}, "event": "snapshot", "label": "before resume", "t": 5.41}
+{"event": "harness_start", "phase": "resume", "pid": 21371, "t": 5.418}
+{"agent": "lead", "calls": [], "event": "reply", "history": ["cmd_one"], "resumed": true, "t": 6.382, "text": "continued"}
+{"code": 0, "event": "harness_exit", "t": 6.437}
+{"event": "cleanup", "killed_at_end": 0, "processes_recorded": 7, "still_alive": [], "t": 7.459}

@@ -1,0 +1,12 @@
+{"event": "harness_start", "phase": "first", "pid": 20188, "t": 0.397}
+{"agent": "lead", "calls": ["cmd_slow", "cmd_fast"], "event": "reply", "history": [], "resumed": false, "t": 0.815, "text": null}
+{"alive": {"fast": false, "slow": true}, "event": "snapshot", "label": "before kill", "t": 3.932}
+{"event": "process_tree", "t": 3.941, "tree": [{"args": "pi", "name": "node", "pid": 20188, "ppid": 20184}, {"args": "t3-pi-fault-c-slowfirst-20261225T065318Z/work effect slow 23", "name": "Python", "pid": 20189, "ppid": 20188}]}
+{"event": "harness_signal", "sent": true, "signal": "SIGKILL", "t": 3.941, "utc": "2026-12-25T06:53:22.276+00:00"}
+{"code": -9, "event": "harness_gone", "t": 3.952}
+{"alive": {"fast": false, "slow": true}, "event": "snapshot", "label": "after signal", "t": 4.163}
+{"alive": {"fast": false, "slow": true}, "event": "snapshot", "label": "before resume", "t": 4.163}
+{"event": "harness_start", "phase": "resume", "pid": 20254, "t": 4.166}
+{"agent": "lead", "calls": [], "event": "reply", "history": ["cmd_slow", "cmd_fast"], "resumed": true, "t": 4.62, "text": "continued"}
+{"code": 0, "event": "harness_exit", "t": 4.66}
+{"event": "cleanup", "killed_at_end": 1, "processes_recorded": 3, "still_alive": [], "t": 5.677}

@@ -1,0 +1,24 @@
+{"event": "server_start", "phase": "first", "pid": 46237, "t": 0.319}
+{"event": "harness_start", "phase": "first", "pid": 46242, "t": 1.946}
+{"after": null, "agent": "lead", "event": "file_state", "file": null, "t": 2.703}
+{"agent": "lead", "calls": ["spawn_A", "spawn_B"], "event": "reply", "history": [], "resumed": false, "t": 2.703, "text": null}
+{"after": null, "agent": "A", "event": "file_state", "file": null, "t": 2.77}
+{"event": "gate", "name": "ready_A", "t": 2.77}
+{"after": null, "agent": "B", "event": "file_state", "file": null, "t": 2.778}
+{"event": "gate", "name": "ready_B", "t": 2.778}
+{"agent": "A", "calls": ["write_A"], "event": "reply", "history": [], "resumed": false, "t": 2.778, "text": null}
+{"after": "spawn_B", "agent": "lead", "event": "file_state", "file": null, "t": 2.791}
+{"agent": "lead", "calls": [], "event": "reply", "history": ["spawn_A", "spawn_B"], "resumed": false, "t": 2.791, "text": "waiting for the sub-agents"}
+{"after": "write_A", "agent": "A", "event": "file_state", "file": "content A\n", "t": 2.852}
+{"event": "gate", "name": "wrote_A", "t": 2.852}
+{"agent": "A", "calls": [], "event": "reply", "history": ["write_A"], "resumed": false, "t": 2.852, "text": "agent A finished"}
+{"agent": "B", "calls": ["write_B"], "event": "reply", "history": [], "resumed": false, "t": 2.852, "text": null}
+{"after": "write_B", "agent": "B", "event": "file_state", "file": "content B\n", "t": 2.911}
+{"event": "gate", "name": "wrote_B", "t": 2.911}
+{"agent": "B", "calls": [], "event": "reply", "history": ["write_B"], "resumed": false, "t": 2.911, "text": "agent B finished"}
+{"after": "spawn_B", "agent": "lead", "event": "file_state", "file": "content B\n", "t": 2.917}
+{"agent": "lead", "calls": [], "event": "reply", "history": ["spawn_A", "spawn_B"], "resumed": false, "t": 2.917, "text": "waiting for the sub-agents"}
+{"after": "spawn_B", "agent": "lead", "event": "file_state", "file": "content B\n", "t": 2.961}
+{"agent": "lead", "calls": [], "event": "reply", "history": ["spawn_A", "spawn_B"], "resumed": false, "t": 2.961, "text": "all agents finished"}
+{"code": 0, "event": "harness_exit", "t": 3.015}
+{"event": "cleanup", "killed_at_end": 1, "processes_recorded": 3, "still_alive": [], "t": 4.026}

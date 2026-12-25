@@ -1,0 +1,21 @@
+{"event": "harness_start", "phase": "first", "pid": 7671, "t": 0.049}
+{"after": null, "agent": "lead", "event": "file_state", "file": null, "t": 0.446}
+{"agent": "lead", "calls": ["spawn_A"], "event": "reply", "history": [], "resumed": false, "t": 0.447, "text": null}
+{"after": null, "agent": "A", "event": "file_state", "file": null, "t": 0.487}
+{"agent": "A", "calls": ["write_A"], "event": "reply", "history": [], "resumed": false, "t": 0.487, "text": null}
+{"after": "write_A", "agent": "A", "event": "file_state", "file": "content A\n", "t": 0.5}
+{"event": "gate", "name": "wrote_A", "t": 0.501}
+{"agent": "A", "calls": [], "event": "reply", "history": ["write_A"], "resumed": false, "t": 0.501, "text": "agent A finished"}
+{"after": "spawn_A", "agent": "lead", "event": "file_state", "file": "content A\n", "t": 0.52}
+{"agent": "lead", "calls": ["spawn_B"], "event": "reply", "history": ["spawn_A"], "resumed": false, "t": 0.521, "text": null}
+{"after": null, "agent": "B", "event": "file_state", "file": "content A\n", "t": 0.559}
+{"agent": "B", "calls": ["read_B"], "event": "reply", "history": [], "resumed": false, "t": 0.559, "text": null}
+{"after": "read_B", "agent": "B", "event": "file_state", "file": "content A\n", "t": 0.569}
+{"agent": "B", "calls": ["write_B"], "event": "reply", "history": ["read_B"], "resumed": false, "t": 0.569, "text": null}
+{"after": "write_B", "agent": "B", "event": "file_state", "file": "content A\ncontent B\n", "t": 0.577}
+{"event": "gate", "name": "wrote_B", "t": 0.577}
+{"agent": "B", "calls": [], "event": "reply", "history": ["read_B", "write_B"], "resumed": false, "t": 0.577, "text": "agent B finished"}
+{"after": "spawn_B", "agent": "lead", "event": "file_state", "file": "content A\ncontent B\n", "t": 0.582}
+{"agent": "lead", "calls": [], "event": "reply", "history": ["spawn_A", "spawn_B"], "resumed": false, "t": 0.582, "text": "all agents finished"}
+{"code": 0, "event": "harness_exit", "t": 0.614}
+{"event": "cleanup", "killed_at_end": 0, "processes_recorded": 7, "still_alive": [], "t": 1.624}

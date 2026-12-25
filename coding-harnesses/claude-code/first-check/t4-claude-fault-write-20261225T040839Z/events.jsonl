@@ -1,0 +1,23 @@
+{"event": "harness_start", "phase": "first", "pid": 74031, "t": 0.065}
+{"after": null, "agent": "lead", "event": "file_state", "file": "alpha: -\nbeta: -\n", "t": 0.432}
+{"agent": "lead", "calls": ["spawn_A", "spawn_B"], "event": "reply", "history": [], "resumed": false, "t": 0.432, "text": null}
+{"after": null, "agent": "A", "event": "file_state", "file": "alpha: -\nbeta: -\n", "t": 0.493}
+{"after": null, "agent": "B", "event": "file_state", "file": "alpha: -\nbeta: -\n", "t": 0.494}
+{"agent": "A", "calls": ["read_A"], "event": "reply", "history": [], "resumed": false, "t": 0.494, "text": null}
+{"agent": "B", "calls": ["read_B"], "event": "reply", "history": [], "resumed": false, "t": 0.494, "text": null}
+{"after": "read_A", "agent": "A", "event": "file_state", "file": "alpha: -\nbeta: -\n", "t": 0.516}
+{"after": "read_B", "agent": "B", "event": "file_state", "file": "alpha: -\nbeta: -\n", "t": 0.516}
+{"event": "gate", "name": "read_A", "t": 0.516}
+{"event": "gate", "name": "read_B", "t": 0.516}
+{"agent": "A", "calls": ["write_A"], "event": "reply", "history": ["read_A"], "resumed": false, "t": 0.516, "text": null}
+{"after": "write_A", "agent": "A", "event": "file_state", "file": "alpha: A\nbeta: -\n", "t": 0.538}
+{"event": "gate", "name": "wrote_A", "t": 0.538}
+{"agent": "A", "calls": [], "event": "reply", "history": ["read_A", "write_A"], "resumed": false, "t": 0.539, "text": "agent A finished"}
+{"agent": "B", "calls": ["write_B"], "event": "reply", "history": ["read_B"], "resumed": false, "t": 0.539, "text": null}
+{"after": "write_B", "agent": "B", "event": "file_state", "file": "alpha: A\nbeta: -\n", "t": 0.571}
+{"event": "gate", "name": "wrote_B", "t": 0.571}
+{"agent": "B", "calls": [], "event": "reply", "history": ["read_B", "write_B"], "resumed": false, "t": 0.572, "text": "agent B finished"}
+{"after": "spawn_B", "agent": "lead", "event": "file_state", "file": "alpha: A\nbeta: -\n", "t": 0.58}
+{"agent": "lead", "calls": [], "event": "reply", "history": ["spawn_A", "spawn_B"], "resumed": false, "t": 0.58, "text": "all agents finished"}
+{"code": 0, "event": "harness_exit", "t": 0.613}
+{"event": "cleanup", "killed_at_end": 0, "processes_recorded": 5, "still_alive": [], "t": 1.622}
