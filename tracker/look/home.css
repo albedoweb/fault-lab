@@ -1,45 +1,48 @@
 /* home page: a short top and three headed blocks */
-header.top{padding-top:30px;padding-bottom:0}
+header.top{padding-top:64px;padding-bottom:0}
 .home h1{font-size:clamp(30px,3.3vw,42px);max-width:none}
 .home h1 .l2{display:inline}
-.home .lede{font-size:17px;max-width:62em;margin-top:10px}
-.home .counts{margin-top:14px;font-size:17px}
-.blk{margin-top:44px}
-#tests{margin-top:30px}
-.bh{font-size:27px;font-weight:300;letter-spacing:-.01em;line-height:1.2;padding-top:12px;border-top:1px solid var(--ink)}
-.bhrow{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 30px;border-top:1px solid var(--ink);padding-top:12px}
+.home .lede{font-size:17px;max-width:62em;margin-top:16px}
+.home .counts{margin-top:28px;font-size:17px}
+.blk{margin-top:120px}
+#tests{margin-top:88px}
+.bh{font-size:38px;font-weight:300;letter-spacing:-.01em;line-height:1.15;padding-top:12px;border-top:1px solid var(--ink)}
+.bhrow{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 30px;border-top:1px solid var(--ink);padding-top:36px}
 .bhrow .bh{border:0;padding:0;margin-right:auto}
 .bnote{margin:0;font-size:14px;color:var(--muted)}
-.home .sq-block{margin:8px 0 0 !important}
-.home .sq-strip{border-top:0;padding-top:4px}
+.home .sq-block{margin:14px 0 0 !important}
+.home .sq-top{margin-top:34px}
+.home .sq-strip{border-top:0;margin-top:24px;padding-top:4px}
 /* the key: one small line beside the heading */
 .home .key{margin:0;padding:0;border:0;gap:4px 22px;font-size:13.5px}
 .home .key span{gap:7px}
 .home .key svg{width:42px;height:14px}
 /* types of failure: six tiles, each one link */
-.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 44px;margin-top:16px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:56px 44px;margin-top:44px}
 .tilea{display:flex;flex-direction:column;text-decoration:none;color:var(--ink);min-width:0}
-.tilea .d{margin-bottom:6px}
+.tilea .d{margin-bottom:14px}
 .d.tl text{font-size:15px}
 .d.tl text.ax{font-size:15px}
 .tn{font-size:18px;font-weight:600;line-height:1.25}
 .tilea:hover .tn{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
 .tc{font-size:14px;color:var(--muted);margin-top:2px}
 /* systems: one row per system */
-.srows{margin-top:6px}
-.srow{display:grid;grid-template-columns:180px minmax(0,4fr) minmax(0,7fr);gap:6px 36px;align-items:start;padding:14px 0;border-bottom:1px solid var(--line)}
+.srows{margin-top:32px}
+.srow{display:grid;grid-template-columns:180px minmax(0,4fr) minmax(0,7fr);gap:6px 36px;align-items:start;padding:22px 0;border-bottom:1px solid var(--line)}
 .srow h3{font-size:18px;font-weight:600;line-height:1.3;padding-top:1px}
 .srow h3 small{font-size:13px;font-weight:400;color:var(--muted)}
-.srow .sq-block{--sq:20px;margin:0 -2px !important;display:flex;flex-wrap:wrap}
+.srow .sq-block{--sq:20px;display:flex;flex-wrap:wrap}
+.home .srow .sq-block{margin:0 -2px !important}
 .srow .sq{position:relative;display:block;flex:none}
 .srow .sq::before{inset:2px}
 .fl{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:15.5px;line-height:1.4}
 .fl li{display:grid;grid-template-columns:122px minmax(0,1fr) auto;gap:0 12px;align-items:baseline;padding:1px 6px;margin:0 -6px}
 .fl li:target{background:var(--target)}
 .fl .iss{color:var(--muted);white-space:nowrap}
-.terms1{font-size:14px;color:var(--muted);margin:14px 0 0}
+.terms1{font-size:14px;color:var(--muted);margin:28px 0 0}
+.terms1+.terms1{margin-top:10px}
 .terms1 b{color:var(--ink);font-weight:600}
-.home footer{margin-top:56px}
+.home footer{margin-top:120px}
 @media (max-width:1000px){
   .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
   .srow{grid-template-columns:150px minmax(0,1fr)}
@@ -47,8 +50,14 @@ header.top{padding-top:30px;padding-bottom:0}
 }
 @media (max-width:860px){ .home h1 .l2{display:block} }
 @media (max-width:600px){
-  header.top{padding-top:18px}
-  .tiles{grid-template-columns:minmax(0,1fr);gap:28px}
+  header.top{padding-top:32px}
+  .blk{margin-top:80px}
+  #tests{margin-top:56px}
+  .bhrow{padding-top:26px}
+  .bh{font-size:31px}
+  .home .sq-top{margin-top:26px}
+  .home footer{margin-top:80px}
+  .tiles{grid-template-columns:minmax(0,1fr);gap:44px 28px;margin-top:30px}
   .srow{grid-template-columns:minmax(0,1fr)}
   .srow .sq-block{--sq:26px}
   .fl li{grid-template-columns:minmax(0,1fr) auto}

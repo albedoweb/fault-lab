@@ -91,12 +91,12 @@ try {
       const ids = ['openworker-1074', 'paperclip-11978', 'hermes-77862', 'puppetmaster-332', 'puppetmaster-331', 'oh-my-hermes-3732', 'multica-12944', 'multica-7615'];
       const have = await ev(`${JSON.stringify(ids)}.filter(function(i){var e=document.getElementById(i); return e&&e.closest('#systems')&&e.querySelector('a.iss')})`);
       check('all eight finding anchors exist in the Systems block', have.length === 8, have.length + ' of 8');
-      await open('#paperclip-11978', w, h, mobile);
+      await open('#paperclip-11978', w, h, mobile); await sleep(900);
       const a = await ev(`(function(){var e=document.getElementById('paperclip-11978').getBoundingClientRect(), m=document.querySelector('.mbar').getBoundingClientRect(); return {top:Math.round(e.top), bar:Math.round(m.bottom), vh:window.innerHeight}})()`);
       check('an old link to a finding lands on it, under the menu', a.top >= a.bar && a.top < a.vh, JSON.stringify(a));
       await shot('finding-anchor');
       for (const id of ['table', 'problems']) {
-        await open('#' + id, w, h, mobile);
+        await open('#' + id, w, h, mobile); await sleep(900);
         const o = await ev(`(function(){var e=document.querySelector('#${id} h2').getBoundingClientRect(), m=document.querySelector('.mbar').getBoundingClientRect(); return {top:Math.round(e.top), bar:Math.round(m.bottom), vh:window.innerHeight}})()`);
         check(`the old address #${id} lands on its block`, o.top >= o.bar && o.top < o.vh / 2, JSON.stringify(o));
       }
@@ -112,7 +112,8 @@ try {
   }
   // phone: a tap opens a sheet at the bottom
   await open('', 390, 844, true);
-  const p = await ev(`(function(){var s=document.querySelectorAll('a.sq')[30]; s.scrollIntoView({block:'center'}); var r=s.getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2,i:s.getAttribute('data-i')}})()`);
+  await ev(`document.querySelectorAll('a.sq')[30].scrollIntoView({block:'center',behavior:'instant'})`); await sleep(300); // the page scrolls smoothly: wait before measuring
+  const p = await ev(`(function(){var s=document.querySelectorAll('a.sq')[30]; var r=s.getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2,i:s.getAttribute('data-i')}})()`);
   await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p.x, y: p.y }] });
   await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(300);
   let s = await ev(`(function(){var c=document.querySelector('.sq-card'), q=document.querySelector('a.sq.on'); if(!c) return null; var r=c.getBoundingClientRect(), a=q.getBoundingClientRect();
