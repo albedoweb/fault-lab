@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Child processes live on after their worker is stopped · Faults in multi-agent systems</title>
+<meta name="description" content="Why stopping an agent can leave its child processes running, how to check your own system, and how to fix it.">
+<link rel="canonical" href="https://faults.albedoweb.com/problems/child-processes-live-on/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Albedo Lab">
+<meta property="og:url" content="https://faults.albedoweb.com/problems/child-processes-live-on/">
+<meta property="og:title" content="Child processes live on after their worker is stopped · Faults in multi-agent systems">
+<meta property="og:description" content="Why stopping an agent can leave its child processes running, how to check your own system, and how to fix it.">
+<meta property="og:image" content="https://faults.albedoweb.com/problems/child-processes-live-on/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Child processes live on after their worker is stopped · Faults in multi-agent systems">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:,">
+<style>
+:root{--ink:#1f2328;--soft:#59636e;--line:#d8dee4;--accent:#0b5cad;--warn:#8a4b00}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main,footer{max-width:1200px;margin:0 auto;padding:0 24px}
+main{padding-top:48px}
+.text{max-width:800px}
+h1{font-size:34px;line-height:1.2;margin:0 0 16px;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:22px;margin:48px 0 8px}
+p{margin:0 0 14px}
+a{color:var(--accent);text-underline-offset:2px}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.index{font-size:21px;margin:24px 0 6px}
+.index b{font-weight:650}
+.soft,small{color:var(--soft)}
+.soft{font-size:15px}
+table{width:100%;border-collapse:collapse;margin-top:28px;font-size:15px;line-height:1.45}
+thead th{text-align:left;font-weight:600;color:var(--soft);padding:8px 9px;border-bottom:2px solid var(--ink);vertical-align:bottom}
+tbody{border-bottom:1px solid var(--line);scroll-margin-top:12px}
+tbody th,tbody td{padding:14px 9px 4px;text-align:left;vertical-align:top;font-weight:400}
+tbody th{font-weight:650}
+tbody:target{box-shadow:inset 4px 0 0 var(--accent)}
+small{display:block;font-size:14px}
+.nw{white-space:nowrap}
+.stale{color:var(--warn)}
+.none{color:var(--soft)}
+.status{font-weight:650;white-space:nowrap}
+.fixed{color:var(--accent)}
+.c-what{width:24%}
+.more td{padding:0 9px 14px}
+summary{cursor:pointer;color:var(--soft);width:fit-content}
+details>*:not(summary){max-width:800px}
+details p{margin:10px 0}
+ul{margin:10px 0;padding-left:20px}
+li{margin:5px 0}
+code{font:0.92em ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+dt{font-weight:650}
+dd{margin:0 0 10px}
+footer{padding-bottom:64px}
+h3{font-size:18px;margin:28px 0 4px}
+.problem{margin:14px 0 14px;padding-left:16px;border-left:3px solid var(--line)}
+.problem p{margin:0 0 4px}
+.problem b{font-weight:650}
+pre{margin:10px 0 16px;padding:12px 14px;background:#f6f8fa;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.5}
+figure{margin:20px 0 24px}
+figure img{display:block;width:100%;height:auto}
+.case{margin:0 0 16px}
+@media (max-width:1100px){
+ table,tbody,tr,td,tbody th{display:block}
+ thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ table{font-size:16px}
+ tbody{border:1px solid var(--line);border-radius:6px;margin-bottom:18px;padding:14px 16px}
+ tbody th,tbody td{padding:5px 0;display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px}
+ tbody th::before,tbody td[data-label]::before{content:attr(data-label);color:var(--soft);font-weight:400;font-size:15px}
+ tbody th{font-size:19px}
+ tbody th::before{content:none}
+ tbody th,tbody td[data-label="What breaks"]{display:block}
+ tbody td[data-label="What breaks"]::before{content:none}
+ .more td{display:block;padding:8px 0 0}
+ .runs a{display:inline-block;padding:2px 4px}
+}
+@media (max-width:600px){
+ main,footer{padding-left:16px;padding-right:16px}
+ main{padding-top:28px}
+ h1{font-size:27px}
+ .index{font-size:19px}
+ figure img{max-width:400px}
+}
+</style>
+</head>
+<body>
+<main>
+<div class="text">
+<p class="soft"><a href="../../">All problems and the table</a> · Processes that live too long</p>
+<h1>Child processes live on after their worker is stopped</h1>
+<h2>What you see</h2>
+<p>An agent hits its time limit. The system stops it and starts the task again. But a process that the first agent had started, for example a development server, is still running next to the new attempt.</p>
+<p>It can hold a port, use memory, or change files that the new agent is working on. The board shows nothing: there the first attempt is over.</p>
+<figure><picture><source media="(max-width:600px)" srcset="problem-phone.svg" width="400" height="638"><img src="problem.svg" width="1200" height="164" alt="1. Worker: starts a server in its own session. 2. Time limit: the system stops the worker and its group. 3. Retry: a new worker starts the task again. 4. Old server: still running next to the new worker."></picture></figure>
+<h2>Why it happens</h2>
+<p>A system usually stops a worker in one of two ways: it signals one process, or it signals the worker&#x27;s process group. A child normally stays in the group of its parent.</p>
+<p>But a child can leave. A background server or a tool that turns itself into a daemon often starts its own group or its own session. A signal to the old group does not reach it.</p>
+<p>In my tests of Hermes Agent and Multica a plain child was always stopped. Only the children that had left the group lived on. In such a system a test with a plain child passes and shows you nothing.</p>
+<h2>Check your own system</h2>
+<ol><li>Save this as <code>leave.sh</code>. It starts one plain child and one child in its own session, and then hangs:<pre><code>sleep 601 &amp;
+python3 -c &#x27;import os; os.setsid(); os.execvp(&quot;sleep&quot;, [&quot;sleep&quot;, &quot;602&quot;])&#x27; &amp;
+exec sleep 603</code></pre></li><li>Let a worker run <code>sh leave.sh</code> with a limit of 20 seconds. Turn retries off, because a retry starts the same processes again. While it runs, the command of step 3 must show three lines.</li><li>When the system says that the worker timed out, run:<pre><code>ps -eo pid,ppid,pgid,etime,args | grep &quot;[s]leep 60[123]&quot;</code></pre></li></ol>
+<p>No lines is the good answer. If you see <code>sleep 602</code>, children that leave the group live on. If you see <code>sleep 601</code>, even plain children do. If you see <code>sleep 603</code>, the command itself was not stopped. Stop them by process id.</p>
+<h2>How to fix it</h2>
+<figure><picture><source media="(max-width:600px)" srcset="fix-phone.svg" width="400" height="638"><img src="fix.svg" width="1200" height="164" alt="1. Every run: gets a mark that its children inherit. 2. Time limit: the system looks for the group and the mark. 3. Stopped: the worker and all children it found. 4. Retry: starts only after that."></picture></figure>
+<p><strong>What I saw working</strong>, in Multica 0.17.2 on macOS: in 6 of 6 runs all children were gone before the next attempt began.</p>
+<p>How it works, as its authors describe it:</p>
+<ul><li>Every run gets its own mark in the environment, and its children inherit it.</li><li>At the time limit the system looks for all processes of the run: by the group, by the mark and, on macOS, by who started whom.</li><li>It stops them first and starts the next attempt after that.</li></ul>
+<p>The authors name a limit too: a child that leaves the group and also clears its environment can still escape.</p>
+<p><strong>My advice, not tested by me:</strong> on Linux, run every attempt in its own cgroup, for example as a systemd unit. A child cannot leave it by starting a new session, and you can stop the whole group at once.</p>
+<h2>Where I saw it</h2>
+<p class="case"><b><a href="../../#hermes-77862">Hermes Agent</a></b>, <span class="status open"><span aria-hidden="true">○</span> Open</span>. A worker hits its time limit and is stopped, but processes it had started keep running next to the retry. Found in v0.23.0. Last checked on v1.1.0, Dec 24, 2026: failed 6 of 6, trial. Issue <a href="https://github.com/NousResearch/hermes-agent/issues/77862">#77862</a>, reported by others.</p>
+<p class="case"><b><a href="../../#multica-7615">Multica</a></b>, <span class="status fixed"><span aria-hidden="true">●</span> Fixed, checked</span>. An agent hits its time limit and is stopped, but processes it had started keep running next to the retry. Found in v0.11.1. Fixed in <a href="https://github.com/multica-ai/multica/releases/tag/v0.17.2">v0.17.2</a>. Last checked on v0.17.2, Dec 24, 2026: passed 6 of 6, trial. Issue <a href="https://github.com/multica-ai/multica/issues/7615">#7615</a>, reported by others.</p>
+<p>The runs are linked in the table, in the details of the row.</p>
+<h2>Read more</h2>
+<ul><li><a href="https://man7.org/linux/man-pages/man2/setsid.2.html">Linux manual, setsid(2)</a>: how a process leaves its group and session</li><li><a href="https://man7.org/linux/man-pages/man7/cgroups.7.html">Linux manual, cgroups(7)</a>: how to keep a group of processes together</li><li><a href="https://github.com/multica-ai/multica/pull/13109">The change in Multica</a>, with its limits</li></ul>
+</div>
+</main>
+<footer><div class="text">
+<p class="soft">Most tests use a scripted worker in place of the model, on one Mac. A few runs show that something happens; they are not a rate. The test tool and the runs behind this page are in <a href="https://github.com/albedoweb/fault-lab">fault-lab</a>.</p>
+<p class="soft"><a href="../../">All problems and the table</a> · <a href="../../#send">Send me your system to test</a></p>
+</div></footer>
+</body>
+</html>

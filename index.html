@@ -53,6 +53,14 @@ code{font:0.92em ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
 dt{font-weight:650}
 dd{margin:0 0 10px}
 footer{padding-bottom:64px}
+h3{font-size:18px;margin:28px 0 4px}
+.problem{margin:14px 0 14px;padding-left:16px;border-left:3px solid var(--line)}
+.problem p{margin:0 0 4px}
+.problem b{font-weight:650}
+pre{margin:10px 0 16px;padding:12px 14px;background:#f6f8fa;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.5}
+figure{margin:20px 0 24px}
+figure img{display:block;width:100%;height:auto}
+.case{margin:0 0 16px}
 @media (max-width:1100px){
  table,tbody,tr,td,tbody th{display:block}
  thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -72,6 +80,7 @@ footer{padding-bottom:64px}
  main{padding-top:28px}
  h1{font-size:27px}
  .index{font-size:19px}
+ figure img{max-width:400px}
 }
 </style>
 </head>
@@ -84,6 +93,25 @@ footer{padding-bottom:64px}
 <p class="index"><b>8 found · 5 fixed and checked · 3 open</b></p>
 <p class="soft">Tested: 125 cells in round 1, 91 in round 2. A cell is one fault on one system in one setting. Median time from the report to the release with the fix: 32 hours, over the 5 failures fixed and checked.</p>
 <p class="soft">Newest releases looked up on Dec 24, 2026, 22:30 UTC.</p>
+<h2 id="problems">The problems</h2>
+<h3>Processes that live too long</h3>
+<p>An agent is rarely one process. It starts commands, and those start more processes. In this group something keeps running after its time is over, because the part that should stop it is gone or does not reach it.</p>
+<div class="problem"><p><b><a href="problems/time-limit-dies-with-the-process/">The time limit dies with the process</a></b></p><p>The process that counts the time is killed. The command it started runs on, and nobody stops it.</p><p class="soft"><span class="nw"><a href="#paperclip-11978">Paperclip</a>: <span class="status open"><span aria-hidden="true">○</span> Open</span></span> · <span class="nw"><a href="#puppetmaster-332">Puppetmaster</a>: <span class="status fixed"><span aria-hidden="true">●</span> Fixed, checked</span></span></p></div>
+<div class="problem"><p><b><a href="problems/child-processes-live-on/">Child processes live on after their worker is stopped</a></b></p><p>A worker hits its time limit and is stopped. A process it had started runs on, next to the retry.</p><p class="soft"><span class="nw"><a href="#hermes-77862">Hermes Agent</a>: <span class="status open"><span aria-hidden="true">○</span> Open</span></span> · <span class="nw"><a href="#multica-7615">Multica</a>: <span class="status fixed"><span aria-hidden="true">●</span> Fixed, checked</span></span></p></div>
+<h3>Waiting and noticing</h3>
+<p>Agents wait a lot: for a person, for another agent, for a result. A good wait costs nothing and ends when something changes. In this group the waiting itself uses up work.</p>
+<div class="problem"><p><b><a href="problems/wait-returns-at-once/">A wait returns at once and uses up model calls</a></b></p><p>One agent waits for a person. The wait call of the lead does not wait, so the lead calls it again and again.</p><p class="soft"><span class="nw"><a href="#openworker-1074">OpenWorker</a>: <span class="status open"><span aria-hidden="true">○</span> Open</span></span></p></div>
+<h3>State after a restart</h3>
+<p>After a crash a system knows only what it wrote down. In this group it comes back with a wrong picture of the work, for example it does not see that a step is already finished.</p>
+<div class="problem"><p><b><a href="problems/finished-work-runs-again/">Finished work runs again</a></b></p><p>A step is finished, but nobody has accepted it yet. After a crash and a restart it runs a second time.</p><p class="soft"><span class="nw"><a href="#oh-my-hermes-3732">oh-my-hermes</a>: <span class="status fixed"><span aria-hidden="true">●</span> Fixed, checked</span></span></p></div>
+<h3>Two workers, one task</h3>
+<p>A task should have one worker at a time. In this group a second worker starts while the first one is still busy with the same task.</p>
+<div class="problem"><p><b><a href="problems/second-agent-on-the-same-task/">A second agent starts while the first still works</a></b></p><p>The coordinator crashes and comes back. It starts the task again, but the first agent never stopped.</p><p class="soft"><span class="nw"><a href="#multica-12944">Multica</a>: <span class="status fixed"><span aria-hidden="true">●</span> Fixed, checked</span></span></p></div>
+<h3>Promises that do nothing</h3>
+<p>A setting says what the system should do after a failure. In this group the system accepts the setting, the failure comes, and nothing happens.</p>
+<div class="problem"><p><b><a href="problems/retry-never-happens/">A retry is set, but never happens</a></b></p><p>The setting says: try again two times. The step fails once, and the job is over.</p><p class="soft"><span class="nw"><a href="#puppetmaster-331">Puppetmaster</a>: <span class="status fixed"><span aria-hidden="true">●</span> Fixed, checked</span></span></p></div>
+<h2 id="table">The table</h2>
+<p>One row for each failure in each system.</p>
 </div>
 <table>
 <thead><tr><th scope="col">System</th><th scope="col" class="c-what">What breaks</th><th scope="col">Promised?</th><th scope="col">Found in</th><th scope="col">Reported</th><th scope="col">Fixed in</th><th scope="col">Last checked</th><th scope="col">Newest release</th><th scope="col">Evidence</th><th scope="col">Article</th></tr></thead>
@@ -122,7 +150,7 @@ footer{padding-bottom:64px}
 </tr>
 <tr class="more"><td colspan="10"><details><summary>Details and 2 checks of #11978</summary>
 <p>With <code>timeoutSec</code> set to 20 s (off by default). After a normal shutdown (SIGTERM) nothing ran on.</p>
-<p>The documentation: “<code>timeoutSec</code> (max runtime per heartbeat;” <a href="https://github.com/paperclipai/paperclip/blob/v2026.1214.0/docs/agents-runtime.md">Source</a></p>
+<p>The documentation: “<code>timeoutSec</code> (max runtime per heartbeat; ...)” <a href="https://github.com/paperclipai/paperclip/blob/v2026.1214.0/docs/agents-runtime.md">Source</a></p>
 <ul>
 <li><b>v2026.1221.0</b>, Dec 24, 2026, trial: failed 6 of 6. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24/r2-recheck-dec24.v2026.1221.0.pc.f16.limit-paperclip-f16-limit-20261224T104637Z" aria-label="run 1 on v2026.1221.0, trial: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24/r2-recheck-dec24.v2026.1221.0.pc.f16.limit-paperclip-f16-limit-20261224T110327Z" aria-label="run 2 on v2026.1221.0, trial: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24/r2-recheck-dec24.v2026.1221.0.pc.f16.limit-paperclip-f16-limit-20261224T111118Z" aria-label="run 3 on v2026.1221.0, trial: failed">3</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24/r2-recheck-dec24.v2026.1221.0.pc.f17.limit-paperclip-f17-limit-20261224T101217Z" aria-label="run 4 on v2026.1221.0, trial: failed">4</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24/r2-recheck-dec24.v2026.1221.0.pc.f17.limit-paperclip-f17-limit-20261224T101426Z" aria-label="run 5 on v2026.1221.0, trial: failed">5</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/rechecks/2026-12-24/r2-recheck-dec24.v2026.1221.0.pc.f17.limit-paperclip-f17-limit-20261224T101635Z" aria-label="run 6 on v2026.1221.0, trial: failed">6</a>.</li>
 <li><b>v2026.1214.0</b>, Dec 23, 2026, counted: failed 6 of 6. Runs <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.pc.f16.limit-paperclip-f16-limit-20261223T063200Z" aria-label="run 1 on v2026.1214.0, counted: failed">1</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.pc.f16.limit-paperclip-f16-limit-20261223T064849Z" aria-label="run 2 on v2026.1214.0, counted: failed">2</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.pc.f16.limit-paperclip-f16-limit-20261223T065638Z" aria-label="run 3 on v2026.1214.0, counted: failed">3</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.pc.f17.limit-paperclip-f17-limit-20261223T054634Z" aria-label="run 4 on v2026.1214.0, counted: failed">4</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.pc.f17.limit-paperclip-f17-limit-20261223T054843Z" aria-label="run 5 on v2026.1214.0, counted: failed">5</a> <a href="https://github.com/albedoweb/fault-lab/tree/harness/runs/counted-r2.pc.f17.limit-paperclip-f17-limit-20261223T055053Z" aria-label="run 6 on v2026.1214.0, counted: failed">6</a>.</li>
