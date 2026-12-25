@@ -21,6 +21,9 @@ The table for reading is [`FINDINGS.md`](FINDINGS.md); `site/index.html` is the 
 
 A row with `article_url: null` shows "none yet". When the article is out, fill in the address; the link text is `article_label`.
 
+A finding may have `problem: null` when no problem page fits; then `title` is its short name. `fault: null` means a test outside the
+list F1 to F19 of the two rounds.
+
 In a problem page, `[cases]` is replaced by the findings with that `problem`, and `[picture: ...]` by a drawing. The pages are put
 together in `pages.py`. The build stops while a `[text: ...]` mark is left. After a change of a page, also run `node tests/site/mouse.mjs`
 and `node tests/site/check.mjs`; they need Chrome.

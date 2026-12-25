@@ -81,8 +81,9 @@ def tiles():
 
 def system_row(s, cells, rows, names):
     """One system: its name, its tests, its findings with a line each. The ids of the lines are old addresses: never change them."""
-    found = ''.join('<li id="%s">%s<a href="problems/%s/">%s</a><a class="iss" href="%s" aria-label="Issue %s">%s</a></li>' % (
-        r['id'], look.status(r['status']), r['problem'], e(names[r['problem']]), e(r['report_url']), e(r['report']), e(r['report']))
+    found = ''.join('<li id="%s">%s<a href="%s">%s</a><a class="iss" href="%s" aria-label="Issue %s">%s</a></li>' % (
+        r['id'], look.status(r['status']), 'problems/%s/' % r['problem'] if r['problem'] else 'systems/%s/#%s' % (s['slug'], r['id']),
+        e(names[r['problem']] if r['problem'] else r['title']), e(r['report_url']), e(r['report']), e(r['report']))
         for r in rows if r['system'] == s['name'])
     part = ' <small>(%s)</small>' % PART[s['slug']] if s['slug'] in PART else ''
     return '<section class="srow"><h3><a href="systems/%s/">%s</a>%s</h3>%s%s</section>' % (
@@ -214,7 +215,8 @@ def finding(r, names):
     promise = 'Broken promise' if r['promise'] == 'broken' else 'Not promised'
     if r['promise_quote']:
         promise += '. The documentation: “%s” %s' % (quote(r['promise_quote']), link(r['promise_url'], 'Source'))
-    facts = [('Problem', '<a href="../../problems/%s/">%s</a>' % (r['problem'], e(names[r['problem']]))), ('Promised?', promise),
+    problem = '<a href="../../problems/%s/">%s</a>' % (r['problem'], e(names[r['problem']])) if r['problem'] else e(r['title'])
+    facts = [('Problem', problem), ('Promised?', promise),
              ('Reported', '%s, by %s, %s' % (link(r['report_url'], r['report']), who(r), day(r['reported_at'])))]
     if r['fixed_in']:
         facts.append(('Fixed in', '%s, %s, %s after the report' % (link(r['fixed_in']['url'], r['fixed_in']['version']), day(r['fixed_in']['released_at']), duration(r['hours']))))

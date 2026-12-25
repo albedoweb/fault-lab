@@ -31,6 +31,17 @@ def recorded_verdicts():
     return out
 
 
+def own_verdict(folder):
+    """The rounds write `oracle`, the trial.* runs `verdict`; the runs of trials/stall_pm.py only count the starts of the one step."""
+    path = os.path.join(folder, 'verdict.json')
+    if not os.path.exists(path):
+        with open(os.path.join(folder, 'result.json'), encoding='utf-8') as f:
+            return 'FAIL' if json.load(f)['starts'] > 1 else 'PASS'
+    with open(path, encoding='utf-8') as f:
+        data = json.load(f)
+    return data['oracle'] if 'oracle' in data else data['verdict']
+
+
 def finding(*fixes):
     return {'id': 'x', 'fix_releases': [{'version': v, 'released_at': '2026-01-02T00:00:00Z', 'url': ''} for v in fixes]}
 
@@ -44,10 +55,9 @@ class Data(unittest.TestCase):
         recorded = recorded_verdicts()
         for c in build.read_lines('checks.jsonl'):
             for r in c['runs']:
-                with open(os.path.join(REPO, r['path'], 'verdict.json'), encoding='utf-8') as f:
-                    own = json.load(f)['oracle']
+                own = own_verdict(os.path.join(REPO, r['path']))
                 self.assertEqual(r['verdict'], recorded.get(r['path'], own), r['path'])
-                self.assertIn(c['date'].replace('-', ''), r['path'])
+                self.assertIn(c['date'].replace('-', ''), r['path'].replace('-', ''))
             for key in ('ok', 'failed', 'inconclusive'):
                 self.assertEqual(c[key], sum(r['result'] == key for r in c['runs']))
 
@@ -62,12 +72,15 @@ class Data(unittest.TestCase):
         seen = [(c['finding'], r['path']) for c in build.read_lines('checks.jsonl') for r in c['runs']]
         self.assertEqual(len(seen), len(set(seen)))
 
-    def test_every_finding_has_a_problem_and_every_problem_a_finding_and_a_text(self):
+    def test_every_problem_has_a_finding_and_a_text_and_a_finding_without_one_has_a_title(self):
         folder = os.path.join(REPO, 'tracker', 'problems')
         problems = build.read_lines(os.path.join('problems', 'problems.jsonl'))
         slugs = [p['slug'] for p in problems]
         self.assertEqual(len(slugs), len(set(slugs)))
-        self.assertEqual({f['problem'] for f in build.read_lines('findings.jsonl')}, set(slugs))
+        findings = build.read_lines('findings.jsonl')
+        self.assertEqual({f['problem'] for f in findings if f['problem']}, set(slugs))
+        for f in findings:
+            self.assertTrue(f['problem'] or f['title'], f['id'])
         self.assertEqual({n[:-3] for n in os.listdir(folder) if n.endswith('.md')}, set(slugs))
         for p in problems:
             self.assertIn(p['class'], CLASSES)

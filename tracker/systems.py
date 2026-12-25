@@ -113,7 +113,7 @@ def system(s, cells, rows, quotes):
                 missing[-1]['names'].append(name)
             else:
                 missing.append({'faults': [f], 'names': [name], 'why': reason})
-    findings = [{'id': r['id'], 'faults': r['fault'].split(', '), 'what': r['what'], 'problem': r['problem'], 'status': r['status'],
+    findings = [{'id': r['id'], 'faults': r['fault'].split(', ') if r['fault'] else [], 'what': r['what'], 'problem': r['problem'], 'status': r['status'],
                  'report': r['report'], 'report_url': r['report_url'], 'reported_by': r['reported_by'], 'reported_at': r['reported_at'],
                  'promise': r['promise'], 'fixed_in': r['fixed_in'], 'last_version': r['last']['version'], 'last_date': r['last']['date'],
                  'note': r['note'], 'anchor': '/#' + r['id']} for r in rows]

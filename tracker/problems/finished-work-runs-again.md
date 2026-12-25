@@ -14,6 +14,8 @@ If the crash falls into this gap, the coordinator comes back and finds a step th
 
 In oh-my-hermes the coordinator is the gateway, and the lead agent accepts the results. Only this gap was a problem: when the lead had already accepted a step, it was kept after the crash and did not run again.
 
+In Puppetmaster I saw the same gap without a crash. A worker holds its step on a lease, a right that runs out unless it is renewed. I stopped the whole job for some seconds and let it go on. The lease had run out, and the coordinator looked at it before the worker could renew it. So it gave out the step again, although its command had already finished.
+
 "Run it again when you are not sure" is a common rule, known as at-least-once delivery. It is a fair choice, if the people who write the steps know about it.
 
 ## Check your own system
