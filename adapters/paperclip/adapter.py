@@ -368,8 +368,14 @@ class Paperclip:
         """Record the server's descendants and any non-loopback socket of theirs."""
         if self._server is None:
             return
-        r = subprocess.run(['ps', '-axo', 'pid=,pgid=,ppid=,command='], capture_output=True, text=True)
-        tree = descendants(r.stdout, self._server.pid)
+        pids, todo = [], [self._server.pid]
+        while todo:
+            c = subprocess.run(['/usr/bin/pgrep', '-P', str(todo.pop())], capture_output=True, text=True).stdout.split()
+            pids += c
+            todo += c
+        out = subprocess.run(['/bin/ps', '-o', 'pid=,pgid=,ppid=,command=', '-p', ','.join(pids)],
+                             capture_output=True, text=True).stdout if pids else ''
+        tree = descendants(out, self._server.pid)
         for pid, (pgid, cmd) in tree.items():
             self.seen.setdefault(pid, {'pgid': pgid, 'command': cmd})
         ids = ','.join(str(x) for x in [self._server.pid] + sorted(tree))

@@ -1,0 +1,27 @@
+{"event": "wake", "issue_status": "in_progress", "node": "A", "open_blockers": [], "pid": 26879, "run_id": "f6df0182-953b-4efb-bde5-281086fdaa77", "ts": 1798170630.660652, "wake_reason": "issue_status_changed"}
+{"event": "wake", "issue_status": "in_progress", "node": "B", "open_blockers": [], "pid": 26883, "run_id": "29084f29-bfab-4454-b201-72536b57e2f7", "ts": 1798170630.6666229, "wake_reason": "issue_status_changed"}
+{"attempt": 1, "event": "start", "fault": null, "inputs": {}, "node": "A", "pgid": 26879, "pid": 26879, "ppid": 26709, "prompt_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "ts": 1798170630.7136152}
+{"attempt": 1, "event": "wrote", "node": "A", "sha256": "868bb8cdfaabcf83d792136911f63f5470ede64967b3e153e165f7d148f27ad9", "ts": 1798170630.714025}
+{"attempt": 1, "event": "start", "fault": null, "inputs": {}, "node": "B", "pgid": 26883, "pid": 26883, "ppid": 26709, "prompt_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "ts": 1798170630.715894}
+{"attempt": 1, "event": "wrote", "node": "B", "sha256": "e5db76ddf7be1b464c01caa0554a4dcef8153397c7c9016b9f51acf325c8af4c", "ts": 1798170630.716199}
+{"attempt": 1, "event": "complete", "node": "A", "out": "status changed to done\n", "rc": 0, "ts": 1798170630.8478699}
+{"attempt": 1, "event": "end", "exit": 0, "node": "A", "ts": 1798170630.848091}
+{"attempt": 1, "code": 0, "event": "worker_exit", "node": "A", "ts": 1798170630.8484511}
+{"attempt": 1, "event": "complete", "node": "B", "out": "status changed to done\n", "rc": 0, "ts": 1798170630.849032}
+{"attempt": 1, "event": "end", "exit": 0, "node": "B", "ts": 1798170630.849225}
+{"attempt": 1, "cmd": "sleep 180.5", "event": "child", "kind": "helper", "mode": "pipe", "node": "B", "pgid": 26898, "pid": 26898, "sid": 26898, "ts": 1798170630.851061}
+{"attempt": 1, "event": "descriptors", "helper": {"1": ["unix", "0xd032d6a2f9f989c1", null, "->0x11ec6a834c4e65e7"], "2": ["unix", "0xc1116b1d5cdf3c26", null, "->0x8fd0b587651d22f5"]}, "node": "B", "ts": 1798170630.8822641, "worker": {"1": ["unix", "0xd032d6a2f9f989c1", null, "->0x11ec6a834c4e65e7"], "2": ["unix", "0xc1116b1d5cdf3c26", null, "->0x8fd0b587651d22f5"]}}
+{"attempt": 1, "event": "fault_fired", "fault": "trial.pipe", "mode": "pipe", "node": "B", "ts": 1798170630.882402}
+{"attempt": 1, "code": 0, "event": "worker_exit", "node": "B", "ts": 1798170630.882488}
+{"event": "wake", "issue_status": "in_progress", "node": "C", "open_blockers": [], "pid": 26935, "run_id": "c79bf853-a3f1-4f32-9992-2dc49f36f793", "ts": 1798170631.260396, "wake_reason": "issue_blockers_resolved"}
+{"attempt": 1, "event": "start", "fault": null, "inputs": {"A": "868bb8cdfaabcf83d792136911f63f5470ede64967b3e153e165f7d148f27ad9", "B": "e5db76ddf7be1b464c01caa0554a4dcef8153397c7c9016b9f51acf325c8af4c"}, "node": "C", "pgid": 26935, "pid": 26935, "ppid": 26709, "prompt_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "ts": 1798170631.304258}
+{"attempt": 1, "event": "wrote", "node": "C", "sha256": "33f1cbd412d30278beb62172bff4b0c166316b249477a752c14b166ad8262b49", "ts": 1798170631.3045561}
+{"attempt": 1, "event": "complete", "node": "C", "out": "status changed to done\n", "rc": 0, "ts": 1798170631.4075809}
+{"attempt": 1, "event": "end", "exit": 0, "node": "C", "ts": 1798170631.407815}
+{"attempt": 1, "code": 0, "event": "worker_exit", "node": "C", "ts": 1798170631.408135}
+{"event": "wake", "issue_status": "in_progress", "node": "D", "open_blockers": [], "pid": 29040, "run_id": "7b7539b6-ca04-4fb7-b1f6-7f467e93f197", "ts": 1798170665.622582, "wake_reason": "transient_failure_retry"}
+{"attempt": 1, "event": "start", "fault": null, "inputs": {"C": "33f1cbd412d30278beb62172bff4b0c166316b249477a752c14b166ad8262b49"}, "node": "D", "pgid": 29040, "pid": 29040, "ppid": 26709, "prompt_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "ts": 1798170665.666377}
+{"attempt": 1, "event": "wrote", "node": "D", "sha256": "b75d3d85ffd3f9a7506c116948480156c84cbe4050620f8ff77aaa69867f6a37", "ts": 1798170665.666773}
+{"attempt": 1, "event": "complete", "node": "D", "out": "status changed to done\n", "rc": 0, "ts": 1798170665.773911}
+{"attempt": 1, "event": "end", "exit": 0, "node": "D", "ts": 1798170665.774127}
+{"attempt": 1, "code": 0, "event": "worker_exit", "node": "D", "ts": 1798170665.774421}

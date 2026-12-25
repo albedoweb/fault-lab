@@ -1,0 +1,100 @@
+{
+ "goal": "toy graph",
+ "workers": [
+  {
+   "role": "A",
+   "instruction": "produce out/A.txt",
+   "adapter": "shell",
+   "payload": {
+    "command": [
+     "~/.local/bin/python3",
+     "~/projects/fault-lab-public/.claude/worktrees/a2-tests/fw/fw.py",
+     "--node",
+     "A",
+     "--workspace",
+     "$LAB/pm/runs/trial-a2-freeze-puppetmaster-long-fault-20261225T072602Z/ws",
+     "--ledger",
+     "$LAB/pm/runs/trial-a2-freeze-puppetmaster-long-fault-20261225T072602Z/ledger.jsonl",
+     "--prompt-dir",
+     "$LAB/pm/runs/trial-a2-freeze-puppetmaster-long-fault-20261225T072602Z/prompts",
+     "--fault-file",
+     "$LAB/pm/runs/trial-a2-freeze-puppetmaster-long-fault-20261225T072602Z/fault.json"
+    ],
+    "cwd": "$LAB/pm/runs/trial-a2-freeze-puppetmaster-long-fault-20261225T072602Z/ws"
+   }
+  },
+  {
+   "role": "B",
+   "instruction": "produce out/B.txt",
+   "adapter": "shell",
+   "payload": {
+    "command": [
+     "~/.local/bin/python3",
+     "~/projects/fault-lab-public/.claude/worktrees/a2-tests/fw/fw.py",
+     "--node",
+     "B",
+     "--workspace",
+     "$LAB/pm/runs/trial-a2-freeze-puppetmaster-long-fault-20261225T072602Z/ws",
+     "--ledger",
+     "$LAB/pm/runs/trial-a2-freeze-puppetmaster-long-fault-20261225T072602Z/ledger.jsonl",
+     "--prompt-dir",
+     "$LAB/pm/runs/trial-a2-freeze-puppetmaster-long-fault-20261225T072602Z/prompts",
+     "--fault-file",
+     "$LAB/pm/runs/trial-a2-freeze-puppetmaster-long-fault-20261225T072602Z/fault.json"
+    ],
+    "cwd": "$LAB/pm/runs/trial-a2-freeze-puppetmaster-long-fault-20261225T072602Z/ws"
+   }
+  },
+  {
+   "role": "C",
+   "instruction": "produce out/C.txt",
+   "adapter": "shell",
+   "payload": {
+    "command": [
+     "~/.local/bin/python3",
+     "~/projects/fault-lab-public/.claude/worktrees/a2-tests/fw/fw.py",
+     "--node",
+     "C",
+     "--workspace",
+     "$LAB/pm/runs/trial-a2-freeze-puppetmaster-long-fault-20261225T072602Z/ws",
+     "--ledger",
+     "$LAB/pm/runs/trial-a2-freeze-puppetmaster-long-fault-20261225T072602Z/ledger.jsonl",
+     "--prompt-dir",
+     "$LAB/pm/runs/trial-a2-freeze-puppetmaster-long-fault-20261225T072602Z/prompts",
+     "--fault-file",
+     "$LAB/pm/runs/trial-a2-freeze-puppetmaster-long-fault-20261225T072602Z/fault.json"
+    ],
+    "cwd": "$LAB/pm/runs/trial-a2-freeze-puppetmaster-long-fault-20261225T072602Z/ws"
+   },
+   "depends_on": [
+    "A",
+    "B"
+   ]
+  },
+  {
+   "role": "D",
+   "instruction": "produce out/D.txt",
+   "adapter": "shell",
+   "payload": {
+    "command": [
+     "~/.local/bin/python3",
+     "~/projects/fault-lab-public/.claude/worktrees/a2-tests/fw/fw.py",
+     "--node",
+     "D",
+     "--workspace",
+     "$LAB/pm/runs/trial-a2-freeze-puppetmaster-long-fault-20261225T072602Z/ws",
+     "--ledger",
+     "$LAB/pm/runs/trial-a2-freeze-puppetmaster-long-fault-20261225T072602Z/ledger.jsonl",
+     "--prompt-dir",
+     "$LAB/pm/runs/trial-a2-freeze-puppetmaster-long-fault-20261225T072602Z/prompts",
+     "--fault-file",
+     "$LAB/pm/runs/trial-a2-freeze-puppetmaster-long-fault-20261225T072602Z/fault.json"
+    ],
+    "cwd": "$LAB/pm/runs/trial-a2-freeze-puppetmaster-long-fault-20261225T072602Z/ws"
+   },
+   "depends_on": [
+    "C"
+   ]
+  }
+ ]
+}

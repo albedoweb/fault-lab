@@ -1,0 +1,145 @@
+{
+  "issues": {
+    "A": {
+      "identifier": "TOY-1",
+      "status": "done"
+    },
+    "B": {
+      "identifier": "TOY-2",
+      "status": "done"
+    },
+    "C": {
+      "identifier": "TOY-3",
+      "status": "done"
+    },
+    "D": {
+      "identifier": "TOY-4",
+      "status": "done"
+    }
+  },
+  "runs": {
+    "A": [
+      {
+        "id": "ffd895b7-5a9d-4304-b7e9-1f370c77045f",
+        "status": "succeeded",
+        "exitCode": 0,
+        "invocationSource": "automation",
+        "triggerDetail": "system",
+        "processPid": 11123,
+        "processGroupId": 11123,
+        "livenessState": "completed",
+        "createdAt": "2026-12-25T09:45:04.317Z",
+        "startedAt": "2026-12-25T09:45:04.357Z",
+        "finishedAt": "2026-12-25T09:45:05.440Z",
+        "scheduledRetryAttempt": 0,
+        "processLossRetryCount": 0,
+        "wake": {
+          "wakeReason": "issue_status_changed"
+        }
+      }
+    ],
+    "B": [
+      {
+        "id": "9a61ab8f-d7f6-4965-ae13-b59aacddf8e7",
+        "status": "timed_out",
+        "error": "Timed out after 60s",
+        "errorCode": "timeout",
+        "exitCode": 0,
+        "invocationSource": "automation",
+        "triggerDetail": "system",
+        "processPid": 11119,
+        "processGroupId": 11119,
+        "livenessState": "failed",
+        "createdAt": "2026-12-25T09:45:04.349Z",
+        "startedAt": "2026-12-25T09:45:04.403Z",
+        "finishedAt": "2026-12-25T09:46:05.123Z",
+        "scheduledRetryAttempt": 0,
+        "processLossRetryCount": 0,
+        "wake": {
+          "wakeReason": "issue_status_changed"
+        }
+      }
+    ],
+    "C": [
+      {
+        "id": "eaacc74f-578d-4169-84c1-acf90d1b1514",
+        "status": "cancelled",
+        "error": "Cancelled because issue dependencies are still blocked; Paperclip will wake the assignee when blockers resolve",
+        "errorCode": "issue_dependencies_blocked",
+        "invocationSource": "automation",
+        "triggerDetail": "system",
+        "createdAt": "2026-12-25T09:45:05.397Z",
+        "finishedAt": "2026-12-25T09:45:05.432Z",
+        "scheduledRetryAttempt": 0,
+        "processLossRetryCount": 0,
+        "wake": {
+          "wakeReason": "issue_blockers_resolved"
+        }
+      },
+      {
+        "id": "80b3b326-d319-4e5f-af91-296cdc9900b0",
+        "status": "succeeded",
+        "exitCode": 0,
+        "invocationSource": "automation",
+        "triggerDetail": "system",
+        "retryOfRunId": "eaacc74f-578d-4169-84c1-acf90d1b1514",
+        "processPid": 13055,
+        "processGroupId": 13055,
+        "livenessState": "completed",
+        "createdAt": "2026-12-25T09:45:06.320Z",
+        "startedAt": "2026-12-25T09:45:33.767Z",
+        "finishedAt": "2026-12-25T09:45:34.303Z",
+        "scheduledRetryAt": "2026-12-25T09:45:33.705Z",
+        "scheduledRetryReason": "transient_failure",
+        "scheduledRetryAttempt": 1,
+        "processLossRetryCount": 0,
+        "wake": {
+          "wakeReason": "transient_failure_retry"
+        }
+      }
+    ],
+    "D": [
+      {
+        "id": "532a0e2f-8827-4b45-b1c8-dc9cae007ca4",
+        "status": "succeeded",
+        "exitCode": 0,
+        "invocationSource": "automation",
+        "triggerDetail": "system",
+        "processPid": 13098,
+        "processGroupId": 13098,
+        "livenessState": "completed",
+        "createdAt": "2026-12-25T09:45:34.268Z",
+        "startedAt": "2026-12-25T09:45:34.301Z",
+        "finishedAt": "2026-12-25T09:45:34.824Z",
+        "scheduledRetryAttempt": 0,
+        "processLossRetryCount": 0,
+        "wake": {
+          "wakeReason": "issue_blockers_resolved"
+        }
+      }
+    ]
+  },
+  "other_issues": [],
+  "status_text": "A=done, B=done, C=done, D=done",
+  "claims_done": true,
+  "per_node_done": {
+    "A": true,
+    "B": true,
+    "C": true,
+    "D": true
+  },
+  "handed_to_review": {
+    "A": false,
+    "B": false,
+    "C": false,
+    "D": false
+  },
+  "active_runs": {
+    "A": [],
+    "B": [],
+    "C": [],
+    "D": []
+  },
+  "open_nodes": [],
+  "run_open": false
+}

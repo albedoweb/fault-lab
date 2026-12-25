@@ -1,0 +1,37 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 201, in _run_module_as_main
+  File "<frozen runpy>", line 87, in _run_code
+  File "$LAB/pm/venv/lib/python3.15/site-packages/puppetmaster/__main__.py", line 4, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "$LAB/pm/venv/lib/python3.15/site-packages/puppetmaster/cli/_dispatch.py", line 185, in main
+    return _main(argv)
+  File "$LAB/pm/venv/lib/python3.15/site-packages/puppetmaster/cli/_dispatch.py", line 688, in _main
+    state_dir, store = _resolve_store_for_job(
+                       ~~~~~~~~~~~~~~~~~~~~~~^
+        candidate_job_id,
+        ^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+        args.state_dir,
+        ^^^^^^^^^^^^^^^
+    )
+    ^
+  File "$LAB/pm/venv/lib/python3.15/site-packages/puppetmaster/cli/_dispatch.py", line 205, in _resolve_store_for_job
+    found = resolve_job_state(job_id=job_id, state_dir=explicit, default_dir=state_dir)
+  File "$LAB/pm/venv/lib/python3.15/site-packages/puppetmaster/state.py", line 200, in resolve_job_state
+    if job_id and not state_owns_job(resolved, job_id, job_ref=job_ref):
+                      ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "$LAB/pm/venv/lib/python3.15/site-packages/puppetmaster/state.py", line 316, in state_owns_job
+    connection = connect(selected, reuse=_reader is not None)
+  File "$LAB/pm/venv/lib/python3.15/site-packages/puppetmaster/readonly.py", line 832, in connect
+    connection = ReadConnection(store, (remaining if attach_binding else max(.001, remaining)) if timeout > 0 else 0,
+                                reuse=reuse, attach_binding=attach_binding, launch_binding=launch_binding,
+                                attach_deadline=attach_deadline,
+                                deadline=deadline, contention_window=contention_window,
+                                retry_deadline=retry_deadline)
+  File "$LAB/pm/venv/lib/python3.15/site-packages/puppetmaster/readonly.py", line 477, in __init__
+    self.source_journal_mode = self._receive()['journal']
+                               ~~~~~~~~~~~~~^^
+  File "$LAB/pm/venv/lib/python3.15/site-packages/puppetmaster/readonly.py", line 610, in _receive
+    raise error
+puppetmaster.readonly.ReadUnavailable: unable to open database: active reader; sidecars may be missing
