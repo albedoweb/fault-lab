@@ -8,6 +8,7 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, 'tracker'))
 import build  # noqa: E402
+import cells  # noqa: E402
 import check_releases  # noqa: E402
 import versions  # noqa: E402
 
@@ -95,6 +96,62 @@ class Data(unittest.TestCase):
     def test_headline_leaves_out_zero_parts(self):
         text = ' '.join(build.summary([{'status': build.OPEN}, {'status': build.FIXED}]))
         self.assertEqual(text, '2 found 1 fixed and checked 1 open')
+
+
+class Cells(unittest.TestCase):
+    """tracker/cells.json: one entry per tested cell, for the block of squares."""
+
+    def setUp(self):
+        with open(cells.OUT) as f:
+            self.text = f.read()
+        self.cells = json.loads(self.text)
+
+    def pick(self, rnd):
+        return [c for c in self.cells if c['round'] == rnd]
+
+    def test_file_is_what_the_records_give(self):
+        self.assertEqual(self.text, cells.text())
+
+    def test_counts(self):
+        self.assertEqual([len(self.pick(r)) for r in (1, 2)], [125, 91])
+        self.assertEqual([sum(len(c['runs']) for c in self.pick(r)) for r in (1, 2)], [161, 241])
+        self.assertEqual(len({c['cell'] for c in self.cells}), 216)
+        runs = [r for c in self.cells for r in c['runs']]
+        self.assertEqual(len(set(runs)), 402)
+        for c in self.cells:
+            self.assertEqual(sum(c['outcomes'].values()), len(c['runs']), c['cell'])
+            for r in c['runs'] + (c['later'] or {'runs': []})['runs']:
+                self.assertTrue(os.path.isdir(os.path.join(REPO, r)), r)
+
+    def test_round1_agrees_with_results_md(self):
+        with open(os.path.join(REPO, 'results', 'RESULTS.md')) as f:
+            line = re.search(r'Verdicts of the other 157 runs: (.*?)\.', f.read()).group(1)
+        want = {k: int(n) for k, n in re.findall(r'([A-Z_]+\*?) (\d+)', line)}
+        got = {}
+        for c in self.pick(1):
+            if c['role'] != 'not reachable':
+                for v, n in c['verdicts'].items():
+                    got[v] = got.get(v, 0) + n
+        self.assertEqual(got, want)
+        self.assertEqual(sum(c['role'] == 'not reachable' for c in self.pick(1)), 4)
+
+    def test_round2_agrees_with_round2_md(self):
+        word = {'HANDLED': 'handled', 'FLAGGED': 'warned', 'STOPPED': 'stopped', 'NOT HANDLED': 'not handled',
+                'NOT EXERCISED': 'no result'}
+        published = cells.published_round2()
+        self.assertEqual({c['cell'] for c in self.pick(2)}, set(published))
+        for c in self.pick(2):
+            _, outcome, promise = published[c['cell']]
+            m = re.match(r'(NOT HANDLED|NOT EXERCISED|HANDLED|FLAGGED|STOPPED)', outcome)
+            self.assertEqual(c['result'], word[m.group(1)], c['cell'])
+            self.assertEqual(int(re.search(r'(\d+)/(\d+)', outcome).group(2)), len(c['runs']), c['cell'])
+            self.assertEqual(promise is not None, c['result'] == 'not handled', c['cell'])
+
+    def test_only_published_faults(self):
+        known = {'none', 'F1', 'F7a', 'F7b', 'F2', 'F3', 'F4a', 'F4b', 'F5a', 'F5b', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12a', 'F12b',
+                 'F15a', 'F15b', 'F16', 'F17', 'F18', 'F19'}
+        self.assertLessEqual({c['fault'] for c in self.pick(2)}, known)
+        self.assertEqual({c['fault'] for c in self.pick(1)} - known, {'F13a', 'F13b', 'F13c', 'F14'})
 
 
 class Pages(unittest.TestCase):

@@ -9,6 +9,7 @@ The table for reading is [`FINDINGS.md`](FINDINGS.md); `site/index.html` is the 
 | `findings.jsonl` | one line per failure: system, promise with its quote, issue, releases that claim a fix | by hand, when upstream says something new |
 | `checks.jsonl` | one line per failure, version, date and kind of run, with every run folder | lines are only added, never edited |
 | `releases.json` | newest release of each system | `python3 tracker/check_releases.py`, by hand |
+| `cells.json` | one entry per tested cell of both rounds, from the records and logs; not on the site yet | `python3 tracker/cells.py` |
 | `problems/` | the problem pages: names and classes (`problems.jsonl`, `classes.jsonl`), texts (`<slug>.md`), figures (`figures.json`) | by hand |
 | `FINDINGS.md`, `site/` | the table and the problem pages; the site also has `robots.txt`, `sitemap.xml`, `CNAME` | `python3 tracker/build.py` |
 | `site/problems/*/preview.png` | pictures for shared links | `python3 tracker/make_previews.py <chrome>`, after a change of a name or figure |
