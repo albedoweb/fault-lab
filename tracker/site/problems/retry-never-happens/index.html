@@ -102,14 +102,14 @@ figure img{display:block;width:100%;height:auto}
 <p>In Puppetmaster the first one came first. The job was closed before the retry was looked at. The maintainer confirmed this, and also that the setting &quot;continue after a failure&quot; was skipped in the same way.</p>
 <p>Such a setting is easy to miss in tests. Each part works when you test it alone. Only a full run with a step that really fails shows the problem.</p>
 <h2>Check your own system</h2>
-<ol><li>Delete the file of the last try. Then make a step that always fails and writes a line at every start:<pre><code>rm -f /tmp/starts.txt   # once, by hand
+<ol><li>Delete the file of the last try. Then make a step that always fails and writes a line at every start:<pre><code>rm -f /tmp/starts.txt   # before each try, by hand
 
 # the step
 sh -c &#x27;echo start &gt;&gt; /tmp/starts.txt; exit 1&#x27;</code></pre></li><li>Set two retries for it and run the job.</li><li>Count the starts:<pre><code>wc -l /tmp/starts.txt</code></pre></li></ol>
 <p>You should see 3: the first start and two retries. If you see 1, the setting does nothing. If the number keeps growing, there is no limit, and that is a problem too.</p>
 <p>Do the same with your other settings for failures. It takes a minute for each one.</p>
 <h2>How to fix it</h2>
-<figure><picture><source media="(max-width:600px)" srcset="fix-phone.svg" width="400" height="638"><img src="fix.svg" width="1200" height="164" alt="1. Setting: try again two times. 2. Step: fails. 3. Setting: is applied: the step starts again. 4. Job: is closed only after that."></picture></figure>
+<figure><picture><source media="(max-width:600px)" srcset="fix-phone.svg" width="400" height="638"><img src="fix.svg" width="1200" height="164" alt="1. Setting: try again two times. 2. Step: fails. 3. Setting: is applied: the step starts again. 4. Job: is closed only after all tries."></picture></figure>
 <p><strong>What I saw working</strong>, in Puppetmaster 1.57.2 and 1.57.3: the setting is applied before the job is closed. A step that always fails now starts three times, and then the job fails. A step that fails once is started again, and the job finishes.</p>
 <p><strong>My advice:</strong></p>
 <ul><li>Test every setting for failures with a full run, not only the function behind it.</li><li>Show the count to the user, for example &quot;attempt 1 of 3&quot;. Then a missing retry is visible.</li><li>Before you turn retries on, make sure that a second run of the step does no harm. A step can do its work and still report a failure.</li></ul>

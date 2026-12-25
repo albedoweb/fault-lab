@@ -12,7 +12,7 @@ A step can be finished in two places: the worker has written its result, and the
 
 If the crash falls into this gap, the coordinator comes back and finds a step that it had given out and never got back. It does not look for the result, so it gives the step out again.
 
-In oh-my-hermes only this gap was a problem. When the lead had already accepted a step, it was kept after the crash and did not run again.
+In oh-my-hermes the coordinator is the gateway, and the lead agent accepts the results. Only this gap was a problem: when the lead had already accepted a step, it was kept after the crash and did not run again.
 
 "Run it again when you are not sure" is a common rule, known as at-least-once delivery. It is a fair choice, if the people who write the steps know about it.
 
@@ -21,14 +21,14 @@ In oh-my-hermes only this gap was a problem. When the lead had already accepted 
 1. Make two steps that can run at the same time. Both write a line when they start, and the second one takes long. Delete the files of the last try first:
 
 ```
-rm -f /tmp/starts.txt /tmp/A.txt /tmp/B.txt   # once, by hand
+rm -f /tmp/starts.txt /tmp/A.txt /tmp/B.txt   # before each try, by hand
 
 # the two steps
 sh -c 'echo "$(date +%T) A start" >> /tmp/starts.txt; echo ok > /tmp/A.txt'
 sh -c 'echo "$(date +%T) B start" >> /tmp/starts.txt; sleep 60; echo ok > /tmp/B.txt'
 ```
 
-2. When step A has ended and B is still running, stop the coordinator with `kill -9`.
+2. When `/tmp/A.txt` is there and B is still running, stop the coordinator with `kill -9`.
 3. Start it again and let it finish. Then run `cat /tmp/starts.txt`.
 
 Two lines for B are normal: it was not finished. Two lines for A mean that finished work runs again. The moment matters, so try it a few times: if A was already accepted, you test a different case.

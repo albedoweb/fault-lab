@@ -12,7 +12,7 @@ A system usually stops a worker in one of two ways: it signals one process, or i
 
 But a child can leave. A background server or a tool that turns itself into a daemon often starts its own group or its own session. A signal to the old group does not reach it.
 
-In my tests a plain child was always stopped. Only the children that had left the group lived on. So a test with a plain child passes and shows you nothing.
+In my tests of Hermes Agent and Multica a plain child was always stopped. Only the children that had left the group lived on. In such a system a test with a plain child passes and shows you nothing.
 
 ## Check your own system
 
@@ -21,14 +21,14 @@ In my tests a plain child was always stopped. Only the children that had left th
 ```
 sleep 601 &
 python3 -c 'import os; os.setsid(); os.execvp("sleep", ["sleep", "602"])' &
-sleep 603
+exec sleep 603
 ```
 
-2. Let a worker run `sh leave.sh` with a limit of 20 seconds. Turn retries off, because a retry starts the same processes again.
+2. Let a worker run `sh leave.sh` with a limit of 20 seconds. Turn retries off, because a retry starts the same processes again. While it runs, the command of step 3 must show three lines.
 3. When the system says that the worker timed out, run:
 
 ```
-ps -eo pid,ppid,pgid,etime,command | grep "[s]leep 60[123]"
+ps -eo pid,ppid,pgid,etime,args | grep "[s]leep 60[123]"
 ```
 
 No lines is the good answer. If you see `sleep 602`, children that leave the group live on. If you see `sleep 601`, even plain children do. If you see `sleep 603`, the command itself was not stopped. Stop them by process id.

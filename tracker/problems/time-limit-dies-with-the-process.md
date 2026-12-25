@@ -8,7 +8,7 @@ Between the two, the process that started the command died: it crashed, the mach
 
 ## Why it happens
 
-The limit is a timer in the memory of one process. In Paperclip that is the server, in Puppetmaster the worker. When this process is killed, the timer is gone.
+In the source code of both systems the limit is a timer in the memory of one process: the server in Paperclip, the worker in Puppetmaster. When this process is killed, the timer is gone.
 
 By default, macOS and Linux do not stop a command when its parent dies. So the command goes on, and nobody counts the time.
 
@@ -17,15 +17,15 @@ A normal stop hides the problem. When I stopped the Paperclip server politely, i
 ## Check your own system
 
 1. Start a task that runs `sleep 600`, with a limit of 30 seconds and without retries.
-2. Find the process that counts the time, usually the server or the worker, and stop it with `kill -9`.
+2. Make sure that `sleep 600` is running. Find the process that counts the time, usually the server or the worker, and stop it with `kill -9`.
 3. If it was a server, start it again.
 4. Wait for the limit and one minute more. Then run:
 
 ```
-ps -eo pid,ppid,etime,command | grep "[s]leep 600"
+ps -eo pid,ppid,etime,args | grep "[s]leep 600"
 ```
 
-If the command is still there, your limit did not survive. Stop it by its process id.
+The third column is the running time. If a `sleep 600` is there for longer than 30 seconds, your limit did not survive. Stop it by its process id.
 
 Two things can fool you. You may have killed a wrapper such as `npm`, and the real server is alive. Or you killed the main process of a container, and everything in it died.
 
@@ -33,7 +33,7 @@ Two things can fool you. You may have killed a wrapper such as `npm`, and the re
 
 [picture: the fix]
 
-**What I saw working**, in Puppetmaster 1.57.3: I killed the worker, and its command was gone within about half a second, in 3 of 3 runs.
+**What I saw working**, in Puppetmaster 1.57.3: I killed the worker, and its command was gone within about half a second, in 4 of 4 runs.
 
 How it works, as its author describes it:
 
@@ -41,7 +41,7 @@ How it works, as its author describes it:
 - A supervisor checks all workers twice a second.
 - When a worker is dead, the supervisor reads the record and stops the command.
 
-Compare the start time too, because the system uses old process ids again. And collect dead workers all the time: a dead process that nobody has collected looks alive. Version 1.57.2 missed that, and a command with a 30-second limit ran for 270 seconds.
+The start time is there because the operating system uses old process ids again. The supervisor also has to collect dead workers all the time: a dead process that nobody has collected looks alive. Version 1.57.2 missed that, and in my test a command with a 30-second limit ran for 270 seconds.
 
 One small gap stays, and the documentation names it: a worker killed after it starts a command and before it writes the record leaves that command running.
 

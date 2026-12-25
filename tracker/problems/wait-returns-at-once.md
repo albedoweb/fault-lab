@@ -31,7 +31,7 @@ python3 run_cell.py --system openworker --fault F10 --reviewer stamp \
   --ow-approvals always --ow-model-delay 2 --ow-human-delay 60
 ```
 
-It prints `PASS`, because the approval worked. The number of calls is in `verdict.json`, under `wait_summary`.
+It prints `PASS`, because the approval worked. The number of calls is in `verdict.json`, under `ow_timing`, `wait_summary`.
 
 ## How to fix it
 

@@ -44,7 +44,7 @@ def _record(x, y, w, record, wide):
     green = COLOR['good'][1]
     h = 104 if wide else 170
     out = ['<path d="M%d %d H%d l32 32 V%d H%d Z" fill="%s" stroke="%s" stroke-width="2"/>' % (x, y, x + w - 32, y + h, x, COLOR['good'][0], green),
-           _text(x + 24, y + 40, record['title'], 24 if wide else 21, INK, 600, 'start'), _text(x + 24, y + 74, record['text'], 20 if wide else 17, SOFT, 400, 'start')]
+           _text(x + 24, y + 40, record['title'], 24 if wide else 21, INK, 600, 'start'), _text(x + 24, y + 74, record['text' if wide else 'phone'], 20 if wide else 17, SOFT, 400, 'start')]
     at = (x + 470, y + 40) if wide else (x + 24, y + 114)
     size = 20 if wide else 17
     out += [_text(at[0], at[1] + (36 if wide else 30) * i, line, size, INK, 400, 'start', 'Menlo,Consolas,monospace') for i, line in enumerate(record['lines'])]

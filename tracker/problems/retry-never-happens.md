@@ -19,7 +19,7 @@ Such a setting is easy to miss in tests. Each part works when you test it alone.
 1. Delete the file of the last try. Then make a step that always fails and writes a line at every start:
 
 ```
-rm -f /tmp/starts.txt   # once, by hand
+rm -f /tmp/starts.txt   # before each try, by hand
 
 # the step
 sh -c 'echo start >> /tmp/starts.txt; exit 1'

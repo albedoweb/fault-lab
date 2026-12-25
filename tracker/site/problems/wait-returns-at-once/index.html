@@ -96,7 +96,7 @@ figure img{display:block;width:100%;height:auto}
 <h2>What you see</h2>
 <p>A lead agent has started a few child agents. One of them needs a yes from a person. The person thinks for a minute, and in that minute the number of model calls goes up, although nothing is being done.</p>
 <p>If the person takes longer, the team can use up its model calls before the answer comes.</p>
-<figure><picture><source media="(max-width:600px)" srcset="problem-phone.svg" width="400" height="638"><img src="problem.svg" width="1200" height="164" alt="1. Child agent: waits for a yes from a person. 2. Lead agent: asks to wait for the child, up to 20 s. 3. Answer at once: &quot;waiting&quot;, nothing has changed. 4. Lead asks again: one more model call, 28 times in a minute."></picture></figure>
+<figure><picture><source media="(max-width:600px)" srcset="problem-phone.svg" width="400" height="638"><img src="problem.svg" width="1200" height="164" alt="1. Child agent: waits for a yes from a person. 2. Lead agent: asks to wait for the child, up to 20 s. 3. Answer at once: &quot;waiting&quot;, nothing has changed. 4. Lead asks again: one more model call, 28 times in my test."></picture></figure>
 <h2>Why it happens</h2>
 <p>The lead has a call that waits for a child. In OpenWorker I gave it a time of 20 seconds. While the child was waiting for a person, the call did not use this time. It came back almost at once with the status &quot;waiting&quot;.</p>
 <p>The lead sees that nothing has changed, so it waits again. For an agent every such round is one more model call.</p>
@@ -108,7 +108,7 @@ figure img{display:block;width:100%;height:auto}
 <p>For OpenWorker the test is in <a href="https://github.com/albedoweb/fault-lab/blob/harness/REPRODUCE.md">fault-lab</a>:</p>
 <pre><code>python3 run_cell.py --system openworker --fault F10 --reviewer stamp \
   --ow-approvals always --ow-model-delay 2 --ow-human-delay 60</code></pre>
-<p>It prints <code>PASS</code>, because the approval worked. The number of calls is in <code>verdict.json</code>, under <code>wait_summary</code>.</p>
+<p>It prints <code>PASS</code>, because the approval worked. The number of calls is in <code>verdict.json</code>, under <code>ow_timing</code>, <code>wait_summary</code>.</p>
 <h2>How to fix it</h2>
 <p>I have not seen a fix working yet. <strong>This is my advice:</strong></p>
 <ul><li><strong>In the system:</strong> a wait should return when something changes or when its time is over. &quot;Still waiting for a person&quot; is not a change.</li><li><strong>If it has to return at once,</strong> say so in the documentation, and say what the lead should do instead of calling again.</li><li><strong>In your own lead:</strong> if the answer is the same as before, pause in code, without a model call, and make the pause longer each time.</li><li><strong>For long decisions:</strong> end the turn, and start the lead again when the answer is there.</li></ul>

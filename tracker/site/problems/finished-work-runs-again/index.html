@@ -100,17 +100,17 @@ figure img{display:block;width:100%;height:auto}
 <h2>Why it happens</h2>
 <p>A step can be finished in two places: the worker has written its result, and the coordinator has accepted it. Between the two there is a gap.</p>
 <p>If the crash falls into this gap, the coordinator comes back and finds a step that it had given out and never got back. It does not look for the result, so it gives the step out again.</p>
-<p>In oh-my-hermes only this gap was a problem. When the lead had already accepted a step, it was kept after the crash and did not run again.</p>
+<p>In oh-my-hermes the coordinator is the gateway, and the lead agent accepts the results. Only this gap was a problem: when the lead had already accepted a step, it was kept after the crash and did not run again.</p>
 <p>&quot;Run it again when you are not sure&quot; is a common rule, known as at-least-once delivery. It is a fair choice, if the people who write the steps know about it.</p>
 <h2>Check your own system</h2>
-<ol><li>Make two steps that can run at the same time. Both write a line when they start, and the second one takes long. Delete the files of the last try first:<pre><code>rm -f /tmp/starts.txt /tmp/A.txt /tmp/B.txt   # once, by hand
+<ol><li>Make two steps that can run at the same time. Both write a line when they start, and the second one takes long. Delete the files of the last try first:<pre><code>rm -f /tmp/starts.txt /tmp/A.txt /tmp/B.txt   # before each try, by hand
 
 # the two steps
 sh -c &#x27;echo &quot;$(date +%T) A start&quot; &gt;&gt; /tmp/starts.txt; echo ok &gt; /tmp/A.txt&#x27;
-sh -c &#x27;echo &quot;$(date +%T) B start&quot; &gt;&gt; /tmp/starts.txt; sleep 60; echo ok &gt; /tmp/B.txt&#x27;</code></pre></li><li>When step A has ended and B is still running, stop the coordinator with <code>kill -9</code>.</li><li>Start it again and let it finish. Then run <code>cat /tmp/starts.txt</code>.</li></ol>
+sh -c &#x27;echo &quot;$(date +%T) B start&quot; &gt;&gt; /tmp/starts.txt; sleep 60; echo ok &gt; /tmp/B.txt&#x27;</code></pre></li><li>When <code>/tmp/A.txt</code> is there and B is still running, stop the coordinator with <code>kill -9</code>.</li><li>Start it again and let it finish. Then run <code>cat /tmp/starts.txt</code>.</li></ol>
 <p>Two lines for B are normal: it was not finished. Two lines for A mean that finished work runs again. The moment matters, so try it a few times: if A was already accepted, you test a different case.</p>
 <h2>How to fix it</h2>
-<figure><picture><source media="(max-width:600px)" srcset="fix-phone.svg" width="400" height="638"><img src="fix.svg" width="1200" height="164" alt="1. Step A: is finished, its result is on disk. 2. Coordinator: is killed before it accepts the result. 3. Restart: looks for the result of A first. 4. Lead: checks the result, A does not run again."></picture></figure>
+<figure><picture><source media="(max-width:600px)" srcset="fix-phone.svg" width="400" height="638"><img src="fix.svg" width="1200" height="164" alt="1. Step A: is finished, its result is on disk. 2. Coordinator: is killed before it accepts the result. 3. Restart: looks for the result of A first. 4. Lead agent: checks the result, A does not run again."></picture></figure>
 <p><strong>What I saw working</strong>, in oh-my-hermes 5.0.8 and 6.0.1: A was kept, and only B ran again.</p>
 <p>How it works, as its authors describe it: after a restart the system looks for the results of the steps it had given out. If a result is there, the step is not started again. The lead gets the result to check and accept.</p>
 <p>The price: the run can stop after the restart and wait for the lead to look at that result.</p>

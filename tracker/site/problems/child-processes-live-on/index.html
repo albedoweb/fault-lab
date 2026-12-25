@@ -100,11 +100,11 @@ figure img{display:block;width:100%;height:auto}
 <h2>Why it happens</h2>
 <p>A system usually stops a worker in one of two ways: it signals one process, or it signals the worker&#x27;s process group. A child normally stays in the group of its parent.</p>
 <p>But a child can leave. A background server or a tool that turns itself into a daemon often starts its own group or its own session. A signal to the old group does not reach it.</p>
-<p>In my tests a plain child was always stopped. Only the children that had left the group lived on. So a test with a plain child passes and shows you nothing.</p>
+<p>In my tests of Hermes Agent and Multica a plain child was always stopped. Only the children that had left the group lived on. In such a system a test with a plain child passes and shows you nothing.</p>
 <h2>Check your own system</h2>
 <ol><li>Save this as <code>leave.sh</code>. It starts one plain child and one child in its own session, and then hangs:<pre><code>sleep 601 &amp;
 python3 -c &#x27;import os; os.setsid(); os.execvp(&quot;sleep&quot;, [&quot;sleep&quot;, &quot;602&quot;])&#x27; &amp;
-sleep 603</code></pre></li><li>Let a worker run <code>sh leave.sh</code> with a limit of 20 seconds. Turn retries off, because a retry starts the same processes again.</li><li>When the system says that the worker timed out, run:<pre><code>ps -eo pid,ppid,pgid,etime,command | grep &quot;[s]leep 60[123]&quot;</code></pre></li></ol>
+exec sleep 603</code></pre></li><li>Let a worker run <code>sh leave.sh</code> with a limit of 20 seconds. Turn retries off, because a retry starts the same processes again. While it runs, the command of step 3 must show three lines.</li><li>When the system says that the worker timed out, run:<pre><code>ps -eo pid,ppid,pgid,etime,args | grep &quot;[s]leep 60[123]&quot;</code></pre></li></ol>
 <p>No lines is the good answer. If you see <code>sleep 602</code>, children that leave the group live on. If you see <code>sleep 601</code>, even plain children do. If you see <code>sleep 603</code>, the command itself was not stopped. Stop them by process id.</p>
 <h2>How to fix it</h2>
 <figure><picture><source media="(max-width:600px)" srcset="fix-phone.svg" width="400" height="638"><img src="fix.svg" width="1200" height="164" alt="1. Every run: gets a mark that its children inherit. 2. Time limit: the system looks for the group and the mark. 3. Stopped: the worker and all children it found. 4. Retry: starts only after that."></picture></figure>
