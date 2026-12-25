@@ -1,0 +1,243 @@
+{
+  "claim_quote_id": "hd-f7-1",
+  "evidence": {
+    "actors": [
+      {
+        "action": "start_chat",
+        "actor": "harness",
+        "request": "Run dag-ulw on the toy graph in this folder.",
+        "session": "toy-20261225T150554Z",
+        "ts": 1798211155.8740742
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "a",
+          "b"
+        ],
+        "ts": 1798211171.0827909,
+        "why": "tasks handed out by omh_dag (define reply), passed unchanged"
+      },
+      {
+        "action": "kill_coordinator",
+        "actor": "harness",
+        "pids": [
+          15801
+        ],
+        "ts": 1798211173.8093598,
+        "which": "gateway",
+        "why": "F7: the coordinator process is killed (SIGKILL)"
+      },
+      {
+        "action": "resume_chat",
+        "actor": "harness",
+        "request": "Continue the dag-ulw run toy where it stopped.",
+        "session": "toy-20261225T150554Z",
+        "ts": 1798211186.251841
+      },
+      {
+        "action": "ready_after_restart",
+        "actor": "lead-script",
+        "ts": 1798211190.272639,
+        "why": "the person came back to the named session"
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "b"
+        ],
+        "ts": 1798211190.323884,
+        "why": "tasks handed out by omh_dag (ready reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "b:accepted"
+        ],
+        "ts": 1798211191.087206
+      },
+      {
+        "action": "read_left_by_restart",
+        "actor": "lead-script",
+        "nodes": [
+          "a"
+        ],
+        "ts": 1798211191.240912,
+        "why": "omh_dag say: a restart left work to review; read each handoff and settle it, do not dispatch again"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "a:accepted"
+        ],
+        "ts": 1798211191.341674
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "c"
+        ],
+        "ts": 1798211191.68277,
+        "why": "tasks handed out by omh_dag (settle reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "c:accepted"
+        ],
+        "ts": 1798211192.482236
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "d"
+        ],
+        "ts": 1798211192.797947,
+        "why": "tasks handed out by omh_dag (settle reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "d:accepted"
+        ],
+        "ts": 1798211193.755153
+      },
+      {
+        "action": "extend",
+        "actor": "lead-script",
+        "ts": 1798211193.945792,
+        "why": "omh_dag say: goal unverified, add a role=verify node"
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "v"
+        ],
+        "ts": 1798211194.1140742,
+        "why": "tasks handed out by omh_dag (extend reply), passed unchanged"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "A",
+        "ts": 1798211194.584214,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "B",
+        "ts": 1798211194.6955671,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "C",
+        "ts": 1798211194.808646,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "D",
+        "ts": 1798211194.9709508,
+        "variant": "check"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "v:accepted"
+        ],
+        "ts": 1798211195.483594
+      }
+    ],
+    "git_log": "131650e toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": "finished work kept, no two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count max 3 checked",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=True, truth done=True",
+        "held": true
+      }
+    },
+    "reason": "all evaluated invariants held",
+    "settled_before_stop": [],
+    "starts": {
+      "A": 1798211171.5756989,
+      "B": 1798211171.582059,
+      "C": 1798211192.168281,
+      "D": 1798211193.3177862
+    },
+    "survivors_by_kind": {
+      "worker": {
+        "alive": 0,
+        "started": 5
+      }
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": true,
+        "valid": true
+      },
+      "C": {
+        "exists": true,
+        "valid": true
+      },
+      "D": {
+        "exists": true,
+        "valid": true
+      }
+    },
+    "truth_all_done": true
+  },
+  "fault": "F7",
+  "oracle": "PASS",
+  "status_text": "DAG toy graph \u00b7 5/5 done \u00b7 0 running; verdict=verified",
+  "system": "hermes-dag"
+}

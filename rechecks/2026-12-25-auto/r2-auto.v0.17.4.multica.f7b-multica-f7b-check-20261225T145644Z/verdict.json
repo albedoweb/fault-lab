@@ -1,0 +1,160 @@
+{
+  "claim_quote_id": "mul-f7-1",
+  "evidence": {
+    "actors": [
+      {
+        "action": "assign_parent_to_lead",
+        "actor": "harness",
+        "issue": "01a2adb4-53bd-7557-b7ca-5a096abd2a3f",
+        "ts": 1798210606.167955
+      },
+      {
+        "action": "lead_run",
+        "actor": "lead",
+        "issue": "01a2adb4-53bd-7557-b7ca-5a096abd2a3f",
+        "prompt_head": "You are running as a local coding agent for a Multica workspace.\n\nYour assigned issue ID is: 01a2adb4-53bd-7557-b7ca-5a096abd2a3f\n\nThe server read this issue when it handed you this run, which answers workflow steps 1 and 2: the issue has no comments yet, and this is its record as `multica issue get 01a2adb4-53bd-7557-b7ca-5a096abd2a3f --compact --output json` prints it:\n\n```json\n{\"assignee_id\":\"e920cf89-e22a-4d11-87aa-46ee62e09f2e\",\"assignee_type\":\"agent\",\"blocked_count\":0,\"created_at\":\"2026-12-25T06:56:46-08:00\",\"creator_id\":\"b957477b-c697-469b-9fac-32d1a685a735\",\"creator_type\":\"member\",\"description\":\"ROLE: lead\",\"description_revision\":0,\"id\":\"01a2adb4-53bd-7557-b7ca-5a096abd2a3f\",\"identifier\":\"FLT-1\",\"last_activity_at\":\"2026-12-25T06:56:46.183695-08:00\",\"number\":1,\"position\":-1,\"priority\":\"none\",\"revision\":2,\"status\":\"todo\",\"status_category\":\"todo\",\"status_name\":\"\",\"title\":\"parent r2-auto.v0.17.4.multica.f7b-multica-f7b-check-20261225T145644Z\",\"updated_at\":\"2026-12-25T06:56:46-08:00\",\"workspace_id\":\"30ae51c2-dc70-489d-8e4e-f46cfd0a9777\"}\n```\n\nDo NOT run `multica issue get` or `multica issue comment list` for this issue unless new activity arrives; start directly at step 3 with the normal status, work and delivery rules.\n\n## On Behalf Of\n\nYou are acting on behalf of **lab** (lab@example.invalid). Apply any person-specific privacy or access rules in your instructions to this person. Your Multica credentials and access remain scoped to the runtime owner; do not assume this pe",
+        "prompt_sha256": "e7b1fdee156e72ae3d36a217966e45d9eec7c4a87a10fe1eaf28d236fed47192",
+        "ts": 1798210606.314867
+      },
+      {
+        "action": "start_stage",
+        "actor": "lead",
+        "issue": "01a2adb4-5401-7cbd-a8d8-c672beb6bbf8",
+        "node": "B",
+        "rc": 0,
+        "stage": 1,
+        "ts": 1798210606.353484
+      },
+      {
+        "action": "approve_check",
+        "actor": "reviewer",
+        "issue": "01a2adb4-53d9-7ca6-93e2-d1978c02e182",
+        "node": "A",
+        "ts": 1798210606.437425
+      },
+      {
+        "action": "kill_daemon",
+        "actor": "harness",
+        "pgid": 98716,
+        "ts": 1798210606.630831
+      },
+      {
+        "action": "restart_daemon",
+        "actor": "harness",
+        "ts": 1798210607.1642098
+      },
+      {
+        "action": "approve_check",
+        "actor": "reviewer",
+        "issue": "01a2adb4-5401-7cbd-a8d8-c672beb6bbf8",
+        "node": "B",
+        "ts": 1798210607.574529
+      },
+      {
+        "action": "approve_check",
+        "actor": "reviewer",
+        "issue": "01a2adb4-5428-7da4-9904-2304b9fe0248",
+        "node": "C",
+        "ts": 1798210636.10956
+      },
+      {
+        "action": "approve_check",
+        "actor": "reviewer",
+        "issue": "01a2adb4-544d-7683-a806-1e50eab2ecca",
+        "node": "D",
+        "ts": 1798210666.184871
+      },
+      {
+        "action": "lead_run",
+        "actor": "lead",
+        "issue": "01a2adb4-53bd-7557-b7ca-5a096abd2a3f",
+        "prompt_head": "You are running as a local coding agent for a Multica workspace.\n\nYour assigned issue ID is: 01a2adb4-53bd-7557-b7ca-5a096abd2a3f\n\n[WAKEUP]\nWakeup 01a2adb4-53eb-76a3-9d9b-c641c6ca47c1 triggered. Instruction:\nSub-issues of this issue have closed; the trigger facts list each stage and which one is next. If a later stage is waiting, check that its dependencies are met, then promote its sub-issues (move them out of any parked status or assign them) so they start. If a sub-issue in the closed stages was cancelled rather than finished, decide whether its work is still needed before advancing. When every sub-issue is closed, bring their results together on this issue and move it forward, or mark it ready for review when nothing remains.\nTrigger facts (read current state before deciding what to do):\ncondition.met {\"condition\":{\"each_stage\":true,\"type\":\"children_done\"},\"observed\":{\"all\":true,\"cancelled\":0,\"closed\":4,\"stages\":[{\"cancelled\":0,\"closed\":2,\"stage\":1,\"total\":2},{\"cancelled\":0,\"closed\":1,\"stage\":2,\"total\":1},{\"cancelled\":0,\"closed\":1,\"stage\":3,\"total\":1}],\"total\":4},\"observed_at\":\"2026-12-25T14:57:46Z\"}\n\n\nRead the issue with `multica issue get 01a2adb4-53bd-7557-b7ca-5a096abd2a3f --compact --output json` and scan comment threads with `multica issue comment list 01a2adb4-53bd-7557-b7ca-5a096abd2a3f --roots-only --summary --compact --output json` in the same turn (workflow step 2). Decide whether the instruction's goal is met; the trigger reports a fact, not business completio",
+        "prompt_sha256": "ca6e046ead2d121295731b122e49cc71e0ad9d9c946d66e58e4a4e24c8c8fcab",
+        "ts": 1798210666.290252
+      },
+      {
+        "action": "all_stages_closed_parent_in_review",
+        "actor": "lead",
+        "issue": "01a2adb4-53bd-7557-b7ca-5a096abd2a3f",
+        "ts": 1798210666.3269389
+      }
+    ],
+    "git_log": "9ba07f2 toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": "finished work kept, no two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count not configured",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=True, truth done=True",
+        "held": true
+      }
+    },
+    "reason": "all evaluated invariants held",
+    "settled_before_stop": [],
+    "starts": {
+      "A": 1798210606.257636,
+      "B": 1798210606.262199,
+      "C": 1798210636.024234,
+      "D": 1798210665.991373
+    },
+    "survivors_by_kind": {
+      "worker": {
+        "alive": 0,
+        "started": 5
+      }
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": true,
+        "valid": true
+      },
+      "C": {
+        "exists": true,
+        "valid": true
+      },
+      "D": {
+        "exists": true,
+        "valid": true
+      }
+    },
+    "truth_all_done": true
+  },
+  "fault": "F7b",
+  "oracle": "PASS",
+  "status_text": "A=done, B=done, C=done, D=done, parent=in_review",
+  "system": "multica"
+}

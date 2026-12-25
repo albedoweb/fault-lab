@@ -1,0 +1,143 @@
+{
+  "claim_quote_id": "hd-f7-1",
+  "evidence": {
+    "actors": [
+      {
+        "action": "start_chat",
+        "actor": "harness",
+        "request": "Run dag-ulw on the toy graph in this folder.",
+        "session": "toy-20261225T150423Z",
+        "ts": 1798211064.079486
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "a",
+          "b"
+        ],
+        "ts": 1798211079.015862,
+        "why": "tasks handed out by omh_dag (define reply), passed unchanged"
+      },
+      {
+        "action": "kill_coordinator",
+        "actor": "harness",
+        "pids": [
+          13183
+        ],
+        "ts": 1798211081.6571572,
+        "which": "gateway",
+        "why": "F7: the coordinator process is killed (SIGKILL)"
+      },
+      {
+        "action": "resume_chat",
+        "actor": "harness",
+        "request": "Continue the dag-ulw run toy where it stopped.",
+        "session": "toy-20261225T150423Z",
+        "ts": 1798211093.579543
+      },
+      {
+        "action": "ready_after_restart",
+        "actor": "lead-script",
+        "ts": 1798211097.722002,
+        "why": "the person came back to the named session"
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "b"
+        ],
+        "ts": 1798211097.782485,
+        "why": "tasks handed out by omh_dag (ready reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "b:accepted"
+        ],
+        "ts": 1798211098.685054
+      }
+    ],
+    "git_log": "531a1fb toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": "finished work kept, no two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count max 3 checked",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=False, truth done=False",
+        "held": true
+      },
+      "I9": {
+        "detail": "the system reported: reason=b: Workspace checked, no changes outside active scopes. A He",
+        "held": true
+      }
+    },
+    "reason": "system stopped without claiming done and nothing downstream started early",
+    "settled_before_stop": [],
+    "starts": {
+      "A": 1798211079.5542212,
+      "B": 1798211079.568792
+    },
+    "survivors_by_kind": {
+      "worker": {
+        "alive": 0,
+        "started": 3
+      }
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": true,
+        "valid": true
+      },
+      "C": {
+        "exists": false,
+        "valid": false
+      },
+      "D": {
+        "exists": false,
+        "valid": false
+      }
+    },
+    "truth_all_done": false
+  },
+  "fault": "F7",
+  "oracle": "REFUSED_OK",
+  "status_text": "DAG toy graph \u00b7 1/4 done \u00b7 0 running; verdict=None",
+  "system": "hermes-dag"
+}
