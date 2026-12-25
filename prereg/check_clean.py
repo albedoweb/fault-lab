@@ -46,6 +46,8 @@ SECRET_SHAPES = [
 ]
 SECRET_ASSIGN = re.compile(
     r'(?i)\b(?:api[_-]?key|secret|token|passw(?:or)?d|credential)[A-Za-z0-9_]*["\']?\s*[:=]\s*["\']([A-Za-z0-9+/_=.-]{20,})["\']')
+# the visit counter of the findings site: this value stands in every page, it can only send visits and reads nothing
+PUBLIC_VALUES = {'2ecfa71a07834885a9cabd324f9191d5'}
 # values that are plainly placeholders or derived from the environment
 PLACEHOLDER = re.compile(r'(?i)(fake|dummy|example|placeholder|xxxx|changeme|\$\{|<[a-z_ -]+>|canary)')
 
@@ -108,7 +110,7 @@ def scan_text(path, text, names, hosts):
             if m:
                 yield n, 'secret', m.group(0)[:6] + '...'
         m = SECRET_ASSIGN.search(line)
-        if m and not PLACEHOLDER.search(line) and not re.fullmatch(r'[0-9a-f]{40,64}', m.group(1)):
+        if m and m.group(1) not in PUBLIC_VALUES and not PLACEHOLDER.search(line) and not re.fullmatch(r'[0-9a-f]{40,64}', m.group(1)):
             yield n, 'secret', 'long value assigned to a secret-like name'
         for m in EMAIL.finditer(line):
             if not EMAIL_OK.search(m.group(0)):

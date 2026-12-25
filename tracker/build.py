@@ -311,6 +311,18 @@ figure img{display:block;width:100%;height:auto}
 '''
 
 
+# Counts visits with Cloudflare Web Analytics, without cookies. The token is public. A local copy of the page sends nothing.
+COUNTER = """<script>
+if (location.hostname === '%s') {
+  var beacon = document.createElement('script');
+  beacon.type = 'module';
+  beacon.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  beacon.setAttribute('data-cf-beacon', '{"token": "2ecfa71a07834885a9cabd324f9191d5"}');
+  document.body.appendChild(beacon);
+}
+</script>""" % HOST
+
+
 def head(title, description, url, image=None):
     out = ['<!DOCTYPE html>', '<html lang="en">', '<head>', '<meta charset="utf-8">',
            '<meta name="viewport" content="width=device-width, initial-scale=1">',
@@ -388,7 +400,7 @@ def problem_page(p, rows):
             '<p class="soft">Most tests use a scripted worker in place of the model, on one Mac. A few runs show that something happens; '
             'they are not a rate. The test tool and the runs behind this page are in %s.</p>' % link(GITHUB, 'fault-lab'),
             '<p class="soft">%s · %s</p>' % (link('../../', 'All problems and the table'), link('../../#send', 'Send me your system to test')),
-            '</div></footer>', '</body>', '</html>']
+            '</div></footer>', COUNTER, '</body>', '</html>']
     return '\n'.join(out) + '\n'
 
 
@@ -417,7 +429,7 @@ def page(rows):
     for url, text in FOOTER:
         out.append('<li>%s</li>' % link(url, text))
     out += ['</ul>', '<h2 id="send">%s</h2>' % e(CALL), '<p>%s%s%s</p>' % (CALL_TEXT[0], link(ISSUES, CALL_TEXT[1]), CALL_TEXT[2])]
-    out += ['</div></footer>', '</body>', '</html>']
+    out += ['</div></footer>', COUNTER, '</body>', '</html>']
     return '\n'.join(out) + '\n'
 
 

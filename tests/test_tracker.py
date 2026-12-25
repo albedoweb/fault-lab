@@ -77,9 +77,8 @@ class Data(unittest.TestCase):
             with open(path, encoding='utf-8') as f:
                 self.assertEqual(f.read(), text)
 
-    def test_page_needs_no_script_and_every_row_has_its_anchor(self):
+    def test_every_row_has_its_anchor(self):
         text = build.page(build.load())
-        self.assertNotIn('<script', text)
         ids = re.findall(r'<tbody id="([^"]+)"', text)
         self.assertEqual(sorted(ids), sorted(f['id'] for f in build.read_lines('findings.jsonl')))
         self.assertIn('puppetmaster-332', ids)
@@ -119,11 +118,19 @@ class Pages(unittest.TestCase):
                 if anchor:
                     self.assertIn('id="%s"' % anchor, self.files[found], (name, target))
 
+    def test_only_the_visit_counter_loads_something_from_outside(self):
+        self.assertIn("if (location.hostname === 'faults.albedoweb.com') {", build.COUNTER)
+        self.assertEqual(re.findall(r'https?://[^\'"]+', build.COUNTER), ['https://static.cloudflareinsights.com/beacon.min.js'])
+        for name, text in self.pages.items():
+            self.assertEqual(text.count(build.COUNTER + '\n</body>'), 1, name)
+            rest = text.replace(build.COUNTER, '')
+            self.assertNotRegex(rest, r'<(script|iframe|link rel="(stylesheet|preload|preconnect))|@import|url\(', name)
+            self.assertNotRegex(rest, r'(src|srcset)="(https?:)?//', name)
+
     def test_problem_pages_are_complete(self):
         for p in build.problems():
             text = self.pages[os.path.join('problems', p['slug'], 'index.html')]
             url = build.URL + 'problems/%s/' % p['slug']
-            self.assertNotIn('<script', text)
             self.assertNotRegex(text, r'\*\*|```|\[(picture|cases)')
             self.assertIn('<link rel="canonical" href="%s">' % url, text)
             self.assertIn('<loc>%s</loc>' % url, self.files['sitemap.xml'])
