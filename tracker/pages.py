@@ -15,8 +15,8 @@ from build import code, day, duration, link, plural
 
 e = html.escape
 
-LEDE = ('I crash, hang and delay parts of multi-agent AI systems on purpose: here is what broke, and whether the fix holds '
-        'when I run the same test again.')
+LEDE = ('I crash, hang and delay AI agents on purpose, both teams of agents and single coding programs: here is what broke, '
+        'and whether the fix holds when I run the same test again.')
 FOOTER = [
     ('https://blog.albedoweb.com/fault-testing-four-multi-agent-systems', 'Article on round 1'),
     (build.BLOB + 'results/RESULTS.md', 'All results of round 1'),
@@ -90,6 +90,22 @@ def system_row(s, cells, rows, names):
         s['slug'], e(s['name']), part, squares.small_strip(cells, of_system(s), build.FILES), '<ul class="fl">%s</ul>' % found if found else '<p class="bnote">No public report from these tests.</p>')
 
 
+def harnesses():
+    """The coding harnesses: four questions, one answer per program. Kept apart from the squares and from the counts of failures."""
+    with open(build.os.path.join(build.HERE, 'harnesses.json'), encoding='utf-8') as f:
+        data = json.load(f)
+    head = ''.join('<th scope="col">%s <small>%s</small></th>' % (e(name), e(version)) for name, version in data['programs'])
+    body = ''.join('<tr><th scope="row"><b>%s</b><span>%s</span></th>%s</tr>' % (e(row['name']), e(row['question']), ''.join(
+        '<td data-h="%s">%s<span>%s</span></td>' % (e(program[0]), '<i class="sq-sw r-%s" aria-hidden="true"></i>' % mark if mark else '', e(answer))
+        for program, (mark, answer) in zip(data['programs'], row['answers'], strict=True))) for row in data['rows'])
+    return ('<div class="sq-block"><table class="hx"><thead><tr><td></td>%s</tr></thead><tbody>%s</tbody></table></div>'
+            '<p class="terms1"><b>How to read it.</b> Most of these answers break no written promise. A scripted worker takes the place of the model, '
+            'so the table does not say what a real model would do next. In Codex the finished output is held back only in the first 30 seconds of a script: %s, reported by me. '
+            'Several others were known before. %s.</p>' % (
+                head, body, link('https://github.com/openai/codex/issues/70754', '#70754'),
+                link(build.FILES + 'coding-harnesses', 'All answers, known issues and limits')))
+
+
 def slug_of(name):
     return next(s['slug'] for s in build.read_lines('systems.jsonl') if s['name'] == name)
 
@@ -109,11 +125,11 @@ def home(rows):
         duration(median), plural(n[build.FIXED], 'failure'))
 
     def heading(block, extra=''):
-        return '<div class="bhrow"><h2 class="bh" id="h-%s">%s</h2>%s</div>' % (block, dict(look.MENU)[block], extra)
+        return '<div class="bhrow"><h2 class="bh" id="h-%s">%s</h2>%s</div>' % (block, dict(look.MENU, harnesses='Coding harnesses')[block], extra)
     # `problems` and `table` are old addresses
     body = '\n'.join([
         '<header class="top wrap">',
-        '<h1>Faults in <span class="nw">multi-agent systems:</span> <span class="l2">found, fixed, checked</span></h1>',
+        '<h1>Faults in <span class="nw">AI agents:</span> <span class="l2">found, fixed, checked</span></h1>',
         '<p class="lede">%s</p>' % e(LEDE), '<ul class="counts">%s</ul>' % counts, '</header>', '<main class="wrap">',
         '<section class="blk" id="tests" aria-labelledby="h-tests">', heading('tests'), markup, '</section>',
         '<div id="problems"><section class="blk" id="types" aria-labelledby="h-types">', heading('types', key()), tiles(), '</section></div>',
@@ -123,7 +139,10 @@ def home(rows):
         '<p class="terms1"><b>Fixed, checked.</b> My own runs pass on a version with the fix.%s</p>' % e(speed),
         '<p class="terms1"><b>How I test.</b> In most tests a scripted worker takes the place of the model, and a checker reads what really happened. '
         'A few runs show that something happens; they are not a rate.</p>', '</section></div>',
-        '<footer><span>Faults in multi-agent systems, a catalog by Albedo Lab.</span>%s</footer>' % ''.join(link(u, t) for u, t in FOOTER), '</main>'])
+        '<section class="blk" id="harnesses" aria-labelledby="h-harnesses">',
+        heading('harnesses', '<p class="bnote">Single programs, not teams of agents. Three or more trial runs per answer, December 24 and 25, 2026. Not a ranking.</p>'),
+        harnesses(), '</section>',
+        '<footer><span>Faults in AI agents, a catalog by Albedo Lab.</span>%s</footer>' % ''.join(link(u, t) for u, t in FOOTER), '</main>'])
     return look.page('', build.TITLE, build.DESCRIPTION, body, 'home.css', scripts)
 
 

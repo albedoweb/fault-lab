@@ -35,7 +35,7 @@ ORDER = [OPEN, BACK, INCOMPLETE, RELEASED, FIXED]  # what still fails comes firs
 SHORT = {'counted': '', 'later run': ', later run', 'trial': ', trial'}
 KIND = {'counted': 'counted', 'later run': 'later run, not counted', 'trial': 'trial'}
 
-TITLE = 'Faults in multi-agent systems: found, fixed, checked'
+TITLE = 'Faults in AI agents: found, fixed, checked'
 METHOD = ('I crash, hang and delay parts of multi-agent AI systems on purpose. A scripted worker takes the place of the model, '
           'and a checker reads what really happened. This page lists failures that have a public issue, and whether the fix '
           'holds when I run the same test again.')
@@ -49,7 +49,7 @@ RULES = [
     ('No scores, no ranking', 'The systems got different numbers of tests, so more rows do not mean a worse system. '
                               'Open failures come first, then the fixed ones; in each group the newest report is on top.'),
 ]
-DESCRIPTION = 'Failures found by injecting faults into multi-agent AI systems, with the versions where each was found, fixed and checked again.'
+DESCRIPTION = 'Failures found by injecting faults into teams of AI agents and single coding agents, with the versions where each was found, fixed and checked again.'
 
 
 def read_lines(name):

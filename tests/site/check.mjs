@@ -60,7 +60,7 @@ try {
     await open('', w, h, mobile);
     const first = await ev(`(function(){var s=document.querySelector('a.sq').getBoundingClientRect(); return Math.round(s.top)})()`);
     if (!mobile) check('1280 x 800: the squares begin on the first screen', first < 800 - 26 * 7, 'first square at y ' + first);
-    for (const b of ['systems', 'types', 'tests']) {
+    for (const b of ['harnesses', 'systems', 'types', 'tests']) {
       const p = await ev(`(function(){var a=document.querySelector('.menu .btn[data-b="${b}"]').getBoundingClientRect(); return {x:a.left+a.width/2,y:a.top+a.height/2}})()`);
       if (mobile) { await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p.x, y: p.y }] }); await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
       else { await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p.x, y: p.y }); await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: p.x, y: p.y, button: 'left', clickCount: 1 }); await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: p.x, y: p.y, button: 'left', clickCount: 1 }); }
@@ -69,14 +69,14 @@ try {
         return {top:Math.round(h.top), bottom:Math.round(h.bottom), bar:Math.round(m.bottom), barTop:Math.round(m.top), cur:cur?cur.getAttribute('data-b'):null, vh:window.innerHeight, three:[].every.call(document.querySelectorAll('.menu .btn[data-b]'),function(a){var q=a.getBoundingClientRect(); return q.top>=0&&q.bottom<=60&&q.left>=0&&q.right<=window.innerWidth})}})()`);
       check(`${w}: menu link "${b}" lands with its heading visible under the menu`, r.top >= r.bar && r.bottom < r.vh && r.barTop === 0, `heading ${r.top}..${r.bottom}, menu bottom ${r.bar}`);
       check(`${w}: "${b}" is marked as the current block`, r.cur === b, 'marked: ' + r.cur);
-      if (mobile) check(`390: the three links stay fixed in one row`, r.three);
+      if (mobile) check(`390: the four links stay fixed in one row`, r.three);
     }
     if (!mobile) {   // real wheel events: the mark follows the scroll
       await ev('window.scrollTo(0,0)'); await sleep(300);
       const seen = [];
-      for (let i = 0; i < 40; i++) { await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 640, y: 400, deltaX: 0, deltaY: 120 }); await sleep(120);
+      for (let i = 0; i < 60; i++) { await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 640, y: 400, deltaX: 0, deltaY: 120 }); await sleep(120);
         const cur = await ev(`(function(){var c=document.querySelector('.menu .btn[aria-current]'); return c?c.getAttribute('data-b'):'none'})()`); if (seen[seen.length - 1] !== cur) seen.push(cur); }
-      check('wheel scrolling: the current mark goes tests, types, systems', seen.join('>').endsWith('tests>types>systems'), seen.join(' > '));
+      check('wheel scrolling: the current mark goes tests, types, systems, harnesses', seen.join('>').endsWith('tests>types>systems>harnesses'), seen.join(' > '));
       // tiles lead to the problem pages
       const tiles = await ev(`[].map.call(document.querySelectorAll('.tilea'),function(a){return a.getAttribute('href')})`);
       await ev(`document.querySelector('.tilea').scrollIntoView({block:'center',behavior:'instant'})`); await sleep(300);
@@ -108,7 +108,7 @@ try {
   for (const page of pages().filter(p => p)) {
     await open(page, 1280, 800, false);
     const hr = await ev(`[].map.call(document.querySelectorAll('.menu .btn[data-b]'),function(a){return a.getAttribute('href')}).join(' ')`);
-    check(page + ': the menu leads to the three blocks of the home page', hr === '../../#tests ../../#types ../../#systems', hr);
+    check(page + ': the menu leads to the blocks of the home page', hr === '../../#tests ../../#types ../../#systems ../../#harnesses', hr);
   }
   // phone: a tap opens a sheet at the bottom
   await open('', 390, 844, true);

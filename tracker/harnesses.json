@@ -1,0 +1,13 @@
+{
+ "programs": [["Claude Code", "2.1.358"], ["Codex CLI", "0.180.0"], ["Gemini CLI", "0.74.1"], ["OpenCode", "2.6.7"], ["Pi", "1.11.0"]],
+ "rows": [
+  {"name": "One of two commands had finished", "question": "Killed while the other still ran, then resumed. Does the model get the finished output?",
+   "answers": [["h", "Given"], ["n", "Not given"], ["n", "Not given"], ["h", "Given"], ["n", "Not given"]]},
+  {"name": "A command was still running", "question": "Killed and resumed. What is the model told about that command?",
+   "answers": [["", "“outcome is unknown”"], ["", "“aborted”"], ["", "“may have executed partially or completed”"], ["", "“execution interrupted”"], ["", "“No result provided”"]]},
+  {"name": "A quiet command, after the kill", "question": "It prints nothing. Does it go on without the harness?",
+   "answers": [["", "Goes on"], ["", "Goes on"], ["", "Goes on"], ["", "Stopped"], ["", "Goes on"]]},
+  {"name": "Two sub-agents create one file", "question": "The second replaces the first. Is either of them told?",
+   "answers": [["n", "Not told"], ["n", "Not told"], ["n", "Not told"], ["n", "Not told"], ["x", "No sub-agents"]]}
+ ]
+}

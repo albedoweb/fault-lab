@@ -15,15 +15,15 @@ import squares
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MARK = 'vermilion'
-SITE_NAME = 'Faults in multi-agent systems'
+SITE_NAME = 'Faults in AI agents'
 REQUEST = build.GITHUB + '/issues/new?template=request-a-test.yml'
 FONTS = [('Barlow', 300, 'barlow-300.woff2'), ('Barlow', 400, 'barlow-400.woff2'), ('Barlow', 600, 'barlow-600.woff2'),
          ('IBM Plex Mono', 400, 'IBMPlexMono-Regular-Latin1.woff2')]
 LICENCES = ['OFL-Barlow.txt', 'OFL-IBM-Plex-Mono.txt']
-STYLES = {'home.css': ['squares.css', 'base.css', 'site.css', 'home.css', 'extra.css'],
+STYLES = {'home.css': ['squares.css', 'base.css', 'site.css', 'home.css', 'harnesses.css', 'extra.css'],
           'page.css': ['squares.css', 'base.css', 'site.css', 'problem.css', 'pages.css', 'extra.css']}
 SCRIPTS = ['squares.js', 'menu.js']  # both only on the home page
-MENU = [('tests', 'Tests'), ('types', 'Types of failure'), ('systems', 'Systems')]  # the blocks of the home page
+MENU = [('tests', 'Tests'), ('types', 'Types of failure'), ('systems', 'Systems'), ('harnesses', 'Harnesses')]  # the blocks of the home page
 BLOCK_OF = {'problems': 'types', 'systems': 'systems'}  # the block a page belongs to, by its folder
 e = html.escape
 
@@ -56,7 +56,7 @@ def status(name, text=None):
 
 
 def menu(path):
-    """The fixed menu. Under 860 px the name and the request button are a row of their own that scrolls away, and the three links stay."""
+    """The fixed menu. Under 860 px the name and the request button are a row of their own that scrolls away, and the links stay."""
     root, here = up(path), BLOCK_OF.get(path.split('/')[0])
     items = ''.join('<li><a class="btn" href="%s#%s" data-b="%s"%s>%s</a></li>' % (
         root, block, block, ' aria-current="true"' if block == here else '', name) for block, name in MENU)

@@ -21,7 +21,7 @@ PAGE = """<!DOCTYPE html><meta charset="utf-8"><style>%s
 body{margin:0;width:1200px;height:630px;box-sizing:border-box;padding:0 40px;background:#fff;color:#14181a;display:flex;flex-direction:column;justify-content:center;font-family:Barlow}
 p{margin:0;font-size:24px;color:#5b6569}h1{margin:6px 0 22px;font-size:54px;font-weight:300;line-height:1.12}
 svg{display:block;width:auto;max-width:100%%;height:auto;max-height:%dpx;margin:0 auto 0 0}</style>
-<p>Faults in multi-agent systems</p><h1>%s</h1>%s"""
+<p>Faults in AI agents</p><h1>%s</h1>%s"""
 
 
 def main(chrome):

@@ -290,7 +290,7 @@ class Pages(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(build.SITE, 'problems', p['slug'], 'preview.png')), p['slug'])
             self.assertLessEqual(len(p['description']), 160)
 
-    def test_the_home_page_has_its_three_blocks_and_old_addresses(self):
+    def test_the_home_page_has_its_blocks_and_old_addresses(self):
         text, rows = self.pages['index.html'], build.load()
         at = [text.index('<section class="blk" id="%s"' % block) for block, _ in look.MENU]
         self.assertEqual(at, sorted(at))
@@ -301,6 +301,18 @@ class Pages(unittest.TestCase):
         names = [re.sub(r'<[^>]+>', '', n) for n in re.findall(r'<section class="srow"><h3><a [^>]*>(.*?)</a>', text)]
         self.assertEqual(names, sorted((s['name'] for s in build.read_lines('systems.jsonl')), key=str.lower))
         self.assertEqual(len(re.findall('class="tilea"', text)), len(build.problems()))
+
+    def test_the_coding_harnesses_are_whole_and_apart_from_the_counts(self):
+        with open(os.path.join(build.HERE, 'harnesses.json'), encoding='utf-8') as f:
+            data = json.load(f)
+        text = self.pages['index.html']
+        block = text[text.index('<section class="blk" id="harnesses"'):]
+        self.assertEqual(block.count('<td data-h='), len(data['programs']) * len(data['rows']))
+        for row in data['rows']:
+            self.assertEqual(len(row['answers']), len(data['programs']), row['name'])
+        self.assertNotIn('class="sq ', block)  # no answer is one of the squares of the tests
+        systems = {s['name'] for s in build.read_lines('systems.jsonl')}
+        self.assertFalse(systems & {name for name, _ in data['programs']})
 
     def test_the_home_page_repeats_every_square_once(self):
         text = self.pages['index.html']
