@@ -385,7 +385,7 @@ def problem_page(p, rows):
     out = head(p['name'] + ' · Faults in multi-agent systems', p['description'], url, url + 'preview.png')
     out += ['<div class="text">', '<p class="soft">%s · %s</p>' % (link('../../', 'All problems and the table'), e(p['class'])),
             '<h1>%s</h1>' % e(p['name']), catalog.text_html(p['text'], blocks), '</div>', '</main>', '<footer><div class="text">',
-            '<p class="soft">I test with a scripted worker in place of the model, on one Mac. A few runs show that something happens; '
+            '<p class="soft">Most tests use a scripted worker in place of the model, on one Mac. A few runs show that something happens; '
             'they are not a rate. The test tool and the runs behind this page are in %s.</p>' % link(GITHUB, 'fault-lab'),
             '<p class="soft">%s · %s</p>' % (link('../../', 'All problems and the table'), link('../../#send', 'Send me your system to test')),
             '</div></footer>', '</body>', '</html>']

@@ -12,7 +12,9 @@ After the restart the coordinator finds a run without an end. It marks this run 
 
 But "I lost contact with the agent" is not the same as "the agent is dead". In Multica each agent runs in its own process group, so killing the coordinator did not touch it. The new coordinator did not look for the old agent.
 
-This happened in all my runs on the releases 0.11.1 and 0.14.1. On 0.11.1 I also tried it with the real `claude` program, answered by a scripted model: the new attempt continued the same `claude` session while the old process was still running. On a development build the step was not started again in 1 of 4 such runs, and in 3 of 3 runs where `claude` used a real model.
+This happened in all my runs on the releases 0.11.1 and 0.14.1. On 0.11.1 I also tried it with the real `claude` program, answered by a scripted model: the new attempt continued the same `claude` session while the old process was still running.
+
+On a development build I also let a real model decide what to do after the restart. In 3 of 3 runs it did not repeat the interrupted command. But it worked on the same task, and changed its status, while the first agent was still running ([record of these runs](https://github.com/albedoweb/fault-lab/blob/harness/amendments.md)).
 
 ## Check your own system
 

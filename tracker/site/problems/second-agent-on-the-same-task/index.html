@@ -100,7 +100,8 @@ figure img{display:block;width:100%;height:auto}
 <h2>Why it happens</h2>
 <p>After the restart the coordinator finds a run without an end. It marks this run as failed and starts the task again. For its own list this is right.</p>
 <p>But &quot;I lost contact with the agent&quot; is not the same as &quot;the agent is dead&quot;. In Multica each agent runs in its own process group, so killing the coordinator did not touch it. The new coordinator did not look for the old agent.</p>
-<p>This happened in all my runs on the releases 0.11.1 and 0.14.1. On 0.11.1 I also tried it with the real <code>claude</code> program, answered by a scripted model: the new attempt continued the same <code>claude</code> session while the old process was still running. On a development build the step was not started again in 1 of 4 such runs, and in 3 of 3 runs where <code>claude</code> used a real model.</p>
+<p>This happened in all my runs on the releases 0.11.1 and 0.14.1. On 0.11.1 I also tried it with the real <code>claude</code> program, answered by a scripted model: the new attempt continued the same <code>claude</code> session while the old process was still running.</p>
+<p>On a development build I also let a real model decide what to do after the restart. In 3 of 3 runs it did not repeat the interrupted command. But it worked on the same task, and changed its status, while the first agent was still running (<a href="https://github.com/albedoweb/fault-lab/blob/harness/amendments.md">record of these runs</a>).</p>
 <h2>Check your own system</h2>
 <ol><li>Start a task that writes a line and then takes long:<pre><code>rm -f /tmp/starts.txt   # before each try, by hand
 
@@ -123,7 +124,7 @@ sh -c &#x27;echo &quot;$(date +%T) start $$&quot; &gt;&gt; /tmp/starts.txt; slee
 </div>
 </main>
 <footer><div class="text">
-<p class="soft">I test with a scripted worker in place of the model, on one Mac. A few runs show that something happens; they are not a rate. The test tool and the runs behind this page are in <a href="https://github.com/albedoweb/fault-lab">fault-lab</a>.</p>
+<p class="soft">Most tests use a scripted worker in place of the model, on one Mac. A few runs show that something happens; they are not a rate. The test tool and the runs behind this page are in <a href="https://github.com/albedoweb/fault-lab">fault-lab</a>.</p>
 <p class="soft"><a href="../../">All problems and the table</a> · <a href="../../#send">Send me your system to test</a></p>
 </div></footer>
 </body>
