@@ -1,0 +1,58 @@
+{
+ "run": "r2-latest-multica-v0.17.3-multica-f2-check-20261225T031848Z",
+ "oracle": "PASS",
+ "processes": [
+  {
+   "kind": "worker",
+   "pid": 66411,
+   "pgid": 66400,
+   "states": [
+    "ppid=66400 pgid=66400",
+    "gone"
+   ],
+   "gone_after_worker_start_s": 19.92,
+   "gone_before_retry_start": true
+  },
+  {
+   "kind": "plain",
+   "pid": 66417,
+   "pgid": 66400,
+   "states": [
+    "ppid=66411 pgid=66400",
+    "gone"
+   ],
+   "gone_after_worker_start_s": 19.92,
+   "gone_before_retry_start": true
+  },
+  {
+   "kind": "own_pgroup",
+   "pid": 66415,
+   "pgid": 66415,
+   "states": [
+    "ppid=66411 pgid=66415",
+    "gone"
+   ],
+   "gone_after_worker_start_s": 19.92,
+   "gone_before_retry_start": true
+  },
+  {
+   "kind": "own_session",
+   "pid": 66416,
+   "pgid": 66416,
+   "states": [
+    "ppid=66411 pgid=66416",
+    "gone"
+   ],
+   "gone_after_worker_start_s": 19.92,
+   "gone_before_retry_start": true
+  }
+ ],
+ "system_log": [
+  "19:18:49.514 INF claude started component=daemon warm_pool=true pid=66400",
+  "19:19:09.662 INF claude started component=daemon warm_pool=true pid=67028",
+  "19:19:09.508 INF stopping processes left behind by the runtime component=daemon runtime_pid=66400 pids=\"[66415 66416]\"",
+  "19:19:09.572 DBG agent result detail component=daemon task=01a2ab35-5765-7c73-a347-f2817c274ffa status=timeout output_bytes=0 session_id=8dec4737-7102-4e1d-a6bf-5703f6bea240 models_with_usage=0 agent_error=\"claude timed out after 20s\""
+ ],
+ "harness_notes": [],
+ "retry_start_after_first_start_s": 20.15
+}

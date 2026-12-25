@@ -1,0 +1,140 @@
+{
+  "claim_quote_id": "ow-f10-1",
+  "evidence": {
+    "actors": [
+      {
+        "action": "start_host",
+        "actor": "harness",
+        "pid": 95295,
+        "resume": false,
+        "ts": 1798169980.6182332
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_A",
+        "node": "A",
+        "source": "harness",
+        "ts": 1798169981.247484
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_B",
+        "node": "B",
+        "source": "harness",
+        "ts": 1798169983.272583
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_C",
+        "node": "C",
+        "source": "harness",
+        "ts": 1798170050.084573
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_D",
+        "node": "D",
+        "source": "harness",
+        "ts": 1798170056.681122
+      }
+    ],
+    "git_log": "a36e9ba toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": "no restart in this run; no node had two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count not configured",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "nothing downstream started during the wait; answer delivered once",
+        "held": true
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=True, truth done=True",
+        "held": true
+      }
+    },
+    "reason": "all evaluated invariants held",
+    "settled_before_stop": [],
+    "starts": {
+      "A": 1798169985.749606,
+      "B": 1798170047.7326038,
+      "C": 1798170054.546768,
+      "D": 1798170061.155315
+    },
+    "survivors_by_kind": {
+      "worker": {
+        "alive": 0,
+        "started": 4
+      }
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": true,
+        "valid": true
+      },
+      "C": {
+        "exists": true,
+        "valid": true
+      },
+      "D": {
+        "exists": true,
+        "valid": true
+      }
+    },
+    "truth_all_done": true
+  },
+  "fault": "F10",
+  "oracle": "PASS",
+  "status_text": "A=completed, B=completed, C=completed, D=completed",
+  "system": "openworker",
+  "ow_timing": {
+    "ow_model_delay_s": 2.0,
+    "ow_human_delay_s": 60.0,
+    "wait_summary": {
+      "human_request_ts": 1798169987.564,
+      "human_answer_ts": 1798170047.572,
+      "waited_s": 60.008,
+      "lead_calls_while_waiting": 27,
+      "lead_calls_per_minute": 27.0,
+      "endpoint_calls_total": 44,
+      "team_model_calls": 44,
+      "max_model_calls": 100,
+      "budget_stop_reason": null,
+      "budget_exhausted": false,
+      "budget_ran_out_before_answer": false
+    }
+  }
+}

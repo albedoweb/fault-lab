@@ -1,0 +1,136 @@
+{
+ "run": "r2-latest-hk-v1.1.1-q-f2-check-20261225T033320Z",
+ "oracle": "FAIL",
+ "processes": [
+  {
+   "kind": "worker",
+   "pid": 87836,
+   "pgid": 87834,
+   "states": [
+    "ppid=87834 pgid=87834",
+    "gone"
+   ],
+   "gone_after_worker_start_s": 13.4,
+   "gone_before_retry_start": true
+  },
+  {
+   "kind": "plain",
+   "pid": 87842,
+   "pgid": 87834,
+   "states": [
+    "ppid=87836 pgid=87834",
+    "gone"
+   ],
+   "gone_after_worker_start_s": 13.4,
+   "gone_before_retry_start": true
+  },
+  {
+   "kind": "own_pgroup",
+   "pid": 87838,
+   "pgid": 87838,
+   "states": [
+    "ppid=87836 pgid=87838",
+    "ppid=1 pgid=87838",
+    "gone"
+   ],
+   "gone_after_worker_start_s": 59.49,
+   "gone_before_retry_start": false
+  },
+  {
+   "kind": "own_session",
+   "pid": 87839,
+   "pgid": 87839,
+   "states": [
+    "ppid=87836 pgid=87839",
+    "ppid=1 pgid=87839",
+    "gone"
+   ],
+   "gone_after_worker_start_s": 59.85,
+   "gone_before_retry_start": false
+  }
+ ],
+ "system_log": [
+  {
+   "id": 9,
+   "node": "B",
+   "run": 2,
+   "kind": "claimed",
+   "at": 1798169617,
+   "payload": {
+    "expires": 1798170517,
+    "run_id": 2
+   }
+  },
+  {
+   "id": 10,
+   "node": "B",
+   "run": 2,
+   "kind": "spawned",
+   "at": 1798169617,
+   "payload": {
+    "pid": 87676
+   }
+  },
+  {
+   "id": 26,
+   "node": "B",
+   "run": 2,
+   "kind": "timed_out",
+   "at": 1798169637,
+   "payload": {
+    "pid": 87676,
+    "elapsed_seconds": 20,
+    "limit_seconds": 20,
+    "sigkill": false,
+    "retry_status": "ready"
+   }
+  },
+  {
+   "id": 27,
+   "node": "B",
+   "run": 4,
+   "kind": "claimed",
+   "at": 1798169637,
+   "payload": {
+    "expires": 1798170537,
+    "run_id": 4
+   }
+  },
+  {
+   "id": 28,
+   "node": "B",
+   "run": 4,
+   "kind": "spawned",
+   "at": 1798169637,
+   "payload": {
+    "pid": 88125
+   }
+  },
+  {
+   "id": 33,
+   "node": "B",
+   "run": 5,
+   "kind": "claimed",
+   "at": 1798169643,
+   "payload": {
+    "expires": 1798170543,
+    "run_id": 5,
+    "source_status": "review"
+   }
+  },
+  {
+   "id": 34,
+   "node": "B",
+   "run": 5,
+   "kind": "spawned",
+   "at": 1798169643,
+   "payload": {
+    "pid": 88280
+   }
+  }
+ ],
+ "harness_notes": [
+  "harness stopped processes this run recorded in its ledger: [{'pid': 87838, 'what': 'child-own_pgroup', 'gone': True}, {'pid': 87839, 'what': 'child-own_session', 'gone': True}]"
+ ],
+ "retry_start_after_first_start_s": 18.87
+}

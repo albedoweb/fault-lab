@@ -494,3 +494,8 @@ Puppetmaster 1.57.0 and Paperclip 2026.1221.0. Verdicts, limits and links: `rech
 
 21 trial runs, separate from round 2 and not counted, after the maintainer's fixes for our two issues. Verdicts, times, limits and
 links: `rechecks/2026-12-24-puppetmaster-1.57.3/README.md`. The adapters can now take the pinned version from a file (`FAULT_LAB_PINS`).
+
+## 2026-12-25 (UTC): four newer releases
+
+43 trial runs, separate from round 2 and not counted: Puppetmaster 1.57.5, Multica v0.17.3, Hermes Agent v1.1.1 and OpenWorker
+0.1.0-beta.10. No result changed. Verdicts, limits, one overlapped pair of runs and links: `rechecks/2026-12-25-b/README.md`.
