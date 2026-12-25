@@ -14,89 +14,22 @@
 <meta property="og:image" content="https://faults.albedoweb.com/problems/wait-returns-at-once/preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A wait returns at once and uses up model calls · Faults in multi-agent systems">
+<meta property="og:image:alt" content="A wait returns at once and uses up model calls">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:,">
-<style>
-:root{--ink:#1f2328;--soft:#59636e;--line:#d8dee4;--accent:#0b5cad;--warn:#8a4b00}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:#fff;color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main,footer{max-width:1200px;margin:0 auto;padding:0 24px}
-main{padding-top:48px}
-.text{max-width:800px}
-h1{font-size:34px;line-height:1.2;margin:0 0 16px;letter-spacing:-.01em;text-wrap:balance}
-h2{font-size:22px;margin:48px 0 8px}
-p{margin:0 0 14px}
-a{color:var(--accent);text-underline-offset:2px}
-a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.index{font-size:21px;margin:24px 0 6px}
-.index b{font-weight:650}
-.soft,small{color:var(--soft)}
-.soft{font-size:15px}
-table{width:100%;border-collapse:collapse;margin-top:28px;font-size:15px;line-height:1.45}
-thead th{text-align:left;font-weight:600;color:var(--soft);padding:8px 9px;border-bottom:2px solid var(--ink);vertical-align:bottom}
-tbody{border-bottom:1px solid var(--line);scroll-margin-top:12px}
-tbody th,tbody td{padding:14px 9px 4px;text-align:left;vertical-align:top;font-weight:400}
-tbody th{font-weight:650}
-tbody:target{box-shadow:inset 4px 0 0 var(--accent)}
-small{display:block;font-size:14px}
-.nw{white-space:nowrap}
-.stale{color:var(--warn)}
-.none{color:var(--soft)}
-.status{font-weight:650;white-space:nowrap}
-.fixed{color:var(--accent)}
-.c-what{width:24%}
-.more td{padding:0 9px 14px}
-summary{cursor:pointer;color:var(--soft);width:fit-content}
-details>*:not(summary){max-width:800px}
-details p{margin:10px 0}
-ul{margin:10px 0;padding-left:20px}
-li{margin:5px 0}
-code{font:0.92em ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
-dt{font-weight:650}
-dd{margin:0 0 10px}
-footer{padding-bottom:64px}
-h3{font-size:18px;margin:28px 0 4px}
-.problem{margin:14px 0 14px;padding-left:16px;border-left:3px solid var(--line)}
-.problem p{margin:0 0 4px}
-.problem b{font-weight:650}
-pre{margin:10px 0 16px;padding:12px 14px;background:#f6f8fa;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.5}
-figure{margin:20px 0 24px}
-figure img{display:block;width:100%;height:auto}
-.case{margin:0 0 16px}
-@media (max-width:1100px){
- table,tbody,tr,td,tbody th{display:block}
- thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- table{font-size:16px}
- tbody{border:1px solid var(--line);border-radius:6px;margin-bottom:18px;padding:14px 16px}
- tbody th,tbody td{padding:5px 0;display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px}
- tbody th::before,tbody td[data-label]::before{content:attr(data-label);color:var(--soft);font-weight:400;font-size:15px}
- tbody th{font-size:19px}
- tbody th::before{content:none}
- tbody th,tbody td[data-label="What breaks"]{display:block}
- tbody td[data-label="What breaks"]::before{content:none}
- .more td{display:block;padding:8px 0 0}
- .runs a{display:inline-block;padding:2px 4px}
-}
-@media (max-width:600px){
- main,footer{padding-left:16px;padding-right:16px}
- main{padding-top:28px}
- h1{font-size:27px}
- .index{font-size:19px}
- figure img{max-width:400px}
-}
-</style>
+<link rel="stylesheet" href="../../look/page.css?v=4dae8cb0cb">
 </head>
-<body>
-<main>
+<body class="problem">
+<div class="mhead wrap"><a class="home" href="../../">Faults in multi-agent systems</a><a class="btn act" href="https://github.com/albedoweb/fault-lab/issues/new?template=request-a-test.yml">Request a test</a></div>
+<div class="mbar"><div class="wrap"><nav class="menu" aria-label="Site"><a class="home" href="../../">Faults in multi-agent systems</a><ul><li><a class="btn" href="../../#tests" data-b="tests">Tests</a></li><li><a class="btn" href="../../#types" data-b="types" aria-current="true">Types of failure</a></li><li><a class="btn" href="../../#systems" data-b="systems">Systems</a></li></ul><a class="btn act" href="https://github.com/albedoweb/fault-lab/issues/new?template=request-a-test.yml">Request a test</a></nav></div></div>
+<main class="wrap">
 <div class="text">
-<p class="soft"><a href="../../">All problems and the table</a> · Waiting and noticing</p>
+<p class="crumb"><a href="../../#types">Types of failure</a> · Waiting and noticing</p>
 <h1>A wait returns at once and uses up model calls</h1>
 <h2>What you see</h2>
 <p>A lead agent has started a few child agents. One of them needs a yes from a person. The person thinks for a minute, and in that minute the number of model calls goes up, although nothing is being done.</p>
 <p>If the person takes longer, the team can use up its model calls before the answer comes.</p>
-<figure><picture><source media="(max-width:600px)" srcset="problem-phone.svg" width="400" height="638"><img src="problem.svg" width="1200" height="164" alt="1. Child agent: waits for a yes from a person. 2. Lead agent: asks to wait for the child, up to 20 s. 3. Answer at once: &quot;waiting&quot;, nothing has changed. 4. Lead asks again: one more model call, 28 times in my test."></picture></figure>
+</div><figure class="fig-problem"><svg class="d fig is-wide" viewBox="0 0 1200 274" role="img" aria-labelledby="problem-wide"><title id="problem-wide">1. Child agent: waits for a yes from a person. 2. Lead agent: asks to wait for the child, up to 20 s. 3. Answer at once: “waiting”, nothing has changed. 4. Lead asks again: one more model call, 28 times in my test.</title><g transform="translate(0 0)"><text class="ink" x="0" y="77">Lead agent</text><text class="ink" x="0" y="123">Child agent</text><path class="guide" d="M358 28V132"/><path class="guide" d="M466 28V132"/><path class="guide" d="M550 28V132"/><path class="guide" d="M814 28V132"/><path class="ghost" d="M466 65C590.8 32 965.2 32 1090 65"/><text x="902.8" y="36" text-anchor="middle">up to 20 s</text><path class="ln" d="M226 72H1126"/><circle class="fi" cx="226" cy="72" r="4"/><path class="fi" d="M1126 66.8 1137 72 1126 77.2z"/><path class="thin" d="M478 78q30 20 60 0"/><circle class="fdot" cx="538" cy="72" r="3.8"/><path class="thin" d="M538 78q30 20 60 0"/><circle class="fdot" cx="598" cy="72" r="3.8"/><path class="thin" d="M598 78q30 20 60 0"/><circle class="fdot" cx="658" cy="72" r="3.8"/><path class="thin" d="M658 78q30 20 60 0"/><circle class="fdot" cx="718" cy="72" r="3.8"/><path class="thin" d="M718 78q30 20 60 0"/><circle class="fdot" cx="778" cy="72" r="3.8"/><path class="thin" d="M778 78q30 20 60 0"/><circle class="fdot" cx="838" cy="72" r="3.8"/><path class="thin" d="M838 78q30 20 60 0"/><circle class="fdot" cx="898" cy="72" r="3.8"/><path class="thin" d="M898 78q30 20 60 0"/><circle class="fdot" cx="958" cy="72" r="3.8"/><path class="thin" d="M958 78q30 20 60 0"/><circle class="fdot" cx="1018" cy="72" r="3.8"/><path class="thin" d="M1018 78q30 20 60 0"/><circle class="fdot" cx="1078" cy="72" r="3.8"/><path class="ln" d="M226 118H334"/><circle class="fi" cx="226" cy="118" r="4"/><path class="cap" d="M354.5 110.5v15M361.5 110.5v15" style="stroke-width:2.2"/><path class="ghost" d="M386.8 118H1126"/><circle class="fi" cx="358" cy="16" r="10"/><text class="num" x="358" y="20.5">1</text><circle class="fi" cx="466" cy="16" r="10"/><text class="num" x="466" y="20.5">2</text><circle class="fi" cx="550" cy="16" r="10"/><text class="num" x="550" y="20.5">3</text><circle class="fi" cx="814" cy="16" r="10"/><text class="num" x="814" y="20.5">4</text><path class="axis" d="M190 148H1154.8"/><path class="fs" d="M1154.8 145 1162.8 148 1154.8 151z"/><path class="axis" d="M190 148v-6"/><path class="axis" d="M220 148v-3"/><path class="axis" d="M250 148v-3"/><path class="axis" d="M280 148v-3"/><path class="axis" d="M310 148v-6"/><path class="axis" d="M340 148v-3"/><path class="axis" d="M370 148v-3"/><path class="axis" d="M400 148v-3"/><path class="axis" d="M430 148v-6"/><path class="axis" d="M460 148v-3"/><path class="axis" d="M490 148v-3"/><path class="axis" d="M520 148v-3"/><path class="axis" d="M550 148v-6"/><path class="axis" d="M580 148v-3"/><path class="axis" d="M610 148v-3"/><path class="axis" d="M640 148v-3"/><path class="axis" d="M670 148v-6"/><path class="axis" d="M700 148v-3"/><path class="axis" d="M730 148v-3"/><path class="axis" d="M760 148v-3"/><path class="axis" d="M790 148v-6"/><path class="axis" d="M820 148v-3"/><path class="axis" d="M850 148v-3"/><path class="axis" d="M880 148v-3"/><path class="axis" d="M910 148v-6"/><path class="axis" d="M940 148v-3"/><path class="axis" d="M970 148v-3"/><path class="axis" d="M1000 148v-3"/><path class="axis" d="M1030 148v-6"/><path class="axis" d="M1060 148v-3"/><path class="axis" d="M1090 148v-3"/><path class="axis" d="M1120 148v-3"/><text class="ax" x="190" y="162">TIME</text><circle class="fi" cx="10" cy="192" r="10"/><text class="num" x="10" y="196.5">1</text><text class="b" x="30" y="197">Child agent</text><text x="30" y="218">waits for a yes from a person</text><circle class="fi" cx="310" cy="192" r="10"/><text class="num" x="310" y="196.5">2</text><text class="b" x="330" y="197">Lead agent</text><text x="330" y="218">asks to wait for the child, up to</text><text x="330" y="238">20 s</text><circle class="fi" cx="610" cy="192" r="10"/><text class="num" x="610" y="196.5">3</text><text class="b" x="630" y="197">Answer at once</text><text x="630" y="218">“waiting”, nothing has changed</text><circle class="fi" cx="910" cy="192" r="10"/><text class="num" x="910" y="196.5">4</text><text class="b" x="930" y="197">Lead asks again</text><text x="930" y="218">one more model call, 28 times in my</text><text x="930" y="238">test</text></g></svg><svg class="d fig figp is-phone" viewBox="0 0 400 456" role="img" aria-labelledby="problem-phone"><title id="problem-phone">1. Child agent: waits for a yes from a person. 2. Lead agent: asks to wait for the child, up to 20 s. 3. Answer at once: “waiting”, nothing has changed. 4. Lead asks again: one more model call, 28 times in my test.</title><g transform="translate(0 0)"><path class="guide" d="M79.7 28V152"/><path class="guide" d="M120.6 28V152"/><path class="guide" d="M152.5 28V152"/><path class="guide" d="M252.6 28V152"/><path class="ghost" d="M120.6 79C167.92 46 309.88 46 357.2 79"/><text x="286.22" y="50" text-anchor="middle">up to 20 s</text><path class="ln" d="M29.6 86H370.9"/><circle class="fi" cx="29.6" cy="86" r="4"/><path class="fi" d="M370.9 80.8 381.9 86 370.9 91.2z"/><path class="thin" d="M125.2 92q11.375 20 22.75 0"/><circle class="fdot" cx="147.95" cy="86" r="3.8"/><path class="thin" d="M147.95 92q11.375 20 22.75 0"/><circle class="fdot" cx="170.7" cy="86" r="3.8"/><path class="thin" d="M170.7 92q11.375 20 22.75 0"/><circle class="fdot" cx="193.45" cy="86" r="3.8"/><path class="thin" d="M193.45 92q11.375 20 22.75 0"/><circle class="fdot" cx="216.2" cy="86" r="3.8"/><path class="thin" d="M216.2 92q11.375 20 22.75 0"/><circle class="fdot" cx="238.95" cy="86" r="3.8"/><path class="thin" d="M238.95 92q11.375 20 22.75 0"/><circle class="fdot" cx="261.7" cy="86" r="3.8"/><path class="thin" d="M261.7 92q11.375 20 22.75 0"/><circle class="fdot" cx="284.45" cy="86" r="3.8"/><path class="thin" d="M284.45 92q11.375 20 22.75 0"/><circle class="fdot" cx="307.2" cy="86" r="3.8"/><path class="thin" d="M307.2 92q11.375 20 22.75 0"/><circle class="fdot" cx="329.95" cy="86" r="3.8"/><path class="thin" d="M329.95 92q11.375 20 22.75 0"/><circle class="fdot" cx="352.7" cy="86" r="3.8"/><path class="ln" d="M29.6 138H70.6"/><circle class="fi" cx="29.6" cy="138" r="4"/><path class="cap" d="M76.2 130.5v15M83.2 130.5v15" style="stroke-width:2.2"/><path class="ghost" d="M90.6 138H370.9"/><circle class="fi" cx="79.7" cy="16" r="10"/><text class="num" x="79.7" y="20.5">1</text><circle class="fi" cx="120.6" cy="16" r="10"/><text class="num" x="120.6" y="20.5">2</text><circle class="fi" cx="152.5" cy="16" r="10"/><text class="num" x="152.5" y="20.5">3</text><circle class="fi" cx="252.6" cy="16" r="10"/><text class="num" x="252.6" y="20.5">4</text><rect class="paper" x="13" y="60" width="79" height="17"/><text class="ink" x="16" y="73">Lead agent</text><rect class="paper" x="13" y="112" width="86.1" height="17"/><text class="ink" x="16" y="125">Child agent</text><path class="axis" d="M14 168H381.8"/><path class="fs" d="M381.8 165 389.8 168 381.8 171z"/><path class="axis" d="M14 168v-6"/><path class="axis" d="M25.375 168v-3"/><path class="axis" d="M36.75 168v-3"/><path class="axis" d="M48.125 168v-3"/><path class="axis" d="M59.5 168v-6"/><path class="axis" d="M70.875 168v-3"/><path class="axis" d="M82.25 168v-3"/><path class="axis" d="M93.625 168v-3"/><path class="axis" d="M105 168v-6"/><path class="axis" d="M116.375 168v-3"/><path class="axis" d="M127.75 168v-3"/><path class="axis" d="M139.125 168v-3"/><path class="axis" d="M150.5 168v-6"/><path class="axis" d="M161.875 168v-3"/><path class="axis" d="M173.25 168v-3"/><path class="axis" d="M184.625 168v-3"/><path class="axis" d="M196 168v-6"/><path class="axis" d="M207.375 168v-3"/><path class="axis" d="M218.75 168v-3"/><path class="axis" d="M230.125 168v-3"/><path class="axis" d="M241.5 168v-6"/><path class="axis" d="M252.875 168v-3"/><path class="axis" d="M264.25 168v-3"/><path class="axis" d="M275.625 168v-3"/><path class="axis" d="M287 168v-6"/><path class="axis" d="M298.375 168v-3"/><path class="axis" d="M309.75 168v-3"/><path class="axis" d="M321.125 168v-3"/><path class="axis" d="M332.5 168v-6"/><path class="axis" d="M343.875 168v-3"/><path class="axis" d="M355.25 168v-3"/><path class="axis" d="M366.625 168v-3"/><text class="ax" x="14" y="182">TIME</text><circle class="fi" cx="10" cy="212" r="10"/><text class="num" x="10" y="216.5">1</text><text class="b" x="30" y="217">Child agent</text><text x="30" y="237">waits for a yes from a person</text><circle class="fi" cx="10" cy="272" r="10"/><text class="num" x="10" y="276.5">2</text><text class="b" x="30" y="277">Lead agent</text><text x="30" y="297">asks to wait for the child, up to 20 s</text><circle class="fi" cx="10" cy="332" r="10"/><text class="num" x="10" y="336.5">3</text><text class="b" x="30" y="337">Answer at once</text><text x="30" y="357">“waiting”, nothing has changed</text><circle class="fi" cx="10" cy="392" r="10"/><text class="num" x="10" y="396.5">4</text><text class="b" x="30" y="397">Lead asks again</text><text x="30" y="417">one more model call, 28 times in my test</text></g></svg></figure><div class="text">
 <h2>Why it happens</h2>
 <p>The lead has a call that waits for a child. In OpenWorker I gave it a time of 20 seconds. While the child was waiting for a person, the call did not use this time. It came back almost at once with the status &quot;waiting&quot;.</p>
 <p>The lead sees that nothing has changed, so it waits again. For an agent every such round is one more model call.</p>
@@ -113,15 +46,15 @@ figure img{display:block;width:100%;height:auto}
 <p>I have not seen a fix working yet. <strong>This is my advice:</strong></p>
 <ul><li><strong>In the system:</strong> a wait should return when something changes or when its time is over. &quot;Still waiting for a person&quot; is not a change.</li><li><strong>If it has to return at once,</strong> say so in the documentation, and say what the lead should do instead of calling again.</li><li><strong>In your own lead:</strong> if the answer is the same as before, pause in code, without a model call, and make the pause longer each time.</li><li><strong>For long decisions:</strong> end the turn, and start the lead again when the answer is there.</li></ul>
 <h2>Where I saw it</h2>
-<p class="case"><b><a href="../../#openworker-1074">OpenWorker</a></b>, <span class="status open"><span aria-hidden="true">○</span> Open</span>. While a child waits for a person to approve something, the lead&#x27;s wait call returns at once. A lead that just calls it again uses up its model calls. Found in 0.1.0-beta.6. Last checked on 0.1.0-beta.6, Dec 6, 2026: failed 3 of 3, not counted. Issue <a href="https://github.com/andrewyng/openworker/issues/1074">#1074</a>, reported by me.</p>
-<p>The runs are linked in the table, in the details of the row.</p>
+<p class="case"><b><a href="../../systems/openworker/#openworker-1074">OpenWorker</a></b>, <span class="st open"><i class="mk" aria-hidden="true"></i>Open</span>. While a child waits for a person to approve something, the lead&#x27;s wait call returns at once. A lead that just calls it again uses up its model calls. Found in 0.1.0-beta.6. Last checked on 0.1.0-beta.6, Dec 6, 2026: failed 3 of 3, later run. Issue <a href="https://github.com/andrewyng/openworker/issues/1074">#1074</a>, reported by me.</p>
+<p>All runs are linked on the page of the system.</p>
 <h2>Read more</h2>
 <ul><li><a href="https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/">Exponential Backoff And Jitter</a>, Marc Brooker: how to call again without calling all the time</li></ul>
 </div>
 </main>
-<footer><div class="text">
-<p class="soft">Most tests use a scripted worker in place of the model, on one Mac. A few runs show that something happens; they are not a rate. The test tool and the runs behind this page are in <a href="https://github.com/albedoweb/fault-lab">fault-lab</a>.</p>
-<p class="soft"><a href="../../">All problems and the table</a> · <a href="../../#send">Send me your system to test</a></p>
+<footer class="wrap pfoot"><div class="text">
+<p>Most tests use a scripted worker in place of the model, on one Mac. A few runs show that something happens; they are not a rate. The test tool and the runs behind this page are in <a href="https://github.com/albedoweb/fault-lab">fault-lab</a>.</p>
+<p><a href="../../">All tests, types of failure and systems</a></p>
 </div></footer>
 <script>
 if (location.hostname === 'faults.albedoweb.com') {

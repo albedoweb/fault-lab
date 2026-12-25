@@ -1,7 +1,7 @@
 """Version order for the tracker. Standard library only."""
 import re
 
-_VERSION = re.compile(r'v?(\d+(?:\.\d+)+)(?:-([0-9A-Za-z.]+))?$')
+_VERSION = re.compile(r'v?(\d+(?:\.\d+)+)(?:-([0-9A-Za-z.]+))?(?: \(commit [0-9a-f]{7,40}\))?$')
 
 
 def key(version):

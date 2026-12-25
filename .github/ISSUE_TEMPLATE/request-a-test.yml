@@ -1,0 +1,47 @@
+name: Request a test
+description: Send me a multi-agent system to test. I crash, hang and delay parts of it and publish what happens.
+title: "Test request: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The result is always public, with the exact versions, also when it is bad. I promise no date. This issue is public too: please do not report a security problem here, send it to the project itself.
+  - type: input
+    id: system
+    attributes:
+      label: Which system and which version?
+      description: A link to the repository or package, and the version or commit.
+      placeholder: https://github.com/you/your-system, v1.2.3
+    validations:
+      required: true
+  - type: textarea
+    id: start
+    attributes:
+      label: How do I start it?
+      description: The commands, or a link to the instructions. It must run on macOS or Linux without a real model key. A script takes the place of the model, so tell me if a worker can be a plain program, or where to set the address of an OpenAI or Anthropic compatible server.
+    validations:
+      required: true
+  - type: textarea
+    id: never
+    attributes:
+      label: What must never happen in it?
+      description: "For example: a finished task runs twice, or a task is marked as done and its file is missing."
+    validations:
+      required: true
+  - type: textarea
+    id: promise
+    attributes:
+      label: What does the documentation promise?
+      description: Optional. Links or quotes, for example about retries, time limits or restarts.
+    validations:
+      required: false
+  - type: dropdown
+    id: maintainer
+    attributes:
+      label: Are you a maintainer of this system?
+      options:
+        - "Yes, and I want to check the setup before you publish"
+        - "Yes, publish when it is ready"
+        - "No, I use it"
+    validations:
+      required: true

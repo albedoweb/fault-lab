@@ -1,0 +1,50 @@
+/* problem page: one column of text, the drawings at the full width of the page */
+body.problem main{padding-top:44px}
+.problem .text{max-width:41em}
+.problem .crumb{font:400 11px/1.6 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 26px}
+.problem h1{font-size:clamp(32px,4.4vw,54px);line-height:1.08;max-width:16em;margin:0 0 8px;text-wrap:balance}
+.problem main h2{font-size:26px;line-height:1.2;margin:64px 0 14px;padding-top:18px;border-top:1px solid var(--ink)}
+.problem main p,.problem main li{font-size:17.5px;line-height:1.6}
+.problem main p{margin:0 0 16px}
+.problem main ol,.problem main ul{margin:0 0 16px;padding-left:1.3em}
+.problem main li{margin:0 0 8px;padding-left:.2em}
+.problem code{font:400 .86em/1.5 var(--mono);background:#f3f5f5;padding:1px 5px;border-radius:2px}
+.problem pre{margin:10px 0 4px;padding:12px 14px;background:#f3f5f5;overflow-x:auto;border-left:2px solid var(--ink);max-width:100%}
+.problem pre code{background:none;padding:0;font-size:14px;white-space:pre}
+.problem strong,.problem .case b{font-weight:600}
+.problem figure{margin:34px 0 38px;padding:26px 0 8px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.problem h2+figure,.problem .text:empty+figure{margin-top:20px}
+.problem .text:empty{display:none}
+.problem figure .is-phone{display:none}
+.problem .case{padding:14px 0;border-top:1px solid var(--line);margin:0}
+.problem .case+p:not(.case){padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:15.5px}
+.problem .case .st{font-size:inherit}
+.problem .pfoot{margin-top:72px;padding-top:0;padding-bottom:56px;border-top:0;display:block}
+.problem .pfoot .text{max-width:none;border-top:1px solid var(--line);padding-top:20px}
+.problem .pfoot p{font-size:14.5px;color:var(--muted);margin:0 0 10px;max-width:46em}
+/* the figures (the same rules as inside the files in drawings/) */
+.d.fig text{font:15px var(--font);fill:var(--muted)}
+.d.figp text{font-size:14px}
+.d.fig .ln{stroke-width:2}
+.d.fig .bad{stroke-width:3.6}
+.mark-tape .d.fig .badedge{stroke-width:7}
+.mark-tape .d.fig .bad{stroke-width:5.4}
+.d.fig .thin{stroke-width:1.2}
+.d.fig .ghost{stroke-width:1.2}
+.d.fig .guide{stroke:#c3c8ca;stroke-width:1;stroke-dasharray:1 4;stroke-linecap:round}
+.d.fig .x{stroke-width:1.8}
+.d.fig .cap{stroke-width:2.6}
+.d.fig .file{fill:#fff;stroke:var(--ink);stroke-width:1.2;stroke-linejoin:round}
+.d.fig text.ink{fill:var(--ink)}
+.d.fig text.b{fill:var(--ink);font-weight:600}
+.d.fig text.num{fill:#fff;font-weight:600;font-size:12.5px;text-anchor:middle}
+.d.fig text.ax{font:12px var(--mono);letter-spacing:.08em;fill:#666d71}
+.d.fig text.mono{font:12.5px var(--mono);fill:var(--ink)}
+.d.fig text.h{fill:var(--ink);font-weight:600;font-size:17px}
+.d.figp text.ax,.d.figp text.num,.d.figp text.mono{font-size:14px}
+@media (max-width:700px){
+  .problem figure .is-wide{display:none}
+  .problem figure .is-phone{display:block;max-width:400px}
+  .problem main h2{margin-top:48px;font-size:23px}
+  .problem main p,.problem main li{font-size:16.5px}
+}

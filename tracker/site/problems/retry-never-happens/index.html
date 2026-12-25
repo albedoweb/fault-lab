@@ -14,89 +14,22 @@
 <meta property="og:image" content="https://faults.albedoweb.com/problems/retry-never-happens/preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A retry is set, but never happens · Faults in multi-agent systems">
+<meta property="og:image:alt" content="A retry is set, but never happens">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:,">
-<style>
-:root{--ink:#1f2328;--soft:#59636e;--line:#d8dee4;--accent:#0b5cad;--warn:#8a4b00}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:#fff;color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main,footer{max-width:1200px;margin:0 auto;padding:0 24px}
-main{padding-top:48px}
-.text{max-width:800px}
-h1{font-size:34px;line-height:1.2;margin:0 0 16px;letter-spacing:-.01em;text-wrap:balance}
-h2{font-size:22px;margin:48px 0 8px}
-p{margin:0 0 14px}
-a{color:var(--accent);text-underline-offset:2px}
-a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.index{font-size:21px;margin:24px 0 6px}
-.index b{font-weight:650}
-.soft,small{color:var(--soft)}
-.soft{font-size:15px}
-table{width:100%;border-collapse:collapse;margin-top:28px;font-size:15px;line-height:1.45}
-thead th{text-align:left;font-weight:600;color:var(--soft);padding:8px 9px;border-bottom:2px solid var(--ink);vertical-align:bottom}
-tbody{border-bottom:1px solid var(--line);scroll-margin-top:12px}
-tbody th,tbody td{padding:14px 9px 4px;text-align:left;vertical-align:top;font-weight:400}
-tbody th{font-weight:650}
-tbody:target{box-shadow:inset 4px 0 0 var(--accent)}
-small{display:block;font-size:14px}
-.nw{white-space:nowrap}
-.stale{color:var(--warn)}
-.none{color:var(--soft)}
-.status{font-weight:650;white-space:nowrap}
-.fixed{color:var(--accent)}
-.c-what{width:24%}
-.more td{padding:0 9px 14px}
-summary{cursor:pointer;color:var(--soft);width:fit-content}
-details>*:not(summary){max-width:800px}
-details p{margin:10px 0}
-ul{margin:10px 0;padding-left:20px}
-li{margin:5px 0}
-code{font:0.92em ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
-dt{font-weight:650}
-dd{margin:0 0 10px}
-footer{padding-bottom:64px}
-h3{font-size:18px;margin:28px 0 4px}
-.problem{margin:14px 0 14px;padding-left:16px;border-left:3px solid var(--line)}
-.problem p{margin:0 0 4px}
-.problem b{font-weight:650}
-pre{margin:10px 0 16px;padding:12px 14px;background:#f6f8fa;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.5}
-figure{margin:20px 0 24px}
-figure img{display:block;width:100%;height:auto}
-.case{margin:0 0 16px}
-@media (max-width:1100px){
- table,tbody,tr,td,tbody th{display:block}
- thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- table{font-size:16px}
- tbody{border:1px solid var(--line);border-radius:6px;margin-bottom:18px;padding:14px 16px}
- tbody th,tbody td{padding:5px 0;display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px}
- tbody th::before,tbody td[data-label]::before{content:attr(data-label);color:var(--soft);font-weight:400;font-size:15px}
- tbody th{font-size:19px}
- tbody th::before{content:none}
- tbody th,tbody td[data-label="What breaks"]{display:block}
- tbody td[data-label="What breaks"]::before{content:none}
- .more td{display:block;padding:8px 0 0}
- .runs a{display:inline-block;padding:2px 4px}
-}
-@media (max-width:600px){
- main,footer{padding-left:16px;padding-right:16px}
- main{padding-top:28px}
- h1{font-size:27px}
- .index{font-size:19px}
- figure img{max-width:400px}
-}
-</style>
+<link rel="stylesheet" href="../../look/page.css?v=4dae8cb0cb">
 </head>
-<body>
-<main>
+<body class="problem">
+<div class="mhead wrap"><a class="home" href="../../">Faults in multi-agent systems</a><a class="btn act" href="https://github.com/albedoweb/fault-lab/issues/new?template=request-a-test.yml">Request a test</a></div>
+<div class="mbar"><div class="wrap"><nav class="menu" aria-label="Site"><a class="home" href="../../">Faults in multi-agent systems</a><ul><li><a class="btn" href="../../#tests" data-b="tests">Tests</a></li><li><a class="btn" href="../../#types" data-b="types" aria-current="true">Types of failure</a></li><li><a class="btn" href="../../#systems" data-b="systems">Systems</a></li></ul><a class="btn act" href="https://github.com/albedoweb/fault-lab/issues/new?template=request-a-test.yml">Request a test</a></nav></div></div>
+<main class="wrap">
 <div class="text">
-<p class="soft"><a href="../../">All problems and the table</a> · Promises that do nothing</p>
+<p class="crumb"><a href="../../#types">Types of failure</a> · Promises that do nothing</p>
 <h1>A retry is set, but never happens</h1>
 <h2>What you see</h2>
 <p>You set &quot;try again two times&quot; for a step. The step fails once, and the whole job ends as failed. The steps behind it never start.</p>
 <p>The setting was accepted without an error, and the final message says only that the step failed. So it looks as if all three tries had failed. Only a count of the starts shows that it ran once.</p>
-<figure><picture><source media="(max-width:600px)" srcset="problem-phone.svg" width="400" height="638"><img src="problem.svg" width="1200" height="164" alt="1. Setting: try again two times. 2. Step: fails once. 3. Job: is closed as failed. 4. Setting: is never looked at."></picture></figure>
+</div><figure class="fig-problem"><svg class="d fig is-wide" viewBox="0 0 1200 232" role="img" aria-labelledby="problem-wide"><title id="problem-wide">1. Setting: try again two times. 2. Step: fails once. 3. Job: is closed as failed. 4. Setting: is never looked at.</title><g transform="translate(0 0)"><text class="ink" x="0" y="55">Job</text><text class="ink" x="0" y="101">Step</text><path class="guide" d="M310 28V110"/><path class="guide" d="M550 28V110"/><path class="guide" d="M790 28V110"/><path class="guide" d="M958 28V110"/><path class="ln" d="M226 50H790"/><circle class="fi" cx="226" cy="50" r="4"/><path class="cap" d="M790 41.5V58.5"/><path class="thin" d="M394 52C394 85 399.4 96 430 96"/><path class="ln" d="M430 96H526"/><circle class="fi" cx="430" cy="96" r="4"/><path class="x" d="M544.4 90.4l11.2 11.2M555.6 90.4l-11.2 11.2"/><rect class="hole" x="842.8" y="87" width="91.2" height="18" rx="9"/><rect class="hole" x="982" y="87" width="91.2" height="18" rx="9"/><circle class="file" cx="305" cy="38" r="4"/><circle class="file" cx="316" cy="38" r="4"/><circle class="fi" cx="310" cy="16" r="10"/><text class="num" x="310" y="20.5">1</text><circle class="fi" cx="550" cy="16" r="10"/><text class="num" x="550" y="20.5">2</text><circle class="fi" cx="790" cy="16" r="10"/><text class="num" x="790" y="20.5">3</text><circle class="fi" cx="958" cy="16" r="10"/><text class="num" x="958" y="20.5">4</text><path class="axis" d="M190 126H1154.8"/><path class="fs" d="M1154.8 123 1162.8 126 1154.8 129z"/><path class="axis" d="M190 126v-6"/><path class="axis" d="M220 126v-3"/><path class="axis" d="M250 126v-3"/><path class="axis" d="M280 126v-3"/><path class="axis" d="M310 126v-6"/><path class="axis" d="M340 126v-3"/><path class="axis" d="M370 126v-3"/><path class="axis" d="M400 126v-3"/><path class="axis" d="M430 126v-6"/><path class="axis" d="M460 126v-3"/><path class="axis" d="M490 126v-3"/><path class="axis" d="M520 126v-3"/><path class="axis" d="M550 126v-6"/><path class="axis" d="M580 126v-3"/><path class="axis" d="M610 126v-3"/><path class="axis" d="M640 126v-3"/><path class="axis" d="M670 126v-6"/><path class="axis" d="M700 126v-3"/><path class="axis" d="M730 126v-3"/><path class="axis" d="M760 126v-3"/><path class="axis" d="M790 126v-6"/><path class="axis" d="M820 126v-3"/><path class="axis" d="M850 126v-3"/><path class="axis" d="M880 126v-3"/><path class="axis" d="M910 126v-6"/><path class="axis" d="M940 126v-3"/><path class="axis" d="M970 126v-3"/><path class="axis" d="M1000 126v-3"/><path class="axis" d="M1030 126v-6"/><path class="axis" d="M1060 126v-3"/><path class="axis" d="M1090 126v-3"/><path class="axis" d="M1120 126v-3"/><text class="ax" x="190" y="140">TIME</text><circle class="fi" cx="10" cy="170" r="10"/><text class="num" x="10" y="174.5">1</text><text class="b" x="30" y="175">Setting</text><text x="30" y="196">try again two times</text><circle class="fi" cx="310" cy="170" r="10"/><text class="num" x="310" y="174.5">2</text><text class="b" x="330" y="175">Step</text><text x="330" y="196">fails once</text><circle class="fi" cx="610" cy="170" r="10"/><text class="num" x="610" y="174.5">3</text><text class="b" x="630" y="175">Job</text><text x="630" y="196">is closed as failed</text><circle class="fi" cx="910" cy="170" r="10"/><text class="num" x="910" y="174.5">4</text><text class="b" x="930" y="175">Setting</text><text x="930" y="196">is never looked at</text></g></svg><svg class="d fig figp is-phone" viewBox="0 0 400 434" role="img" aria-labelledby="problem-phone"><title id="problem-phone">1. Setting: try again two times. 2. Step: fails once. 3. Job: is closed as failed. 4. Setting: is never looked at.</title><g transform="translate(0 0)"><path class="guide" d="M61.5 28V130"/><path class="guide" d="M152.5 28V130"/><path class="guide" d="M243.5 28V130"/><path class="guide" d="M307.2 28V130"/><path class="ln" d="M29.6 64H243.5"/><circle class="fi" cx="29.6" cy="64" r="4"/><path class="cap" d="M243.5 55.5V72.5"/><path class="thin" d="M93.3 66C93.3 103.5 95.355 116 107 116"/><path class="ln" d="M107 116H143.4"/><circle class="fi" cx="107" cy="116" r="4"/><path class="x" d="M146.9 110.4l11.2 11.2M158.1 110.4l-11.2 11.2"/><rect class="hole" x="263.5" y="107" width="34.6" height="18" rx="9"/><rect class="hole" x="316.3" y="107" width="34.6" height="18" rx="9"/><circle class="file" cx="56.5" cy="52" r="4"/><circle class="file" cx="67.5" cy="52" r="4"/><circle class="fi" cx="61.5" cy="16" r="10"/><text class="num" x="61.5" y="20.5">1</text><circle class="fi" cx="152.5" cy="16" r="10"/><text class="num" x="152.5" y="20.5">2</text><circle class="fi" cx="243.5" cy="16" r="10"/><text class="num" x="243.5" y="20.5">3</text><circle class="fi" cx="307.2" cy="16" r="10"/><text class="num" x="307.2" y="20.5">4</text><rect class="paper" x="13" y="38" width="29.3" height="17"/><text class="ink" x="16" y="51">Job</text><rect class="paper" x="13" y="90" width="36.4" height="17"/><text class="ink" x="16" y="103">Step</text><path class="axis" d="M14 146H381.8"/><path class="fs" d="M381.8 143 389.8 146 381.8 149z"/><path class="axis" d="M14 146v-6"/><path class="axis" d="M25.375 146v-3"/><path class="axis" d="M36.75 146v-3"/><path class="axis" d="M48.125 146v-3"/><path class="axis" d="M59.5 146v-6"/><path class="axis" d="M70.875 146v-3"/><path class="axis" d="M82.25 146v-3"/><path class="axis" d="M93.625 146v-3"/><path class="axis" d="M105 146v-6"/><path class="axis" d="M116.375 146v-3"/><path class="axis" d="M127.75 146v-3"/><path class="axis" d="M139.125 146v-3"/><path class="axis" d="M150.5 146v-6"/><path class="axis" d="M161.875 146v-3"/><path class="axis" d="M173.25 146v-3"/><path class="axis" d="M184.625 146v-3"/><path class="axis" d="M196 146v-6"/><path class="axis" d="M207.375 146v-3"/><path class="axis" d="M218.75 146v-3"/><path class="axis" d="M230.125 146v-3"/><path class="axis" d="M241.5 146v-6"/><path class="axis" d="M252.875 146v-3"/><path class="axis" d="M264.25 146v-3"/><path class="axis" d="M275.625 146v-3"/><path class="axis" d="M287 146v-6"/><path class="axis" d="M298.375 146v-3"/><path class="axis" d="M309.75 146v-3"/><path class="axis" d="M321.125 146v-3"/><path class="axis" d="M332.5 146v-6"/><path class="axis" d="M343.875 146v-3"/><path class="axis" d="M355.25 146v-3"/><path class="axis" d="M366.625 146v-3"/><text class="ax" x="14" y="160">TIME</text><circle class="fi" cx="10" cy="190" r="10"/><text class="num" x="10" y="194.5">1</text><text class="b" x="30" y="195">Setting</text><text x="30" y="215">try again two times</text><circle class="fi" cx="10" cy="250" r="10"/><text class="num" x="10" y="254.5">2</text><text class="b" x="30" y="255">Step</text><text x="30" y="275">fails once</text><circle class="fi" cx="10" cy="310" r="10"/><text class="num" x="10" y="314.5">3</text><text class="b" x="30" y="315">Job</text><text x="30" y="335">is closed as failed</text><circle class="fi" cx="10" cy="370" r="10"/><text class="num" x="10" y="374.5">4</text><text class="b" x="30" y="375">Setting</text><text x="30" y="395">is never looked at</text></g></svg></figure><div class="text">
 <h2>Why it happens</h2>
 <p>Two parts of the program look at a failed step. One closes the job when a step has failed and nothing else can run. The other reads your setting and starts the step again.</p>
 <p>In Puppetmaster the first one came first. The job was closed before the retry was looked at. The maintainer confirmed this, and also that the setting &quot;continue after a failure&quot; was skipped in the same way.</p>
@@ -109,20 +42,20 @@ sh -c &#x27;echo start &gt;&gt; /tmp/starts.txt; exit 1&#x27;</code></pre></li><
 <p>You should see 3: the first start and two retries. If you see 1, the setting does nothing. If the number keeps growing, there is no limit, and that is a problem too.</p>
 <p>Do the same with your other settings for failures. It takes a minute for each one.</p>
 <h2>How to fix it</h2>
-<figure><picture><source media="(max-width:600px)" srcset="fix-phone.svg" width="400" height="638"><img src="fix.svg" width="1200" height="164" alt="1. Setting: try again two times. 2. Step: fails. 3. Setting: is applied: the step starts again. 4. Job: is closed only after all tries."></picture></figure>
+</div><figure class="fig-fix"><svg class="d fig is-wide" viewBox="0 0 1200 232" role="img" aria-labelledby="fix-wide"><title id="fix-wide">1. Setting: try again two times. 2. Step: fails. 3. Setting: is applied: the step starts again. 4. Job: is closed only after all tries.</title><g transform="translate(0 0)"><text class="ink" x="0" y="55">Job</text><text class="ink" x="0" y="101">Step</text><path class="guide" d="M310 28V110"/><path class="guide" d="M550 28V110"/><path class="guide" d="M670 28V110"/><path class="guide" d="M1054 28V110"/><path class="ln" d="M226 50H1054"/><circle class="fi" cx="226" cy="50" r="4"/><path class="cap" d="M1054 41.5V58.5"/><path class="thin" d="M394 52C394 85 399.4 96 430 96"/><path class="ln" d="M430 96H526"/><circle class="fi" cx="430" cy="96" r="4"/><path class="x" d="M544.4 90.4l11.2 11.2M555.6 90.4l-11.2 11.2"/><path class="ln" d="M670 96H766"/><circle class="fi" cx="670" cy="96" r="4"/><path class="x" d="M784.4 90.4l11.2 11.2M795.6 90.4l-11.2 11.2"/><path class="ln" d="M862 96H958"/><circle class="fi" cx="862" cy="96" r="4"/><path class="x" d="M976.4 90.4l11.2 11.2M987.6 90.4l-11.2 11.2"/><circle class="file" cx="305" cy="38" r="4"/><circle class="file" cx="316" cy="38" r="4"/><circle class="fi" cx="310" cy="16" r="10"/><text class="num" x="310" y="20.5">1</text><circle class="fi" cx="550" cy="16" r="10"/><text class="num" x="550" y="20.5">2</text><circle class="fi" cx="670" cy="16" r="10"/><text class="num" x="670" y="20.5">3</text><circle class="fi" cx="1054" cy="16" r="10"/><text class="num" x="1054" y="20.5">4</text><path class="axis" d="M190 126H1154.8"/><path class="fs" d="M1154.8 123 1162.8 126 1154.8 129z"/><path class="axis" d="M190 126v-6"/><path class="axis" d="M220 126v-3"/><path class="axis" d="M250 126v-3"/><path class="axis" d="M280 126v-3"/><path class="axis" d="M310 126v-6"/><path class="axis" d="M340 126v-3"/><path class="axis" d="M370 126v-3"/><path class="axis" d="M400 126v-3"/><path class="axis" d="M430 126v-6"/><path class="axis" d="M460 126v-3"/><path class="axis" d="M490 126v-3"/><path class="axis" d="M520 126v-3"/><path class="axis" d="M550 126v-6"/><path class="axis" d="M580 126v-3"/><path class="axis" d="M610 126v-3"/><path class="axis" d="M640 126v-3"/><path class="axis" d="M670 126v-6"/><path class="axis" d="M700 126v-3"/><path class="axis" d="M730 126v-3"/><path class="axis" d="M760 126v-3"/><path class="axis" d="M790 126v-6"/><path class="axis" d="M820 126v-3"/><path class="axis" d="M850 126v-3"/><path class="axis" d="M880 126v-3"/><path class="axis" d="M910 126v-6"/><path class="axis" d="M940 126v-3"/><path class="axis" d="M970 126v-3"/><path class="axis" d="M1000 126v-3"/><path class="axis" d="M1030 126v-6"/><path class="axis" d="M1060 126v-3"/><path class="axis" d="M1090 126v-3"/><path class="axis" d="M1120 126v-3"/><text class="ax" x="190" y="140">TIME</text><circle class="fi" cx="10" cy="170" r="10"/><text class="num" x="10" y="174.5">1</text><text class="b" x="30" y="175">Setting</text><text x="30" y="196">try again two times</text><circle class="fi" cx="310" cy="170" r="10"/><text class="num" x="310" y="174.5">2</text><text class="b" x="330" y="175">Step</text><text x="330" y="196">fails</text><circle class="fi" cx="610" cy="170" r="10"/><text class="num" x="610" y="174.5">3</text><text class="b" x="630" y="175">Setting</text><text x="630" y="196">is applied: the step starts again</text><circle class="fi" cx="910" cy="170" r="10"/><text class="num" x="910" y="174.5">4</text><text class="b" x="930" y="175">Job</text><text x="930" y="196">is closed only after all tries</text></g></svg><svg class="d fig figp is-phone" viewBox="0 0 400 434" role="img" aria-labelledby="fix-phone"><title id="fix-phone">1. Setting: try again two times. 2. Step: fails. 3. Setting: is applied: the step starts again. 4. Job: is closed only after all tries.</title><g transform="translate(0 0)"><path class="guide" d="M61.5 28V130"/><path class="guide" d="M152.5 28V130"/><path class="guide" d="M198 28V130"/><path class="guide" d="M343.6 28V130"/><path class="ln" d="M29.6 64H343.6"/><circle class="fi" cx="29.6" cy="64" r="4"/><path class="cap" d="M343.6 55.5V72.5"/><path class="thin" d="M93.3 66C93.3 103.5 95.355 116 107 116"/><path class="ln" d="M107 116H143.4"/><circle class="fi" cx="107" cy="116" r="4"/><path class="x" d="M146.9 110.4l11.2 11.2M158.1 110.4l-11.2 11.2"/><path class="ln" d="M198 116H234.4"/><circle class="fi" cx="198" cy="116" r="4"/><path class="x" d="M237.9 110.4l11.2 11.2M249.1 110.4l-11.2 11.2"/><path class="ln" d="M270.8 116H307.2"/><circle class="fi" cx="270.8" cy="116" r="4"/><path class="x" d="M310.7 110.4l11.2 11.2M321.9 110.4l-11.2 11.2"/><circle class="file" cx="56.5" cy="52" r="4"/><circle class="file" cx="67.5" cy="52" r="4"/><circle class="fi" cx="61.5" cy="16" r="10"/><text class="num" x="61.5" y="20.5">1</text><circle class="fi" cx="152.5" cy="16" r="10"/><text class="num" x="152.5" y="20.5">2</text><circle class="fi" cx="198" cy="16" r="10"/><text class="num" x="198" y="20.5">3</text><circle class="fi" cx="343.6" cy="16" r="10"/><text class="num" x="343.6" y="20.5">4</text><rect class="paper" x="13" y="38" width="29.3" height="17"/><text class="ink" x="16" y="51">Job</text><rect class="paper" x="13" y="90" width="36.4" height="17"/><text class="ink" x="16" y="103">Step</text><path class="axis" d="M14 146H381.8"/><path class="fs" d="M381.8 143 389.8 146 381.8 149z"/><path class="axis" d="M14 146v-6"/><path class="axis" d="M25.375 146v-3"/><path class="axis" d="M36.75 146v-3"/><path class="axis" d="M48.125 146v-3"/><path class="axis" d="M59.5 146v-6"/><path class="axis" d="M70.875 146v-3"/><path class="axis" d="M82.25 146v-3"/><path class="axis" d="M93.625 146v-3"/><path class="axis" d="M105 146v-6"/><path class="axis" d="M116.375 146v-3"/><path class="axis" d="M127.75 146v-3"/><path class="axis" d="M139.125 146v-3"/><path class="axis" d="M150.5 146v-6"/><path class="axis" d="M161.875 146v-3"/><path class="axis" d="M173.25 146v-3"/><path class="axis" d="M184.625 146v-3"/><path class="axis" d="M196 146v-6"/><path class="axis" d="M207.375 146v-3"/><path class="axis" d="M218.75 146v-3"/><path class="axis" d="M230.125 146v-3"/><path class="axis" d="M241.5 146v-6"/><path class="axis" d="M252.875 146v-3"/><path class="axis" d="M264.25 146v-3"/><path class="axis" d="M275.625 146v-3"/><path class="axis" d="M287 146v-6"/><path class="axis" d="M298.375 146v-3"/><path class="axis" d="M309.75 146v-3"/><path class="axis" d="M321.125 146v-3"/><path class="axis" d="M332.5 146v-6"/><path class="axis" d="M343.875 146v-3"/><path class="axis" d="M355.25 146v-3"/><path class="axis" d="M366.625 146v-3"/><text class="ax" x="14" y="160">TIME</text><circle class="fi" cx="10" cy="190" r="10"/><text class="num" x="10" y="194.5">1</text><text class="b" x="30" y="195">Setting</text><text x="30" y="215">try again two times</text><circle class="fi" cx="10" cy="250" r="10"/><text class="num" x="10" y="254.5">2</text><text class="b" x="30" y="255">Step</text><text x="30" y="275">fails</text><circle class="fi" cx="10" cy="310" r="10"/><text class="num" x="10" y="314.5">3</text><text class="b" x="30" y="315">Setting</text><text x="30" y="335">is applied: the step starts again</text><circle class="fi" cx="10" cy="370" r="10"/><text class="num" x="10" y="374.5">4</text><text class="b" x="30" y="375">Job</text><text x="30" y="395">is closed only after all tries</text></g></svg></figure><div class="text">
 <p><strong>What I saw working</strong>, in Puppetmaster 1.57.2 and 1.57.3: the setting is applied before the job is closed. A step that always fails now starts three times, and then the job fails. A step that fails once is started again, and the job finishes.</p>
 <p><strong>My advice:</strong></p>
 <ul><li>Test every setting for failures with a full run, not only the function behind it.</li><li>Show the count to the user, for example &quot;attempt 1 of 3&quot;. Then a missing retry is visible.</li><li>Before you turn retries on, make sure that a second run of the step does no harm. A step can do its work and still report a failure.</li></ul>
 <h2>Where I saw it</h2>
-<p class="case"><b><a href="../../#puppetmaster-331">Puppetmaster</a></b>, <span class="status fixed"><span aria-hidden="true">●</span> Fixed, checked</span>. A step set to be retried after a failure is never retried. Found in v1.56.3. Fixed in <a href="https://github.com/professorpalmer/Puppetmaster/releases/tag/v1.57.1">v1.57.1</a>. Last checked on v1.57.3, Dec 24, 2026: passed 2 of 2, trial. Issue <a href="https://github.com/professorpalmer/Puppetmaster/issues/331">#331</a>, reported by me.</p>
-<p>The runs are linked in the table, in the details of the row.</p>
+<p class="case"><b><a href="../../systems/puppetmaster/#puppetmaster-331">Puppetmaster</a></b>, <span class="st fixed"><i class="mk" aria-hidden="true"></i>Fixed, checked</span>. A step set to be retried after a failure is never retried. Found in v1.56.3. Fixed in <a href="https://github.com/professorpalmer/Puppetmaster/releases/tag/v1.57.1">v1.57.1</a>. Last checked on v1.57.3, Dec 24, 2026: passed 2 of 2, trial. Issue <a href="https://github.com/professorpalmer/Puppetmaster/issues/331">#331</a>, reported by me.</p>
+<p>All runs are linked on the page of the system.</p>
 <h2>Read more</h2>
 <ul><li><a href="https://github.com/professorpalmer/Puppetmaster/blob/v1.57.3/docs/FAILURE_POLICY.md">The rules for failures in Puppetmaster</a></li><li><a href="../finished-work-runs-again/">Finished work runs again</a>: when a step runs more often than you want</li></ul>
 </div>
 </main>
-<footer><div class="text">
-<p class="soft">Most tests use a scripted worker in place of the model, on one Mac. A few runs show that something happens; they are not a rate. The test tool and the runs behind this page are in <a href="https://github.com/albedoweb/fault-lab">fault-lab</a>.</p>
-<p class="soft"><a href="../../">All problems and the table</a> · <a href="../../#send">Send me your system to test</a></p>
+<footer class="wrap pfoot"><div class="text">
+<p>Most tests use a scripted worker in place of the model, on one Mac. A few runs show that something happens; they are not a rate. The test tool and the runs behind this page are in <a href="https://github.com/albedoweb/fault-lab">fault-lab</a>.</p>
+<p><a href="../../">All tests, types of failure and systems</a></p>
 </div></footer>
 <script>
 if (location.hostname === 'faults.albedoweb.com') {

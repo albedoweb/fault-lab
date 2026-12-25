@@ -1,0 +1,33 @@
+<section class="sq-block" id="tested" aria-labelledby="sq-h">
+  <h2 id="sq-h">Every test as one square</h2>
+  <p class="sq-sub">One square is one test: one fault on one system in one setting. <span class="sq-js-only sq-hint">Click a square for the details.</span></p>
+
+  <div class="sq-top sq-js-only">
+    <fieldset class="sq-seg">
+      <legend class="sq-lab">Group by</legend>
+      <label><input type="radio" name="sq-by" value="fault" checked><span>Type of failure</span></label>
+      <label><input type="radio" name="sq-by" value="system"><span>System</span></label>
+      <label><input type="radio" name="sq-by" value="result"><span>Result</span></label>
+      <label><input type="radio" name="sq-by" value="round"><span>Round</span></label>
+    </fieldset>
+    <button type="button" class="sq-more" aria-expanded="false" aria-controls="sq-extra">Filter by system or round</button>
+  </div>
+  <div class="sq-extra sq-js-only" id="sq-extra" hidden>
+    <div class="sq-chips" role="group" aria-label="Show only these systems">{{SYS_CHIPS}}</div>
+    <div class="sq-chips" role="group" aria-label="Show only these rounds">{{ROUND_CHIPS}}</div>
+  </div>
+
+  <div class="sq-strip" data-by="fault">
+{{GROUPS}}
+  </div>
+
+  <div class="sq-foot">
+    <div class="sq-state">
+      <span class="sq-status" role="status" aria-live="polite">Not a ranking: the systems got different numbers of tests.</span>
+      <button type="button" class="sq-clear sq-js-only" hidden>Clear filters</button>
+    </div>
+    <div class="sq-chips sq-legend" role="group" aria-label="Key, and filter by result">{{RES_CHIPS}}</div>
+  </div>
+
+  <details class="sq-how"><summary>How to read this</summary><p>{{TOTAL}} tests: {{ROUND_WORDS}}. Each was run one to three times. The runs of a square show that something happens, not how often. The squares show the versions as tested in the two rounds; later fixes are in the block “Systems” below. The {{N_CONTROL}} control runs, where nothing was broken, are counted apart from “handled”. <span class="k"><i class="sq-sw r-h lt"></i>A marked corner: run again later, see the card.</span> Not handled does not mean a broken promise. The group “Checks and promises” is wider than the class “Promises that do nothing” in the drawings below: it also holds the tests of wrong “done” reports, rejections and approvals.</p></details>
+</section>

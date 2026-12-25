@@ -10,6 +10,10 @@ sys.path.insert(0, os.path.join(REPO, 'tracker'))
 import build  # noqa: E402
 import cells  # noqa: E402
 import check_releases  # noqa: E402
+import look  # noqa: E402
+import pages  # noqa: E402
+import squares  # noqa: E402
+import systems  # noqa: E402
 import versions  # noqa: E402
 
 CLASSES = ('Processes that live too long', 'Waiting and noticing', 'State after a restart', 'Two workers, one task',
@@ -75,15 +79,13 @@ class Data(unittest.TestCase):
     def test_written_files_are_current(self):
         rows = build.load()
         for path, text in build.outputs(rows):
-            with open(path, encoding='utf-8') as f:
-                self.assertEqual(f.read(), text)
+            with open(path, 'rb') as f:
+                self.assertEqual(f.read(), text if isinstance(text, bytes) else text.encode('utf-8'), path)
 
     def test_every_row_has_its_anchor(self):
-        text = build.page(build.load())
-        ids = re.findall(r'<tbody id="([^"]+)"', text)
-        self.assertEqual(sorted(ids), sorted(f['id'] for f in build.read_lines('findings.jsonl')))
-        self.assertIn('puppetmaster-332', ids)
-
+        text = dict(pages.outputs(build.load()))['']
+        for f in build.read_lines('findings.jsonl'):
+            self.assertEqual(text.count(' id="%s"' % f['id']), 1, f['id'])
 
     def test_open_first_then_newest_report(self):
         rows = build.load()
@@ -154,6 +156,40 @@ class Cells(unittest.TestCase):
         self.assertEqual({c['fault'] for c in self.pick(1)} - known, {'F13a', 'F13b', 'F13c', 'F14'})
 
 
+class Systems(unittest.TestCase):
+    """systems.json: the data of the pages of the systems."""
+
+    def setUp(self):
+        with open(systems.OUT) as f:
+            self.systems = f.read()
+        self.pages = json.loads(self.systems)['systems']
+
+    def test_file_is_what_the_data_gives(self):
+        self.assertEqual(self.systems, systems.text())
+
+    def test_systems_are_alphabetical_and_hold_every_cell(self):
+        names = [p['name'] for p in self.pages]
+        self.assertEqual(names, sorted(names, key=str.lower))
+        with open(cells.OUT) as f:
+            want = sorted(c['cell'] for c in json.load(f))
+        got = [c['cell'] for p in self.pages for group in [p['control']] + [f['cells'] for f in p['faults']] for c in group]
+        self.assertEqual(sorted(got), want)
+        self.assertEqual(sorted(f['id'] for p in self.pages for f in p['findings']), sorted(r['id'] for r in build.load()))
+
+    def test_a_missing_test_is_explained_and_was_not_run(self):
+        for p in self.pages:
+            run = {f['fault'] for f in p['faults']}
+            for m in p['not_tested']:
+                self.assertFalse(run & set(m['faults']), p['name'])
+                self.assertLessEqual(set(m['faults']), set(systems.EXPLAINED))
+            for q in p['promises']:
+                self.assertLessEqual(set(q['faults']), run, q['id'])
+
+    def test_links_into_the_repository_exist(self):
+        for path in set(re.findall(r'fault-lab/(?:tree|blob)/harness/([^"#]+)', self.systems)):
+            self.assertTrue(os.path.exists(os.path.join(REPO, path)), path)
+
+
 class Pages(unittest.TestCase):
     """The site as it is built: links between the pages, placeholders, figures."""
 
@@ -168,11 +204,12 @@ class Pages(unittest.TestCase):
                 if re.match(r'https?:|data:', target):
                     continue
                 path, _, anchor = target.partition('#')
+                path = path.partition('?')[0]
                 found = os.path.normpath(os.path.join(os.path.dirname(name), path)) if path else name
-                if path in ('', '.') or path.endswith('/'):
-                    found = name if not path else os.path.normpath(os.path.join(found, 'index.html'))
+                if path and (path.endswith('/') or path in ('.', '..')):
+                    found = os.path.normpath(os.path.join(found, 'index.html'))
                 self.assertIn(found, self.files, (name, target))
-                if anchor:
+                if anchor and '=' not in anchor and anchor != 'top':  # "#by=system&..." is a view of the squares, "#top" is known to browsers
                     self.assertIn('id="%s"' % anchor, self.files[found], (name, target))
 
     def test_only_the_visit_counter_loads_something_from_outside(self):
@@ -181,20 +218,86 @@ class Pages(unittest.TestCase):
         for name, text in self.pages.items():
             self.assertEqual(text.count(build.COUNTER + '\n</body>'), 1, name)
             rest = text.replace(build.COUNTER, '')
-            self.assertNotRegex(rest, r'<(script|iframe|link rel="(stylesheet|preload|preconnect))|@import|url\(', name)
+            self.assertNotRegex(rest, r'<iframe|rel="(preload|preconnect|dns-prefetch)|@import', name)
             self.assertNotRegex(rest, r'(src|srcset)="(https?:)?//', name)
+            self.assertNotRegex(rest, r'<link rel="stylesheet" href="(https?:)?//', name)
+        for name, text in self.files.items():
+            if name.endswith(('.css', '.html')):
+                for target in re.findall(r'url\(["\']?([^)"\']+)', text):
+                    self.assertRegex(target, r'^(#|data:|fonts/)', name)
+            if name.endswith('.js'):
+                self.assertNotRegex(text, r'\b(fetch|XMLHttpRequest|sendBeacon|WebSocket)\b|\bimport\b', name)
+
+    def test_the_fonts_are_in_the_site_with_their_licences(self):
+        css = self.files['look/page.css']
+        for name in re.findall(r'url\(fonts/([^)]+)\)', css):
+            self.assertEqual(self.files['look/fonts/' + name][:4], b'wOF2', name)
+        for name in look.LICENCES:
+            self.assertIn(b'SIL OPEN FONT LICENSE', self.files['look/fonts/' + name].upper(), name)
+
+    def test_the_menu_is_on_every_page_and_has_the_only_request_button(self):
+        for name, text in self.pages.items():
+            menu = re.search(r'<nav class="menu".*?</nav>', text, re.S).group(0)
+            self.assertEqual(re.findall(r'<li><a [^>]*href="[^"]*#(\w+)"', menu), [block for block, _ in look.MENU], name)
+            self.assertIn(look.REQUEST, menu, name)
+            # the same button stands twice, in the row for phones and in the menu; the styles show one of them
+            phone = re.search(r'<div class="mhead wrap">.*?</div>', text, re.S).group(0)
+            self.assertIn(look.REQUEST, phone, name)
+            self.assertNotIn('/issues/new', text.replace(phone, '').replace(menu, ''), name)
+        form = look.REQUEST.partition('template=')[2]
+        self.assertTrue(os.path.exists(os.path.join(REPO, '.github', 'ISSUE_TEMPLATE', form)))
+
+    def test_every_page_is_in_the_sitemap(self):
+        listed = re.findall(r'<loc>([^<]+)</loc>', self.files['sitemap.xml'])
+        self.assertEqual(sorted(listed), sorted(build.URL + name[:-len('index.html')] for name in self.pages))
+
+    def test_a_placeholder_stops_the_build(self):
+        with self.assertRaises(ValueError):
+            look.page('', 'x', 'x', '<p>[text: what it is]</p>')
+
+    def test_the_mark_is_one_switch(self):
+        old = look.MARK
+        try:
+            look.MARK = 'vermilion'
+            plain = look.page('', 'x', 'x', '<p>y</p>')
+            look.MARK = 'tape'
+            tape = look.page('', 'x', 'x', '<p>y</p>')
+        finally:
+            look.MARK = old
+        self.assertIn('<html lang="en">', plain)
+        self.assertIn('<html lang="en" class="mark-tape">', tape)
 
     def test_problem_pages_are_complete(self):
         for p in build.problems():
             text = self.pages[os.path.join('problems', p['slug'], 'index.html')]
-            url = build.URL + 'problems/%s/' % p['slug']
             self.assertNotRegex(text, r'\*\*|```|\[(picture|cases)')
-            self.assertIn('<link rel="canonical" href="%s">' % url, text)
-            self.assertIn('<loc>%s</loc>' % url, self.files['sitemap.xml'])
+            self.assertEqual(text.count('<figure'), p['text'].count('[picture: '), p['slug'])
+            self.assertIn('<link rel="canonical" href="%sproblems/%s/">' % (build.URL, p['slug']), text)
             self.assertIn('href="problems/%s/"' % p['slug'], self.pages['index.html'])
             self.assertTrue(os.path.exists(os.path.join(build.SITE, 'problems', p['slug'], 'preview.png')), p['slug'])
             self.assertLessEqual(len(p['description']), 160)
-            self.assertNotRegex(re.sub(r'<(style|pre)>.*?</\1>', '', text, flags=re.S), r'\b[FC]\d+[a-z]?\b')
+
+    def test_the_home_page_has_its_three_blocks_and_old_addresses(self):
+        text, rows = self.pages['index.html'], build.load()
+        at = [text.index('<section class="blk" id="%s"' % block) for block, _ in look.MENU]
+        self.assertEqual(at, sorted(at))
+        for old in ('problems', 'table'):
+            self.assertEqual(text.count('id="%s"' % old), 1, old)
+        for r in rows:
+            self.assertGreater(text.index('<li id="%s">' % r['id']), at[2])
+        names = [re.sub(r'<[^>]+>', '', n) for n in re.findall(r'<section class="srow"><h3><a [^>]*>(.*?)</a>', text)]
+        self.assertEqual(names, sorted((s['name'] for s in build.read_lines('systems.jsonl')), key=str.lower))
+        self.assertEqual(len(re.findall('class="tilea"', text)), len(build.problems()))
+
+    def test_the_home_page_repeats_every_square_once(self):
+        text = self.pages['index.html']
+        self.assertEqual(text.count('<a tabindex="-1" class="sq '), len(squares.load()))
+        self.assertEqual(text.count('<a class="sq '), len(squares.load()))
+
+    def test_no_page_shows_a_code_of_a_fault(self):
+        for name, text in self.pages.items():
+            seen = re.sub(r'<(style|pre|script|svg)\b.*?</\1>|<[^>]+>', ' ', text, flags=re.S)
+            self.assertNotRegex(seen, r'\bF\d+[a-z]?\b|\*\*', name)
 
     def test_every_class_is_used_and_described(self):
         listed = [c['class'] for c in build.read_lines(os.path.join('problems', 'classes.jsonl'))]

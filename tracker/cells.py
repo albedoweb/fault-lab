@@ -27,11 +27,60 @@ PREFIX = (('counted-owl-', 'openworker-linux:'), ('counted-ow-', 'openworker:'),
           ('counted-hd-', 'hermes-dag:'), ('counted-multica-', 'multica:'))
 
 UNREACHABLE = ('The normal setup does not let this happen. One run forced it from outside; it is not a result.')
+STALL = "Nothing was reported as done, but no error was reported either: the run stood still until my watch time ended."
+TWO = "I killed two processes for this: the coordinator and the process that runs the worker. One kill does not cause it."
+NORETRY = "By default nothing was tried again, so there was no second delivery to test."
+HOUR = "The retries are limited per hour, they do not stop for good: Paperclip allows a new series in the next hour."
+LOST = "The old worker survived and finished its work. The issue says done, and Paperclip's record of that run says failed (`process_lost`)."
+SERVER = "In Paperclip this process is the server itself."
+TURN = "Here the child ends its turn with plain text and no tool call. OpenWorker has no separate call for “done”."
+TWICE = "Here the lead starts the same child twice. A child has no call to report that it is done."
+WAIT = "The approval held: nothing ran before the answer. But the lead's wait call returns at once while the child waits (issue #1074)."
+PLAIN = "The ordinary child was stopped. Only the two that left the group survived."
 NOTES = {
+    'hermes-dag:f1': "Here the crash is in a tool process of the child agent. The child agents are threads inside Hermes, so to kill one is to kill the coordinator.",
+    'hermes-dag:f2': "All child processes were stopped, but only after about 181 s. The limit of 180 s that Hermes has for its terminal tool ended the attempt, not the limit of 20 s.",
+    'hermes-dag:f11': "Here the lead reports the same step twice (`settle`). A child cannot report to the task graph itself.",
+    'openworker:f5a-stamp': "Here the model sends a garbage stream to the child.",
+    'openworker-linux:f7-stamp': STALL,
+    'openworker-linux:f7-stamp-rec-none': STALL,
+    'openworker-linux:f12a-stamp': "A child has no call to report that it is done, so it cannot report late. One forced run ended without a result.",
+    'pm.f1': "The crash was seen at once and the task was marked as failed. It was not given to another worker and not tried again.",
+    'pm.f2.plain': "The ordinary child survived too, not only the two that left the group.",
+    'pm.f12b': TWO,
+    'pm.f12b.cli': TWO,
+    'pm.f18': NORETRY,
+    'pm.f18.key': NORETRY,
+    'pc.f8': HOUR,
+    'hd.f7': "Finished work did not run again. The run stopped and waited for the lead to look at the result.",
+    'pc.f19': HOUR,
+    'pc.f19.hour': "7 starts in the first 164 s, then none until minute 60, then 6 more.",
+    'pc.f7': LOST,
+    'pc.f17': LOST,
+    'pc.f12a.group': "The old worker was stopped at the time limit, before it could report late. A late report was not tested.",
+    'pc.f12b.group': "The old worker was stopped at the time limit, before it could write late. A late write was not tested.",
+    'mul.f12a': "The old agent never reported late in these runs. A late report was not tested.",
+    'mul.f12b': "The old agent never wrote late in these runs. A late write was not tested.",
+    'pc.f16': SERVER,
+    'pc.f16.limit': SERVER,
+    'pc.f16.graceful': SERVER,
+    'pc.f15b': "The stuck worker prints nothing. Paperclip watches for silence.",
+    'openworker:f5b-stamp': TURN,
+    'openworker:f5b-check': TURN,
+    'ow.f5b': TURN,
+    'openworker:f11-stamp': TWICE,
+    'openworker:f11-check': TWICE,
+    'openworker:f10-check': WAIT,
+    'openworker:f10-stamp': WAIT,
+    'openworker:f10-stamp-ap-only': WAIT,
+    'hk.f2.plain': PLAIN,
+    'mul.f2.plain': PLAIN,
+    'pc.f2.plain': PLAIN,
     'hermes-kanban:f6-check': 'In this run the two workers never overlapped, so nothing could be lost. In three later runs they did, and a line was lost each time.',
     'hermes-dag:f7': 'In one of the three runs the coordinator did not continue, so the restart was not tested there. Three later runs were not handled either.',
     'openworker-linux:f12b-stamp': 'The late write comes from a process that left the group of its worker.',
-    'pm.f15a': 'This holds when the healthy worker starts first. In two trial runs with the other order, the healthy worker was left hanging.',
+    'pm.f15a': 'This holds when the healthy worker starts first. In two trial runs with the other order, the healthy worker was left hanging. '
+              'I froze the process that runs the worker; in Paperclip I froze the worker itself, so the two tests are not the same.',
 }
 
 
@@ -65,7 +114,7 @@ def entry(rnd, cell, role, records, verdicts, promise=None):
             'cls': first['class'], 'role': role, 'promise': promise,
             'result': next(w for w in WORST if outcomes[w]), 'outcomes': {w: outcomes[w] for w in WORST if outcomes[w]},
             'verdicts': dict(sorted(Counter(verdicts).items())), 'runs': [r['evidence'] for r in records],
-            'later': None, 'note': UNREACHABLE if first['construct'] else NOTES.get(cell)}
+            'later': None, 'note': NOTES.get(cell) or (UNREACHABLE if first['construct'] else None)}
 
 
 def cells():

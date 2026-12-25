@@ -1,0 +1,146 @@
+"""squares.py: every cell of cells.json as one square, for the home page and the pages of the systems.
+
+The look is in look/squares.css, the behaviour in look/squares.js, the frame in look/squares.html. The words and the counts come from here.
+"""
+import html
+import json
+import os
+
+from names import NAME, setting, split_version
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FAMILIES = [
+    ('long', 'Processes that live too long', ['F2', 'F16']),
+    ('wait', 'Waiting and noticing', ['F1', 'F15a', 'F15b']),
+    ('restart', 'State after a restart', ['F7', 'F7a', 'F7b', 'F17']),
+    ('two', 'Two workers, one task', ['F6', 'F11', 'F12a', 'F12b', 'F18']),
+    ('checks', 'Checks and promises', ['F3', 'F4a', 'F4b', 'F5a', 'F5b', 'F8', 'F9', 'F10', 'F19']),
+    ('access', 'Access', ['F13a', 'F13b', 'F13c', 'F14']),
+    ('control', 'Control runs', ['none']),
+]
+FAULT_NAME = dict(NAME, none='Nothing broken (control run)')
+SYSTEM_NAME = {'hermes-dag': 'oh-my-hermes', 'hermes-kanban': 'Hermes Agent', 'multica': 'Multica', 'openworker': 'OpenWorker',
+               'paperclip': 'Paperclip', 'puppetmaster': 'Puppetmaster'}
+PLATFORM_NAME = {'macos': 'macOS', 'linux': 'Linux'}
+# id, value in cells.json, name, css class. A control run is drawn and counted apart, so that it does not add to "handled".
+RESULTS = [
+    ('handled', 'handled', 'Handled', 'r-h'),
+    ('stopped', 'stopped', 'Stopped', 'r-s'),
+    ('warned', 'warned', 'Warned only', 'r-w'),
+    ('not-handled', 'not handled', 'Not handled', 'r-n'),
+    ('no-result', 'no result', 'No result', 'r-x'),
+    ('control', None, 'Control runs', 'r-c'),
+]
+RES_ID = {r[1]: r[0] for r in RESULTS if r[1]}
+RES_NAME = {r[0]: r[2] for r in RESULTS}
+RES_CLS = {r[0]: r[3] for r in RESULTS}
+PROMISE = {'broken': 'The documentation promised this.', 'not promised': 'The documentation did not promise this.',
+           'opt-in': 'This works only with an option turned on.'}
+ROLE = {'not reachable': 'Not reachable: the normal setup does not let this fault happen.',
+        'extra': 'Extra test, run once.', 'control': 'Control run: nothing was broken.'}
+
+esc = html.escape
+
+
+def outcomes(o):
+    return {RES_ID[k]: v for k, v in o.items()}
+
+
+def version_name(system, version):
+    own, host = split_version(system, version)
+    return '%s with %s' % (own, host) if host else own
+
+
+def load():
+    """The cells in the order of the squares: the index of a cell is its number on every page."""
+    with open(os.path.join(HERE, 'cells.json'), encoding='utf-8') as f:
+        raw = json.load(f)
+    family = {f: fid for fid, _, faults in FAMILIES for f in faults}
+    order = [f for _, _, faults in FAMILIES for f in faults]
+    cells = []
+    for i, c in enumerate(raw):
+        role = c['role']
+        cell = {'r': c['round'], 's': c['system'], 'v': version_name(c['system'], c['version']), 'p': c['platform'], 'f': c['fault'],
+                'g': family[c['fault']], 'w': setting(c) or '',
+                'x': 'control' if role == 'control' else RES_ID[c['result']],  # what is drawn, filtered and grouped
+                'cx': RES_ID[c['result']],                                     # the counted result
+                'c': outcomes(c['outcomes']), 'u': c['runs']}
+        if role in ROLE:
+            cell['ro'] = role
+        if c['promise']:
+            PROMISE[c['promise']]
+            cell['pr'] = c['promise']
+        if c['note']:
+            cell['n'] = c['note']
+        if c['later']:
+            cell['l'] = {'x': RES_ID[c['later']['result']], 'c': outcomes(c['later']['outcomes']), 'u': c['later']['runs']}
+        cells.append(((order.index(c['fault']), SYSTEM_NAME[c['system']].lower(), c['round'], i), cell))
+    return [cell for _, cell in sorted(cells, key=lambda x: x[0])]
+
+
+def runs_phrase(x, oc):
+    """The same wording as runsPhrase() in look/squares.js."""
+    total = sum(oc.values())
+    if list(oc) == [x]:
+        return '%s in the one run' % RES_NAME[x] if total == 1 else '%s in %d of %d runs' % (RES_NAME[x], total, total)
+    parts = ['%s in %d' % (RES_NAME[k].lower(), v) for k, v in sorted(oc.items(), key=lambda kv: -kv[1])]
+    return 'Counted as %s: %s of %d run%s' % (RES_NAME[x].lower(), ', '.join(parts), total, '' if total == 1 else 's')
+
+
+def square(i, c, base):
+    label = '%s %s: %s. %s%s.%s' % (
+        SYSTEM_NAME[c['s']], c['v'], FAULT_NAME[c['f']], 'Control run. ' if c['x'] == 'control' else '', runs_phrase(c['cx'], c['c']),
+        ' Later runs: %s.' % runs_phrase(c['l']['x'], c['l']['c']).lower() if c.get('l') else '')
+    return '<a class="sq %s%s" data-i="%d" href="%s" aria-label="%s" title="%s"></a>' % (
+        RES_CLS[c['x']], ' lt' if c.get('l') else '', i, esc(base + c['u'][0]), esc(label), esc(label))
+
+
+def strip(cells, wanted, base):
+    """A still strip: each square is a link to its first run, with the full sentence as its name."""
+    return '<div class="sq-block sqs">%s</div>' % ''.join(square(i, c, base) for i, c in enumerate(cells) if wanted(c))
+
+
+def small_strip(cells, wanted, base):
+    """The same in small, as a repeat of squares that the page already has: the Tab key passes over them."""
+    return strip(cells, wanted, base).replace('sq-block sqs', 'sq-block sqs sm').replace('<a class="sq', '<a tabindex="-1" class="sq')
+
+
+def legend():
+    return '<p class="sq-block leg">%s</p>' % ''.join('<span><i class="sq-sw %s"></i>%s</span>' % (r[3], r[2]) for r in RESULTS)
+
+
+def chips(dim, items):
+    return ''.join(
+        '<button type="button" class="sq-chip" data-dim="%s" data-val="%s" aria-pressed="false" disabled>%s<span class="t">%s</span> '
+        '<span class="n">%d</span></button>' % (dim, esc(str(val)), mark, esc(name), n) for val, name, n, mark in items if n)
+
+
+def js(data):
+    return json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+
+
+def block(cells, base):
+    """The block of the home page: the markup and the data for look/squares.js."""
+    def count(key, value):
+        return sum(1 for c in cells if c[key] == value)
+    rounds = sorted({c['r'] for c in cells})
+    systems = sorted({c['s'] for c in cells}, key=lambda s: SYSTEM_NAME[s].lower())
+    groups = []
+    for fid, name, _ in FAMILIES:
+        if count('g', fid):
+            groups.append('<section class="sq-g" aria-labelledby="sq-g-%s"><h3 id="sq-g-%s"><span class="gn">%s</span> <span class="gc">%d</span></h3>'
+                          '<div class="sqs">%s</div></section>' % (fid, fid, esc(name), count('g', fid), ''.join(
+                              square(i, c, base) for i, c in enumerate(cells) if c['g'] == fid)))
+    meta = {'base': base, 'fam': [{'id': f[0], 'name': f[1]} for f in FAMILIES], 'fault': FAULT_NAME, 'sys': {s: SYSTEM_NAME[s] for s in systems},
+            'platform': PLATFORM_NAME, 'res': [{'id': r[0], 'name': r[2], 'cls': r[3]} for r in RESULTS], 'promise': PROMISE, 'role': ROLE}
+    with open(os.path.join(HERE, 'look', 'squares.html'), encoding='utf-8') as f:
+        out = f.read()
+    for key, value in {
+        'TOTAL': str(len(cells)), 'ROUND_WORDS': ', '.join('%d from round %d' % (count('r', r), r) for r in rounds), 'N_CONTROL': str(count('x', 'control')),
+        'RES_CHIPS': chips('result', [(r[0], r[2], count('x', r[0]), '<i class="sq-sw %s"></i>' % r[3]) for r in RESULTS]),
+        'SYS_CHIPS': chips('system', [(s, SYSTEM_NAME[s], count('s', s), '') for s in systems]),
+        'ROUND_CHIPS': chips('round', [(r, 'Round %d' % r, count('r', r), '') for r in rounds]), 'GROUPS': '\n'.join(groups),
+    }.items():
+        out = out.replace('{{%s}}' % key, value)
+    data = '<script type="application/json" id="sq-meta">%s</script>\n<script type="application/json" id="sq-data">%s</script>' % (js(meta), js(cells))
+    return out, data
