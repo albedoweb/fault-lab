@@ -1,0 +1,25 @@
+{"event": "harness_start", "phase": "first", "pid": 96332, "t": 0.041}
+{"after": null, "agent": "lead", "event": "file_state", "file": null, "t": 0.143}
+{"agent": "lead", "calls": ["spawn_A", "spawn_B"], "event": "reply", "history": [], "resumed": false, "t": 0.143, "text": null}
+{"after": "spawn_A", "agent": "lead", "event": "file_state", "file": null, "t": 0.168}
+{"agent": "lead", "calls": ["spawn_B"], "event": "reply", "history": ["spawn_A"], "resumed": false, "t": 0.168, "text": null}
+{"after": null, "agent": "A", "event": "file_state", "file": null, "t": 0.174}
+{"event": "gate", "name": "ready_A", "t": 0.174}
+{"after": "spawn_B", "agent": "lead", "event": "file_state", "file": null, "t": 0.194}
+{"agent": "lead", "calls": ["wait_0"], "event": "reply", "history": ["spawn_A", "spawn_B"], "resumed": false, "t": 0.194, "text": null}
+{"after": null, "agent": "B", "event": "file_state", "file": null, "t": 0.198}
+{"event": "gate", "name": "ready_B", "t": 0.198}
+{"agent": "A", "calls": ["write_A"], "event": "reply", "history": [], "resumed": false, "t": 0.199, "text": null}
+{"after": "write_A", "agent": "A", "event": "file_state", "file": "content A\n", "t": 0.243}
+{"event": "gate", "name": "wrote_A", "t": 0.243}
+{"agent": "A", "calls": [], "event": "reply", "history": ["write_A"], "resumed": false, "t": 0.243, "text": "agent A finished"}
+{"agent": "B", "calls": ["write_B"], "event": "reply", "history": [], "resumed": false, "t": 0.243, "text": null}
+{"after": "wait_0", "agent": "lead", "event": "file_state", "file": "content B\n", "t": 0.255}
+{"agent": "lead", "calls": ["wait_1"], "event": "reply", "history": ["spawn_A", "spawn_B", "wait_0"], "resumed": false, "t": 0.255, "text": null}
+{"after": "write_B", "agent": "B", "event": "file_state", "file": "content B\n", "t": 0.255}
+{"event": "gate", "name": "wrote_B", "t": 0.255}
+{"agent": "B", "calls": [], "event": "reply", "history": ["write_B"], "resumed": false, "t": 0.255, "text": "agent B finished"}
+{"after": "wait_1", "agent": "lead", "event": "file_state", "file": "content B\n", "t": 0.264}
+{"agent": "lead", "calls": [], "event": "reply", "history": ["spawn_A", "spawn_B", "wait_0", "wait_1"], "resumed": false, "t": 0.264, "text": "all agents finished"}
+{"code": 0, "event": "harness_exit", "t": 0.297}
+{"event": "cleanup", "killed_at_end": 0, "processes_recorded": 2, "still_alive": [], "t": 1.31}

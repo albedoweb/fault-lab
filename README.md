@@ -31,6 +31,9 @@ December 6 apply to new runs only; read-only re-readings of the counted runs are
 
 What was found, what is fixed and on which version that was checked: [`tracker/FINDINGS.md`](tracker/FINDINGS.md).
 
+Trial runs after round 2, not counted: `trials/2026-12-25/` (Puppetmaster and Paperclip, two open reports) and
+`coding-harnesses/` (Claude Code, Codex CLI, Pi, OpenCode and Gemini CLI after a kill and resume).
+
 To repeat a cell: `REPRODUCE.md`. The full working journal: `NOTES.md`.
 
 **Send me your system to test!** Open an issue in [fault-lab](https://github.com/albedoweb/fault-lab/issues) with a link to it, and tell me what must never happen in it.

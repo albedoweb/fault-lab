@@ -1,0 +1,13 @@
+codex-cli 0.180.0
+22:45:36 start: codex exec (one exec script: 'echo DONE-A' and a 25 s sleep)
+22:45:37 side effect of the first command is there: a.log = ran
+22:45:42 kill -9 codex (pid 14014)
+--- session file lines that hold the output, after the kill:
+2026-12-25T06:45:36.769Z item_completed CommandExecution status=completed exit_code=0 output="DONE-A\n"
+--- resume:
+22:45:42 script output that the model was sent after resume:
+["aborted"]
+a.log lines now: 1
+stopped the left sleep
+scratch folder: ./scratch.spUCPo
+repro.sh: line 63: 14014 Killed: 9               ( codex go > "$S/first.log" 2>&1 )

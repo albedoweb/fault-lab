@@ -1,0 +1,13 @@
+codex-cli 0.180.0
+22:46:02 start: codex exec (one exec script: 'echo DONE-A' and a 1 s sleep)
+22:46:03 side effect of the first command is there: a.log = ran
+22:46:08 kill -9 codex (pid 14390)
+--- session file lines that hold the output, after the kill:
+2026-12-25T06:46:03.041Z item_completed CommandExecution status=completed exit_code=0 output="DONE-A\n"
+2026-12-25T06:46:04.059Z custom_tool_call_output  status=None exit_code=None output="l_token_count\\\":2,\\\"output\\\":\\\"DONE-A\\\\n\\\"}\"}, {\"type\": \"input_text\", \"text\": \"{\\\"chunk_id\\\":\\\"a2f39a\\\",\\\"wall_time_seconds\\\":0.865247291,\\\"exit_code\\\":0,\\\"original_token_count\\\":0,\\\"output\\\":\\\"\\\"}\"}]"
+--- resume:
+22:46:08 script output that the model was sent after resume:
+[[{"type": "input_text", "text": "Script completed\nWall time 1.0 seconds\nOutput:\n"}, {"type": "input_text", "text": "{\"chunk_id\":\"f8e099\",\"wall_time_seconds\":0.000003875,\"exit_code\":0,\"original_token_count\":2,\"output\":\"DONE-A\\n\"}"}, {"type": "input_text", "text": "{\"chunk_id\":\"a2f39a\",\"wall_time_seconds\":0.865247291,\"exit_code\":0,\"original_token_count\":0,\"output\":\"\"}"}]]
+a.log lines now: 1
+scratch folder: ./scratch.FLI7zP
+repro.sh: line 63: 14390 Killed: 9               ( codex go > "$S/first.log" 2>&1 )

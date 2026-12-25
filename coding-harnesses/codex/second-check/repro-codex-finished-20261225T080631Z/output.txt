@@ -1,0 +1,12 @@
+codex-cli 0.180.0
+00:06:32 start: codex exec (one exec script: 'echo DONE-A' and a 1 s sleep)
+00:06:33 side effect of the first command is there: a.log = ran
+00:06:38 kill -9 codex (pid 45867)
+--- session file lines that hold the output, after the kill:
+2026-12-25T08:06:32.648Z item_completed CommandExecution status=completed exit_code=0 output="DONE-A\n"
+2026-12-25T08:06:33.658Z custom_tool_call_output  status=None exit_code=None output="l_token_count\\\":2,\\\"output\\\":\\\"DONE-A\\\\n\\\"}\"}, {\"type\": \"input_text\", \"text\": \"{\\\"chunk_id\\\":\\\"3691a2\\\",\\\"wall_time_seconds\\\":0.858340292,\\\"exit_code\\\":0,\\\"original_token_count\\\":0,\\\"output\\\":\\\"\\\"}\"}]"
+--- resume:
+00:06:38 script output that the model was sent after resume:
+[[{"type": "input_text", "text": "Script completed\nWall time 1.0 seconds\nOutput:\n"}, {"type": "input_text", "text": "{\"chunk_id\":\"167a5b\",\"wall_time_seconds\":0.000003542,\"exit_code\":0,\"original_token_count\":2,\"output\":\"DONE-A\\n\"}"}, {"type": "input_text", "text": "{\"chunk_id\":\"3691a2\",\"wall_time_seconds\":0.858340292,\"exit_code\":0,\"original_token_count\":0,\"output\":\"\"}"}]]
+a.log lines now: 1
+scratch folder: ./scratch.QWGFAQ

@@ -1,0 +1,14 @@
+codex-cli 0.180.0
+22:45:18 start: codex exec (one exec script: 'echo DONE-A' and a 25 s sleep)
+22:45:19 side effect of the first command is there: a.log = ran
+22:45:24 kill -9 codex (pid 13837)
+--- session file lines that hold the output, after the kill:
+{"timestamp":"2026-12-25T06:45:18.998Z","ordinal":15,"type":"event_msg","payload":{"type":"item_completed","thread_id":"01a2abf2-62e8-7f81-8b94-37a083e590c2","turn_id":"01a2abf2-6356-7cd2-b89e-aa537845871b","item":{"type":"CommandExecution","id":"exec-18ee4a1f-3715-46e9-9b10-39041bbe3a9c","process_id":"34280","command":["/bin/zsh","-lc","echo ran >> a.log; echo DONE-A"],"cwd":"file://<LAB>/runs/repro-codex-running-20261225T064517Z/work/scratch.UW8fER/work","parsed_cmd":[{"type":"unknown","cmd":"echo ran >> a.log; echo DONE-A"}],"source":"unified
+--- resume:
+22:45:24 script output that the model was sent after resume:
+["aborted"]
+a.log lines now: 1
+stopped the left sleep
+scratch folder: ./scratch.UW8fER
+repro.sh: line 63: 13837 Killed: 9               ( codex go > "$S/first.log" 2>&1 )
+repro.sh: line 79: 13810 Terminated: 15          "$PYTHON" "$HERE/fake.py" "$PORT" "$S/requests.jsonl" "$MODE" > "$S/fake.log" 2>&1
