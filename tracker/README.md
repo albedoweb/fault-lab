@@ -43,7 +43,8 @@ GitHub Pages serves branch `gh-pages`, which holds only the content of `tracker/
 
 ```
 python3 tracker/build.py --check
-git push origin "$(git subtree split --prefix tracker/site):refs/heads/gh-pages"
+git fetch origin
+git push origin "$(git commit-tree "$(git rev-parse HEAD:tracker/site)" -p origin/gh-pages -m "Publish the findings site"):refs/heads/gh-pages"
 ```
 
 First time only, in this order: push `gh-pages`; in the repository settings, Pages, choose branch `gh-pages`, folder `/ (root)`,
