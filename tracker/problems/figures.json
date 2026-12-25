@@ -1,0 +1,22 @@
+{
+ "time-limit-dies-with-the-process": {
+  "problem": {"rows": [
+   {"label": "Normal", "boxes": [["Parent process", ["timer: stop after 30 s"], "plain"], ["Command", ["running"], "plain"], ["Stopped", ["by the timer"], "good"]]},
+   {"label": "The parent process is killed", "boxes": [["Killed", ["the timer died with it"], "dead"], ["Command", ["running"], "plain"], ["Still running", ["nobody counts the time"], "bad"]]}]},
+  "fix": {"rows": [{"label": "", "boxes": [["Worker", ["starts a command and", "writes a record of it"], "plain"], ["Worker is killed", ["its timer is gone, the", "command still runs"], "dead"], ["Supervisor", ["checks twice a second,", "sees the dead worker"], "plain"], ["Supervisor", ["reads the record and", "stops the command"], "good"]]}],
+   "record": {"title": "The record, a small file on disk", "text": "It stays when the worker dies.", "lines": ["command 4312, started 10:05:02", "worker  4310, started 10:05:01"]}}},
+ "child-processes-live-on": {
+  "problem": {"rows": [{"label": "", "boxes": [["Worker", ["starts a server in", "its own session"], "plain"], ["Time limit", ["the system stops the", "worker and its group"], "dead"], ["Retry", ["a new worker starts", "the task again"], "plain"], ["Old server", ["still running next", "to the new worker"], "bad"]]}]},
+  "fix": {"rows": [{"label": "", "boxes": [["Every run", ["gets a mark that its", "children inherit"], "plain"], ["Time limit", ["the system looks for", "the group and the mark"], "plain"], ["Stopped", ["the worker and all", "children it found"], "good"], ["Retry", ["starts only", "after that"], "good"]]}]}},
+ "wait-returns-at-once": {
+  "problem": {"rows": [{"label": "", "boxes": [["Child agent", ["waits for a yes", "from a person"], "plain"], ["Lead agent", ["asks to wait for the", "child, up to 20 s"], "plain"], ["Answer at once", ["\"waiting\", nothing", "has changed"], "bad"], ["Lead asks again", ["one more model call,", "28 times in a minute"], "bad"]]}]}},
+ "finished-work-runs-again": {
+  "problem": {"rows": [{"label": "", "boxes": [["Step A", ["is finished, its", "result is on disk"], "plain"], ["Coordinator", ["is killed before it", "accepts the result"], "dead"], ["Restart", ["A was given out and", "never came back"], "plain"], ["Step A again", ["the same work", "a second time"], "bad"]]}]},
+  "fix": {"rows": [{"label": "", "boxes": [["Step A", ["is finished, its", "result is on disk"], "plain"], ["Coordinator", ["is killed before it", "accepts the result"], "dead"], ["Restart", ["looks for the", "result of A first"], "plain"], ["Lead", ["checks the result,", "A does not run again"], "good"]]}]}},
+ "second-agent-on-the-same-task": {
+  "problem": {"rows": [{"label": "", "boxes": [["First agent", ["works on the task"], "plain"], ["Coordinator", ["is killed, the first", "agent works on"], "dead"], ["Restart", ["the run counts as failed,", "the task starts again"], "plain"], ["Two agents", ["on the same task", "at the same time"], "bad"]]}]},
+  "fix": {"rows": [{"label": "", "boxes": [["Coordinator", ["writes a record of", "every agent it starts"], "plain"], ["Coordinator", ["is killed, the first", "agent works on"], "dead"], ["Restart", ["reads the records, stops", "the agents that are left"], "plain"], ["New agent", ["the only one", "on the task"], "good"]]}]}},
+ "retry-never-happens": {
+  "problem": {"rows": [{"label": "", "boxes": [["Setting", ["try again", "two times"], "plain"], ["Step", ["fails once"], "plain"], ["Job", ["is closed", "as failed"], "bad"], ["Setting", ["is never", "looked at"], "dead"]]}]},
+  "fix": {"rows": [{"label": "", "boxes": [["Setting", ["try again", "two times"], "plain"], ["Step", ["fails"], "plain"], ["Setting", ["is applied: the step", "starts again"], "good"], ["Job", ["is closed only", "after that"], "good"]]}]}}
+}

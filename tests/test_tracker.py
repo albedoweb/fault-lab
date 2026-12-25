@@ -98,6 +98,46 @@ class Data(unittest.TestCase):
         self.assertEqual(text, '2 found 1 fixed and checked 1 open')
 
 
+class Pages(unittest.TestCase):
+    """The site as it is built: links between the pages, placeholders, figures."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.files = {os.path.relpath(path, build.SITE): text for path, text in build.outputs(build.load())}
+        cls.pages = {name: text for name, text in cls.files.items() if name.endswith('.html')}
+
+    def test_every_link_and_picture_inside_the_site_exists(self):
+        for name, text in self.pages.items():
+            for target in re.findall(r'(?:href|src|srcset)="([^"]+)"', text):
+                if re.match(r'https?:|data:', target):
+                    continue
+                path, _, anchor = target.partition('#')
+                found = os.path.normpath(os.path.join(os.path.dirname(name), path)) if path else name
+                if path in ('', '.') or path.endswith('/'):
+                    found = name if not path else os.path.normpath(os.path.join(found, 'index.html'))
+                self.assertIn(found, self.files, (name, target))
+                if anchor:
+                    self.assertIn('id="%s"' % anchor, self.files[found], (name, target))
+
+    def test_problem_pages_are_complete(self):
+        for p in build.problems():
+            text = self.pages[os.path.join('problems', p['slug'], 'index.html')]
+            url = build.URL + 'problems/%s/' % p['slug']
+            self.assertNotIn('<script', text)
+            self.assertNotRegex(text, r'\*\*|```|\[(picture|cases)')
+            self.assertIn('<link rel="canonical" href="%s">' % url, text)
+            self.assertIn('<loc>%s</loc>' % url, self.files['sitemap.xml'])
+            self.assertIn('href="problems/%s/"' % p['slug'], self.pages['index.html'])
+            self.assertTrue(os.path.exists(os.path.join(build.SITE, 'problems', p['slug'], 'preview.png')), p['slug'])
+            self.assertLessEqual(len(p['description']), 160)
+            self.assertNotRegex(re.sub(r'<(style|pre)>.*?</\1>', '', text, flags=re.S), r'\b[FC]\d+[a-z]?\b')
+
+    def test_every_class_is_used_and_described(self):
+        listed = [c['class'] for c in build.read_lines(os.path.join('problems', 'classes.jsonl'))]
+        self.assertEqual(listed, list(CLASSES))
+        self.assertEqual(set(listed), {p['class'] for p in build.problems()})
+
+
 class Status(unittest.TestCase):
     def status(self, f, *checks):
         a = build.assess(f, list(checks))

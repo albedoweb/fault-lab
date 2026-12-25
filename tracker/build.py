@@ -4,7 +4,7 @@
     python3 tracker/build.py            # write them
     python3 tracker/build.py --check    # exit 1 when a written file differs from the data
 
-Input: findings.jsonl, checks.jsonl (lines are only added), releases.json (from check_releases.py). The status is worked out
+Input: findings.jsonl, checks.jsonl (lines are only added), releases.json (from check_releases.py), problems/. The status is worked out
 here and is written in no data file. The same input gives the same bytes. Standard library only.
 """
 import datetime
@@ -17,6 +17,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
+import catalog  # noqa: E402
 import versions  # noqa: E402
 
 GITHUB = 'https://github.com/albedoweb/fault-lab'
@@ -197,7 +198,7 @@ def run_links(check):
 
 def html_row(r):
     last = r['last']
-    status = '<span class="status %s"><span aria-hidden="true">%s</span> %s</span>' % (CLASS[r['status']], MARK[r['status']], e(r['status']))
+    status = status_mark(r)
     if r['fixed_in']:
         status += '<br>' + link(r['fixed_in']['url'], r['fixed_in']['version'])
         status += '<small>%s after the report</small>' % duration(r['hours'])
@@ -278,6 +279,14 @@ code{font:0.92em ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
 dt{font-weight:650}
 dd{margin:0 0 10px}
 footer{padding-bottom:64px}
+h3{font-size:18px;margin:28px 0 4px}
+.problem{margin:14px 0 14px;padding-left:16px;border-left:3px solid var(--line)}
+.problem p{margin:0 0 4px}
+.problem b{font-weight:650}
+pre{margin:10px 0 16px;padding:12px 14px;background:#f6f8fa;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.5}
+figure{margin:20px 0 24px}
+figure img{display:block;width:100%;height:auto}
+.case{margin:0 0 16px}
 @media (max-width:1100px){
  table,tbody,tr,td,tbody th{display:block}
  thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -297,8 +306,90 @@ footer{padding-bottom:64px}
  main{padding-top:28px}
  h1{font-size:27px}
  .index{font-size:19px}
+ figure img{max-width:400px}
 }
 '''
+
+
+def head(title, description, url, image=None):
+    out = ['<!DOCTYPE html>', '<html lang="en">', '<head>', '<meta charset="utf-8">',
+           '<meta name="viewport" content="width=device-width, initial-scale=1">',
+           '<title>%s</title>' % e(title), '<meta name="description" content="%s">' % e(description),
+           '<link rel="canonical" href="%s">' % url, '<meta property="og:type" content="%s">' % ('article' if image else 'website'),
+           '<meta property="og:site_name" content="Albedo Lab">', '<meta property="og:url" content="%s">' % url,
+           '<meta property="og:title" content="%s">' % e(title), '<meta property="og:description" content="%s">' % e(description)]
+    if image:
+        out += ['<meta property="og:image" content="%s">' % image, '<meta property="og:image:width" content="1200">',
+                '<meta property="og:image:height" content="630">', '<meta property="og:image:alt" content="%s">' % e(title)]
+    out += ['<meta name="twitter:card" content="%s">' % ('summary_large_image' if image else 'summary'),
+            '<link rel="icon" href="data:,">', '<style>%s</style>' % CSS, '</head>', '<body>', '<main>']
+    return out
+
+
+def problems():
+    """The problems in the order of the classes, each with its text and figures."""
+    found = read_lines(os.path.join('problems', 'problems.jsonl'))
+    with open(os.path.join(HERE, 'problems', 'figures.json'), encoding='utf-8') as f:
+        figures = json.load(f)
+    for p in found:
+        with open(os.path.join(HERE, 'problems', p['slug'] + '.md'), encoding='utf-8') as f:
+            p['text'] = f.read()
+        p['figures'] = figures[p['slug']]
+    return found
+
+
+def status_mark(r):
+    return '<span class="status %s"><span aria-hidden="true">%s</span> %s</span>' % (CLASS[r['status']], MARK[r['status']], e(r['status']))
+
+
+def catalog_html(rows):
+    out = []
+    listed = problems()
+    for group in read_lines(os.path.join('problems', 'classes.jsonl')):
+        out += ['<h3>%s</h3>' % e(group['class']), '<p>%s</p>' % e(group['text'])]
+        for p in listed:
+            if p['class'] != group['class']:
+                continue
+            seen = ' · '.join('<span class="nw">%s: %s</span>' % (link('#' + r['id'], r['system']), status_mark(r)) for r in rows if r['problem'] == p['slug'])
+            out.append('<div class="problem"><p><b>%s</b></p><p>%s</p><p class="soft">%s</p></div>' % (
+                link('problems/%s/' % p['slug'], p['name']), e(p['card']), seen))
+    return out
+
+
+def case_html(r):
+    first, last = r['first'], r['last']
+    text = '<b>%s</b>, %s. %s ' % (link('../../#' + r['id'], r['system']), status_mark(r), code(r['what']))
+    text += 'Found in %s. ' % e(first['version'])
+    if r['fixed_in']:
+        text += 'Fixed in %s. ' % link(r['fixed_in']['url'], r['fixed_in']['version'])
+    text += 'Last checked on %s, %s: %s%s. ' % (e(last['version']), day(last['date']), e(result(last)), SHORT[last['kind']])
+    text += 'Issue %s, reported by %s.' % (link(r['report_url'], r['report']), 'me' if r['reported_by'] == 'us' else 'others')
+    return '<p class="case">%s</p>' % text
+
+
+def figure_html(p, kind):
+    figure = p['figures'][kind]
+    _, w, h = catalog.svg(figure, True)
+    _, pw, ph = catalog.svg(figure, False)
+    return ('<figure><picture><source media="(max-width:600px)" srcset="%s-phone.svg" width="%d" height="%d">'
+            '<img src="%s.svg" width="%d" height="%d" alt="%s"></picture></figure>' % (kind, pw, ph, kind, w, h, e(catalog.alt(figure))))
+
+
+def problem_page(p, rows):
+    url = URL + 'problems/%s/' % p['slug']
+    cases = [r for r in rows if r['problem'] == p['slug']]
+    blocks = {'cases': '\n'.join(case_html(r) for r in cases) + '\n<p>The runs are linked in the table, in the details of the row.</p>'}
+    for name, kind in (('picture: what happens', 'problem'), ('picture: the fix', 'fix')):
+        if kind in p['figures']:
+            blocks[name] = figure_html(p, kind)
+    out = head(p['name'] + ' · Faults in multi-agent systems', p['description'], url, url + 'preview.png')
+    out += ['<div class="text">', '<p class="soft">%s · %s</p>' % (link('../../', 'All problems and the table'), e(p['class'])),
+            '<h1>%s</h1>' % e(p['name']), catalog.text_html(p['text'], blocks), '</div>', '</main>', '<footer><div class="text">',
+            '<p class="soft">I test with a scripted worker in place of the model, on one Mac. A few runs show that something happens; '
+            'they are not a rate. The test tool and the runs behind this page are in %s.</p>' % link(GITHUB, 'fault-lab'),
+            '<p class="soft">%s · %s</p>' % (link('../../', 'All problems and the table'), link('../../#send', 'Send me your system to test')),
+            '</div></footer>', '</body>', '</html>']
+    return '\n'.join(out) + '\n'
 
 
 def page(rows):
@@ -306,14 +397,7 @@ def page(rows):
     parts = summary(rows)
     first, second = cells_tested()
     median = median_hours(rows)
-    out = ['<!DOCTYPE html>', '<html lang="en">', '<head>', '<meta charset="utf-8">',
-           '<meta name="viewport" content="width=device-width, initial-scale=1">',
-           '<title>%s</title>' % e(TITLE), '<meta name="description" content="%s">' % e(DESCRIPTION),
-           '<link rel="canonical" href="%s">' % URL, '<meta property="og:type" content="website">',
-           '<meta property="og:site_name" content="Albedo Lab">', '<meta property="og:url" content="%s">' % URL,
-           '<meta property="og:title" content="%s">' % e(TITLE), '<meta property="og:description" content="%s">' % e(DESCRIPTION),
-           '<meta name="twitter:card" content="summary">',
-           '<link rel="icon" href="data:,">', '<style>%s</style>' % CSS, '</head>', '<body>', '<main>',
+    out = head(TITLE, DESCRIPTION, URL) + [
            '<div class="text">', '<h1>%s</h1>' % e(TITLE), '<p>%s</p>' % e(METHOD),
            '<p>Do you build such a system? %s</p>' % link('#send', 'Send it to me to test.'),
            '<p class="index"><b>%s</b></p>' % ' · '.join(e(p) for p in parts)]
@@ -323,7 +407,8 @@ def page(rows):
     out.append('<p class="soft">%s</p>' % e(text))
     stamp = when(looked_up(rows))
     out.append('<p class="soft">Newest releases looked up on %s, %s UTC.</p>' % (day(looked_up(rows)), stamp.strftime('%H:%M')))
-    out += ['</div>', '<table>', '<thead><tr>%s</tr></thead>' % ''.join(
+    out += ['<h2 id="problems">The problems</h2>'] + catalog_html(rows)
+    out += ['<h2 id="table">The table</h2>', '<p>One row for each failure in each system.</p>', '</div>', '<table>', '<thead><tr>%s</tr></thead>' % ''.join(
         '<th scope="col"%s>%s</th>' % (' class="c-what"' if h == 'What breaks' else '', h) for h in heads)]
     out += [html_row(r) for r in rows]
     out += ['</table>', '<div class="text">', '<h2>How to read it</h2>', '<dl>']
@@ -381,11 +466,20 @@ def markdown(rows):
 def outputs(rows):
     """Every written file with its text."""
     changed = max([looked_up(rows)[:10]] + [c['date'] for r in rows for c in r['checks']])
+    listed = problems()
+    urls = [URL] + [URL + 'problems/%s/' % p['slug'] for p in listed]
     sitemap = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-               '  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n</urlset>\n' % (URL, changed))
+               + ''.join('  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n' % (u, changed) for u in urls) + '</urlset>\n')
+    pages = []
+    for p in listed:
+        folder = os.path.join(SITE, 'problems', p['slug'])
+        pages.append((os.path.join(folder, 'index.html'), problem_page(p, rows)))
+        for kind, figure in p['figures'].items():
+            pages.append((os.path.join(folder, kind + '.svg'), catalog.svg(figure, True)[0]))
+            pages.append((os.path.join(folder, kind + '-phone.svg'), catalog.svg(figure, False)[0]))
     return [(MD, markdown(rows)), (PAGE, page(rows)), (os.path.join(SITE, 'sitemap.xml'), sitemap),
             (os.path.join(SITE, 'robots.txt'), 'User-agent: *\nAllow: /\n\nSitemap: %ssitemap.xml\n' % URL),
-            (os.path.join(SITE, 'CNAME'), HOST + '\n'), (os.path.join(SITE, '.nojekyll'), '')]
+            (os.path.join(SITE, 'CNAME'), HOST + '\n'), (os.path.join(SITE, '.nojekyll'), '')] + pages
 
 
 def main(argv):
