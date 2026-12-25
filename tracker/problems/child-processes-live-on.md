@@ -24,26 +24,28 @@ python3 -c 'import os; os.setsid(); os.execvp("sleep", ["sleep", "602"])' &
 sleep 603
 ```
 
-2. Let a worker run `sh leave.sh` with a limit of 20 seconds.
+2. Let a worker run `sh leave.sh` with a limit of 20 seconds. Turn retries off, because a retry starts the same processes again.
 3. When the system says that the worker timed out, run:
 
 ```
 ps -eo pid,ppid,pgid,etime,command | grep "[s]leep 60[123]"
 ```
 
-No lines is the good answer. If you see `sleep 602`, children that leave the group live on. If you see `sleep 601`, even plain children do. Stop them by process id.
+No lines is the good answer. If you see `sleep 602`, children that leave the group live on. If you see `sleep 601`, even plain children do. If you see `sleep 603`, the command itself was not stopped. Stop them by process id.
 
 ## How to fix it
 
 [picture: the fix]
 
-**What I saw working**, in Multica 0.17.2 on macOS:
+**What I saw working**, in Multica 0.17.2 on macOS: in 6 of 6 runs all children were gone before the next attempt began.
+
+How it works, as its authors describe it:
 
 - Every run gets its own mark in the environment, and its children inherit it.
 - At the time limit the system looks for all processes of the run: by the group, by the mark and, on macOS, by who started whom.
-- It stops them first and starts the next attempt after that. In my runs the new attempt began when the old processes were gone.
+- It stops them first and starts the next attempt after that.
 
-This has a limit, and the authors name it: a child that leaves the group and also clears its environment can still escape.
+The authors name a limit too: a child that leaves the group and also clears its environment can still escape.
 
 **My advice, not tested by me:** on Linux, run every attempt in its own cgroup, for example as a systemd unit. A child cannot leave it by starting a new session, and you can stop the whole group at once.
 

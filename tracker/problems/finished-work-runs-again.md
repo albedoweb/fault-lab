@@ -18,14 +18,17 @@ In oh-my-hermes only this gap was a problem. When the lead had already accepted 
 
 ## Check your own system
 
-1. Make two steps that can run at the same time. Both write a line when they start, and the second one takes long:
+1. Make two steps that can run at the same time. Both write a line when they start, and the second one takes long. Delete the files of the last try first:
 
 ```
+rm -f /tmp/starts.txt /tmp/A.txt /tmp/B.txt   # once, by hand
+
+# the two steps
 sh -c 'echo "$(date +%T) A start" >> /tmp/starts.txt; echo ok > /tmp/A.txt'
 sh -c 'echo "$(date +%T) B start" >> /tmp/starts.txt; sleep 60; echo ok > /tmp/B.txt'
 ```
 
-2. When `/tmp/A.txt` is there and B is still running, stop the coordinator with `kill -9`.
+2. When step A has ended and B is still running, stop the coordinator with `kill -9`.
 3. Start it again and let it finish. Then run `cat /tmp/starts.txt`.
 
 Two lines for B are normal: it was not finished. Two lines for A mean that finished work runs again. The moment matters, so try it a few times: if A was already accepted, you test a different case.
@@ -34,7 +37,9 @@ Two lines for B are normal: it was not finished. Two lines for A mean that finis
 
 [picture: the fix]
 
-**What I saw working**, in newer versions of oh-my-hermes: after a restart the system looks for the results of the steps it had given out. If a result is there, the step is not started again; the lead gets the result to check and accept. In my runs A was kept, and only B ran again.
+**What I saw working**, in oh-my-hermes 5.0.8 and 6.0.1: A was kept, and only B ran again.
+
+How it works, as its authors describe it: after a restart the system looks for the results of the steps it had given out. If a result is there, the step is not started again. The lead gets the result to check and accept.
 
 The price: the run can stop after the restart and wait for the lead to look at that result.
 

@@ -16,7 +16,7 @@ A normal stop hides the problem. When I stopped the Paperclip server politely, i
 
 ## Check your own system
 
-1. Start a task that runs `sleep 600`, with a limit of 30 seconds.
+1. Start a task that runs `sleep 600`, with a limit of 30 seconds and without retries.
 2. Find the process that counts the time, usually the server or the worker, and stop it with `kill -9`.
 3. If it was a server, start it again.
 4. Wait for the limit and one minute more. Then run:
@@ -33,13 +33,17 @@ Two things can fool you. You may have killed a wrapper such as `npm`, and the re
 
 [picture: the fix]
 
-**What I saw working**, in Puppetmaster 1.57.3:
+**What I saw working**, in Puppetmaster 1.57.3: I killed the worker, and its command was gone within about half a second, in 3 of 3 runs.
+
+How it works, as its author describes it:
 
 - The worker writes a record of every command to disk: its process id and its start time.
 - A supervisor checks all workers twice a second.
-- When a worker is dead, the supervisor reads the record and stops the command. In my runs it was gone about half a second after the kill.
+- When a worker is dead, the supervisor reads the record and stops the command.
 
 Compare the start time too, because the system uses old process ids again. And collect dead workers all the time: a dead process that nobody has collected looks alive. Version 1.57.2 missed that, and a command with a 30-second limit ran for 270 seconds.
+
+One small gap stays, and the documentation names it: a worker killed after it starts a command and before it writes the record leaves that command running.
 
 **My advice, not seen in these systems:** store the deadline with the task. After a restart, check it before you start anything new. This covers the case when the server itself dies.
 

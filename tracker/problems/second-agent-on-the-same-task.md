@@ -12,36 +12,41 @@ After the restart the coordinator finds a run without an end. It marks this run 
 
 But "I lost contact with the agent" is not the same as "the agent is dead". In Multica each agent runs in its own process group, so killing the coordinator did not touch it. The new coordinator did not look for the old agent.
 
-This happened in all my runs on the versions before the fix, and also with the real `claude` program, answered by a scripted model. There the new attempt continued the same `claude` session while the old process was still running.
+This happened in all my runs on the releases 0.11.1 and 0.14.1. On 0.11.1 I also tried it with the real `claude` program, answered by a scripted model: the new attempt continued the same `claude` session while the old process was still running. On a development build the second agent did not start in 4 of 7 runs with that program.
 
 ## Check your own system
 
 1. Start a task that writes a line and then takes long:
 
 ```
+rm -f /tmp/starts.txt   # once, by hand
+
+# the task
 sh -c 'echo "$(date +%T) start $$" >> /tmp/starts.txt; sleep 120; echo end >> /tmp/starts.txt'
 ```
 
 2. Stop the coordinator with `kill -9`, and start it again at once.
-3. When the task shows a new attempt, run:
+3. Wait until `/tmp/starts.txt` has a second start. Then run:
 
 ```
 ps -eo pid,ppid,etime,command | grep "[s]leep 120$"
 ```
 
-One line is good. Two lines with different times mean two workers on one task. Do it within two minutes, before the first one ends by itself.
+One line is good. Two lines with different times mean two workers on one task. Do it within two minutes of the first start. If the file shows `end` before the second start, the first worker ended by itself, and the test says nothing.
 
 ## How to fix it
 
 [picture: the fix]
 
-**What I saw working**, in Multica since 0.17.0:
+**What I saw working**, in Multica 0.17.0 and 0.17.1: the old agent was stopped, and only the new one finished the task.
 
-- The coordinator writes a record of every agent it starts: the process and its start time.
+How it works, as its authors describe it:
+
+- The coordinator writes a record of every agent it starts: its process group and the start time.
 - After a restart it first reads the records and stops the agents that are left.
 - Only then does it start the tasks again.
 
-This makes the time with two agents shorter, but it does not undo anything. What the old agent did before the restart stays, and until the restart it works on.
+This does not undo anything. Until the restart the old agent works on, and what it did stays. A very short gap remains too: an agent that has started but has no record yet.
 
 **One more thing helps:** give each attempt its own token, and refuse messages that come with an old one. Then a late "done" from the first agent cannot change the task. I saw Multica refuse such a message with "This task token was rejected and is no longer usable". It protects the status of the task, not the files.
 

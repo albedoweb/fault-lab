@@ -16,9 +16,12 @@ Such a setting is easy to miss in tests. Each part works when you test it alone.
 
 ## Check your own system
 
-1. Make a step that always fails and writes a line at every start:
+1. Delete the file of the last try. Then make a step that always fails and writes a line at every start:
 
 ```
+rm -f /tmp/starts.txt   # once, by hand
+
+# the step
 sh -c 'echo start >> /tmp/starts.txt; exit 1'
 ```
 

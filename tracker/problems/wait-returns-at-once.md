@@ -12,7 +12,7 @@ The lead has a call that waits for a child. In OpenWorker I gave it a time of 20
 
 The lead sees that nothing has changed, so it waits again. For an agent every such round is one more model call.
 
-In my test the person answered after 60 seconds. My lead made 28 calls in that minute, and the whole team used 45 of its 100 model calls. At that speed the budget lasts for about three minutes of thinking.
+In my test a scripted "person" answered after 60 seconds, and each model answer took 2 seconds. My lead made 28 calls in that minute, and the whole team used 45 of its 100 model calls. At that speed the budget lasts for about three minutes of thinking.
 
 **The lead in this test is my script**, and it simply calls again. I did not test what a real model does here. The approval itself worked every time: the child started its work only after the answer.
 
@@ -30,6 +30,8 @@ For OpenWorker the test is in [fault-lab](https://github.com/albedoweb/fault-lab
 python3 run_cell.py --system openworker --fault F10 --reviewer stamp \
   --ow-approvals always --ow-model-delay 2 --ow-human-delay 60
 ```
+
+It prints `PASS`, because the approval worked. The number of calls is in `verdict.json`, under `wait_summary`.
 
 ## How to fix it
 
