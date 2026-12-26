@@ -16,3 +16,5 @@ Pinned:
 - Puppetmaster v1.57.9: wheel sha256 `1985a7a06d3870caa235b55acc1b2b40cac514bcdc7c5a2b54805ed16f76183d`
 
 Each run folder holds `environment.json` (versions, hashes, settings).
+
+The records name harness commit `4465108`. It is on a branch that is not published yet (the script that starts these rechecks).
