@@ -499,3 +499,9 @@ links: `rechecks/2026-12-24-puppetmaster-1.57.3/README.md`. The adapters can now
 
 43 trial runs, separate from round 2 and not counted: Puppetmaster 1.57.5, Multica v0.17.3, Hermes Agent v1.1.1 and OpenWorker
 0.1.0-beta.10. No result changed. Verdicts, limits, one overlapped pair of runs and links: `rechecks/2026-12-25-b/README.md`.
+
+## 2026-12-26 (UTC): Puppetmaster 1.57.9, and the fix of #338
+
+Trial runs, separate from round 2 and not counted, on Puppetmaster 1.57.9: the tests of #331 and #332, no result changed
+(`rechecks/2026-12-26-auto/README.md`). The fix of #338 on 1.57.6 and 1.57.9, with other stop and kill cases, one of them against
+its prediction: `trials/2026-12-26/puppetmaster-stall/README.md`.

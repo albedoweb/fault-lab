@@ -5434,6 +5434,22 @@
    "setup": "Every worker is a script, started by Puppetmaster as a shell command (its `shell` adapter).",
    "versions": [
     {
+     "version": "v1.57.9",
+     "with": null,
+     "platform": "macOS",
+     "kind": "trial",
+     "from": "2026-12-26",
+     "to": "2026-12-26"
+    },
+    {
+     "version": "v1.57.6",
+     "with": null,
+     "platform": "macOS",
+     "kind": "trial",
+     "from": "2026-12-26",
+     "to": "2026-12-26"
+    },
+    {
      "version": "v1.57.5",
      "with": null,
      "platform": "macOS",
@@ -6336,16 +6352,20 @@
      "faults": [],
      "what": "The job is stopped for some seconds and continued. A step that had already finished runs a second time.",
      "problem": "finished-work-runs-again",
-     "status": "Open",
+     "status": "Fixed, checked",
      "report": "#338",
      "report_url": "https://github.com/professorpalmer/Puppetmaster/issues/338",
      "reported_by": "us",
      "reported_at": "2026-12-25T18:06:38Z",
      "promise": "not promised",
-     "fixed_in": null,
-     "last_version": "v1.57.5",
-     "last_date": "2026-12-25",
-     "note": "A new test, outside the two rounds, with default settings. It happens when the 5 s lease has run out and the check for old leases falls due during the stop. Taking over a step after its lease ran out can be called the design. Here the worker was alive and the work was done. The stop is `kill -STOP`; I did not test a sleeping laptop.",
+     "fixed_in": {
+      "version": "v1.57.6",
+      "released_at": "2026-12-25T23:15:23Z",
+      "url": "https://github.com/professorpalmer/Puppetmaster/releases/tag/v1.57.6"
+     },
+     "last_version": "v1.57.9",
+     "last_date": "2026-12-26",
+     "note": "A new test, outside the two rounds, with default settings. On 1.57.5 it happened when the 5 s lease had run out and the check for old leases fell due during the stop; a worker now keeps its task while its process lives. I also killed the job in the middle of a command and restarted it: the command ran again from its start, and the docs now say so. The stop is `kill -STOP`; I did not test a sleeping laptop or a real agent.",
      "anchor": "/#puppetmaster-338"
     },
     {
@@ -6366,8 +6386,8 @@
       "released_at": "2026-12-24T18:20:20Z",
       "url": "https://github.com/professorpalmer/Puppetmaster/releases/tag/v1.57.3"
      },
-     "last_version": "v1.57.5",
-     "last_date": "2026-12-25",
+     "last_version": "v1.57.9",
+     "last_date": "2026-12-26",
      "note": "The first fix worked only when no other step was waiting for the same workspace.",
      "anchor": "/#puppetmaster-332"
     },
@@ -6390,8 +6410,8 @@
       "released_at": "2026-12-24T13:25:04Z",
       "url": "https://github.com/professorpalmer/Puppetmaster/releases/tag/v1.57.1"
      },
-     "last_version": "v1.57.5",
-     "last_date": "2026-12-25",
+     "last_version": "v1.57.9",
+     "last_date": "2026-12-26",
      "note": "With `on_fail: retry(2)` in a `run` job. The quote gives an upper bound; I read it as a promise that a retry happens. I ran v1.57.2 and v1.57.3, not v1.57.1.",
      "anchor": "/#puppetmaster-331"
     }

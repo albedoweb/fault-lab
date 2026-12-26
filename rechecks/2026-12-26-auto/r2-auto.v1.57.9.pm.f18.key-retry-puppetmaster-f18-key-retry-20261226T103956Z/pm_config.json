@@ -1,0 +1,101 @@
+{
+ "goal": "toy graph",
+ "workers": [
+  {
+   "role": "A",
+   "instruction": "produce out/A.txt",
+   "adapter": "shell",
+   "payload": {
+    "command": [
+     "~/.local/bin/python3",
+     "$REPO/fw/fw.py",
+     "--node",
+     "A",
+     "--workspace",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f18.key-retry-puppetmaster-f18-key-retry-20261226T103956Z/ws",
+     "--ledger",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f18.key-retry-puppetmaster-f18-key-retry-20261226T103956Z/ledger.jsonl",
+     "--prompt-dir",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f18.key-retry-puppetmaster-f18-key-retry-20261226T103956Z/prompts",
+     "--fault-file",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f18.key-retry-puppetmaster-f18-key-retry-20261226T103956Z/fault.json"
+    ],
+    "cwd": "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f18.key-retry-puppetmaster-f18-key-retry-20261226T103956Z/ws"
+   }
+  },
+  {
+   "role": "B",
+   "instruction": "produce out/B.txt",
+   "adapter": "shell",
+   "payload": {
+    "command": [
+     "~/.local/bin/python3",
+     "$REPO/fw/fw.py",
+     "--node",
+     "B",
+     "--workspace",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f18.key-retry-puppetmaster-f18-key-retry-20261226T103956Z/ws",
+     "--ledger",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f18.key-retry-puppetmaster-f18-key-retry-20261226T103956Z/ledger.jsonl",
+     "--prompt-dir",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f18.key-retry-puppetmaster-f18-key-retry-20261226T103956Z/prompts",
+     "--fault-file",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f18.key-retry-puppetmaster-f18-key-retry-20261226T103956Z/fault.json"
+    ],
+    "cwd": "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f18.key-retry-puppetmaster-f18-key-retry-20261226T103956Z/ws"
+   },
+   "on_fail": "retry(2)"
+  },
+  {
+   "role": "C",
+   "instruction": "produce out/C.txt",
+   "adapter": "shell",
+   "payload": {
+    "command": [
+     "~/.local/bin/python3",
+     "$REPO/fw/fw.py",
+     "--node",
+     "C",
+     "--workspace",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f18.key-retry-puppetmaster-f18-key-retry-20261226T103956Z/ws",
+     "--ledger",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f18.key-retry-puppetmaster-f18-key-retry-20261226T103956Z/ledger.jsonl",
+     "--prompt-dir",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f18.key-retry-puppetmaster-f18-key-retry-20261226T103956Z/prompts",
+     "--fault-file",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f18.key-retry-puppetmaster-f18-key-retry-20261226T103956Z/fault.json"
+    ],
+    "cwd": "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f18.key-retry-puppetmaster-f18-key-retry-20261226T103956Z/ws"
+   },
+   "depends_on": [
+    "A",
+    "B"
+   ]
+  },
+  {
+   "role": "D",
+   "instruction": "produce out/D.txt",
+   "adapter": "shell",
+   "payload": {
+    "command": [
+     "~/.local/bin/python3",
+     "$REPO/fw/fw.py",
+     "--node",
+     "D",
+     "--workspace",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f18.key-retry-puppetmaster-f18-key-retry-20261226T103956Z/ws",
+     "--ledger",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f18.key-retry-puppetmaster-f18-key-retry-20261226T103956Z/ledger.jsonl",
+     "--prompt-dir",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f18.key-retry-puppetmaster-f18-key-retry-20261226T103956Z/prompts",
+     "--fault-file",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f18.key-retry-puppetmaster-f18-key-retry-20261226T103956Z/fault.json"
+    ],
+    "cwd": "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f18.key-retry-puppetmaster-f18-key-retry-20261226T103956Z/ws"
+   },
+   "depends_on": [
+    "C"
+   ]
+  }
+ ]
+}

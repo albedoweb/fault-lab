@@ -1,0 +1,112 @@
+{
+ "goal": "toy graph",
+ "workers": [
+  {
+   "role": "A",
+   "instruction": "produce out/A.txt",
+   "adapter": "shell",
+   "payload": {
+    "command": [
+     "~/.local/bin/python3",
+     "$REPO/fw/fw.py",
+     "--node",
+     "A",
+     "--workspace",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f16.scoped-puppetmaster-f16-scoped-20261226T105316Z/ws",
+     "--ledger",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f16.scoped-puppetmaster-f16-scoped-20261226T105316Z/ledger.jsonl",
+     "--prompt-dir",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f16.scoped-puppetmaster-f16-scoped-20261226T105316Z/prompts",
+     "--fault-file",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f16.scoped-puppetmaster-f16-scoped-20261226T105316Z/fault.json"
+    ],
+    "cwd": "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f16.scoped-puppetmaster-f16-scoped-20261226T105316Z/ws",
+    "write_scope": [
+     "out/A.txt"
+    ]
+   }
+  },
+  {
+   "role": "B",
+   "instruction": "produce out/B.txt",
+   "adapter": "shell",
+   "payload": {
+    "command": [
+     "~/.local/bin/python3",
+     "$REPO/fw/fw.py",
+     "--node",
+     "B",
+     "--workspace",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f16.scoped-puppetmaster-f16-scoped-20261226T105316Z/ws",
+     "--ledger",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f16.scoped-puppetmaster-f16-scoped-20261226T105316Z/ledger.jsonl",
+     "--prompt-dir",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f16.scoped-puppetmaster-f16-scoped-20261226T105316Z/prompts",
+     "--fault-file",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f16.scoped-puppetmaster-f16-scoped-20261226T105316Z/fault.json"
+    ],
+    "cwd": "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f16.scoped-puppetmaster-f16-scoped-20261226T105316Z/ws",
+    "write_scope": [
+     "out/B.txt"
+    ]
+   }
+  },
+  {
+   "role": "C",
+   "instruction": "produce out/C.txt",
+   "adapter": "shell",
+   "payload": {
+    "command": [
+     "~/.local/bin/python3",
+     "$REPO/fw/fw.py",
+     "--node",
+     "C",
+     "--workspace",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f16.scoped-puppetmaster-f16-scoped-20261226T105316Z/ws",
+     "--ledger",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f16.scoped-puppetmaster-f16-scoped-20261226T105316Z/ledger.jsonl",
+     "--prompt-dir",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f16.scoped-puppetmaster-f16-scoped-20261226T105316Z/prompts",
+     "--fault-file",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f16.scoped-puppetmaster-f16-scoped-20261226T105316Z/fault.json"
+    ],
+    "cwd": "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f16.scoped-puppetmaster-f16-scoped-20261226T105316Z/ws",
+    "write_scope": [
+     "out/C.txt"
+    ]
+   },
+   "depends_on": [
+    "A",
+    "B"
+   ]
+  },
+  {
+   "role": "D",
+   "instruction": "produce out/D.txt",
+   "adapter": "shell",
+   "payload": {
+    "command": [
+     "~/.local/bin/python3",
+     "$REPO/fw/fw.py",
+     "--node",
+     "D",
+     "--workspace",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f16.scoped-puppetmaster-f16-scoped-20261226T105316Z/ws",
+     "--ledger",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f16.scoped-puppetmaster-f16-scoped-20261226T105316Z/ledger.jsonl",
+     "--prompt-dir",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f16.scoped-puppetmaster-f16-scoped-20261226T105316Z/prompts",
+     "--fault-file",
+     "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f16.scoped-puppetmaster-f16-scoped-20261226T105316Z/fault.json"
+    ],
+    "cwd": "$FAULT_LAB/runs/r2-auto.v1.57.9.pm.f16.scoped-puppetmaster-f16-scoped-20261226T105316Z/ws",
+    "write_scope": [
+     "out/D.txt"
+    ]
+   },
+   "depends_on": [
+    "C"
+   ]
+  }
+ ]
+}
