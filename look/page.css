@@ -258,8 +258,9 @@ section.block>h2,.call h2{font-weight:300;letter-spacing:-.02em}
 .d text.n{fill:var(--ink);font-weight:600}
 .d text.ax{font:11px var(--mono);letter-spacing:.08em;fill:#666d71}
 /* squares */
-.sq-block{--sq-ink:#14171a;--sq-grey:#5d6468;--sq-tone:#8b9296;--sq-hair:#e3e6e7;--sq-accent:#e2390d;--sq-page:#fff;--sq-sans:var(--font);--sq-mono:var(--mono)}
+.sq-block{--sq-ink:#14171a;--sq-grey:#5d6468;--sq-tone:#8b9296;--sq-hair:#e3e6e7;--sq-accent:#e2390d;--sq-page:#fff;--sq-done:#0b5563;--sq-sans:var(--font);--sq-mono:var(--mono)}
 .sq::before{inset:3px}
+.sq.r-h::before,.sq-sw.r-h{background:var(--sq-done)}
 .sq.r-n::before,.sq-sw.r-n{background:linear-gradient(135deg,transparent 46%,var(--sq-accent) 46% 54%,transparent 54%);box-shadow:inset 0 0 0 1.2px var(--sq-accent)}
 /* group names: plain Barlow, at most two lines, the count on the last one */
 .sq-g h3{font:400 13px/1.25 var(--font);letter-spacing:0;text-transform:none}
@@ -283,6 +284,7 @@ h1 .l2{display:block;white-space:nowrap}
 .mbar{position:sticky;top:0;z-index:40;background:#fff}
 .menu{display:flex;align-items:center;gap:6px;height:52px;border-bottom:1px solid var(--line)}
 .menu .home,.mhead .home{font:400 11px/1.4 var(--mono);letter-spacing:.09em;text-transform:uppercase;text-decoration:none;color:var(--ink);margin-right:auto;min-height:40px;display:inline-flex;align-items:center}
+.home .mark{flex:none;margin-right:10px}
 .menu .home:hover,.mhead .home:hover{text-decoration:underline}
 .menu ul{display:flex;gap:2px;list-style:none;margin:0;padding:0}
 .btn{display:inline-flex;align-items:center;height:40px;padding:0 13px;font-size:15px;text-decoration:none;color:var(--ink);border:1px solid transparent;border-radius:2px;white-space:nowrap}
