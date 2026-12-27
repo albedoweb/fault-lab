@@ -23,6 +23,7 @@ LICENCES = ['OFL-Barlow.txt', 'OFL-IBM-Plex-Mono.txt']
 STYLES = {'home.css': ['squares.css', 'base.css', 'site.css', 'home.css', 'harnesses.css', 'extra.css'],
           'page.css': ['squares.css', 'base.css', 'site.css', 'problem.css', 'pages.css', 'extra.css']}
 SCRIPTS = ['squares.js', 'menu.js']  # both only on the home page
+ICON = 'mark.svg'  # the mark: before the site name and in the browser tab
 MENU = [('tests', 'Tests'), ('types', 'Types of failure'), ('systems', 'Systems'), ('harnesses', 'Harnesses')]  # the blocks of the home page
 BLOCK_OF = {'problems': 'types', 'systems': 'systems'}  # the block a page belongs to, by its folder
 e = html.escape
@@ -38,7 +39,7 @@ def files():
     faces = '\n'.join('@font-face{font-family:"%s";font-style:normal;font-weight:%d;font-display:swap;src:url(fonts/%s) format("woff2")}' % f
                       for f in FONTS)
     out = {name: faces + '\n' + '\n'.join(read(part).strip() for part in parts) + '\n' for name, parts in STYLES.items()}
-    out.update((name, read(name)) for name in SCRIPTS)
+    out.update((name, read(name)) for name in SCRIPTS + [ICON])
     return out
 
 
@@ -60,7 +61,8 @@ def menu(path):
     root, here = up(path), BLOCK_OF.get(path.split('/')[0])
     items = ''.join('<li><a class="btn" href="%s#%s" data-b="%s"%s>%s</a></li>' % (
         root, block, block, ' aria-current="true"' if block == here else '', name) for block, name in MENU)
-    home = '<a class="home" href="%s">%s</a>' % (root or '#top', SITE_NAME)
+    mark = read(ICON).strip().replace('<svg ', '<svg class="mark" width="18" height="18" aria-hidden="true" ', 1)
+    home = '<a class="home" href="%s">%s%s</a>' % (root or '#top', mark, SITE_NAME)
     button = '<a class="btn act" href="%s">Request a test</a>' % e(REQUEST)
     return ('<div class="mhead wrap">%s%s</div>\n<div class="mbar"><div class="wrap"><nav class="menu" aria-label="Site">%s<ul>%s</ul>%s</nav></div></div>' % (
         home, button, home, items, button))
@@ -79,7 +81,7 @@ def page(path, title, description, body, styles='page.css', scripts='', image=No
     if image:
         out += ['<meta property="og:image" content="%s">' % (url + image), '<meta property="og:image:width" content="1200">',
                 '<meta property="og:image:height" content="630">', '<meta property="og:image:alt" content="%s">' % e(title)]
-    out += ['<meta name="twitter:card" content="%s">' % ('summary_large_image' if image else 'summary'), '<link rel="icon" href="data:,">',
+    out += ['<meta name="twitter:card" content="%s">' % ('summary_large_image' if image else 'summary'), '<link rel="icon" type="image/svg+xml" href="%s">' % (up(path) + address(ICON)),
             '<link rel="stylesheet" href="%s">' % (up(path) + address(styles)), '</head>',
             '<body%s>' % (' class="home"' if styles == 'home.css' else ' class="problem%s"' % ('' if image else ' page'))]
     if MARK == 'tape':
