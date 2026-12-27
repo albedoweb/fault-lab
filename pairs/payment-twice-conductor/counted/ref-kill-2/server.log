@@ -1,0 +1,235 @@
+Starting Conductor server
+Running Nginx in background
+Using java options config: 
+No CONFIG_PROP set — using built-in defaults (SQLite, no external dependencies required)
+  ______   ______   .__   __.  _______   __    __    ______ .___________.  ______   .______
+ /      | /  __  \  |  \ |  | |       \ |  |  |  |  /      ||           | /  __  \  |   _  \
+|  ,----'|  |  |  | |   \|  | |  .--.  ||  |  |  | |  ,----'`---|  |----`|  |  |  | |  |_)  |
+|  |     |  |  |  | |  . `  | |  |  |  ||  |  |  | |  |         |  |     |  |  |  | |      /
+|  `----.|  `--'  | |  |\   | |  '--'  ||  `--'  | |  `----.    |  |     |  `--'  | |  |\  \----.
+ \______| \______/  |__| \__| |_______/  \______/   \______|    |__|      \______/  | _| `._____|
+ (v3.34.12) :::Spring Boot::: (v4.1.1)
+
+1808 [main] INFO  com.netflix.conductor.Conductor [] - Starting Conductor v3.34.12 using Java 25.0.5.1 with PID 11 (/app/libs/conductor-server.jar started by root in /app/libs)
+1814 [main] INFO  com.netflix.conductor.Conductor [] - No active profile set, falling back to 1 default profile: "default"
+2109 [background-preinit] INFO  org.hibernate.validator.internal.util.Version [] - HV000001: Hibernate Validator 9.1.3.Final
+4513 [main] INFO  org.springframework.beans.factory.support.DefaultListableBeanFactory [] - Overriding bean definition for bean 'HUMAN' with a different definition: replacing [Generic bean: class=com.netflix.conductor.core.execution.tasks.Human; scope=singleton; abstract=false; lazyInit=null; autowireMode=0; dependencyCheck=0; autowireCandidate=true; primary=false; fallback=false; factoryBeanName=null; factoryMethodName=null; initMethodNames=null; destroyMethodNames=null; defined in URL [jar:nested:/app/libs/conductor-server.jar/!BOOT-INF/lib/conductor-core-3.34.12.jar!/com/netflix/conductor/core/execution/tasks/Human.class]] with [Root bean: class=null; scope=; abstract=false; lazyInit=null; autowireMode=3; dependencyCheck=0; autowireCandidate=true; primary=true; fallback=false; factoryBeanName=agentHumanTaskConfig; factoryMethodName=agentHumanTask; initMethodNames=null; destroyMethodNames=[(inferred)]; defined in class path resource [org/conductoross/conductor/ai/agentspan/runtime/service/AgentHumanTaskConfig.class]]
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by com.oracle.truffle.polyglot.JDKSupport in an unnamed module (jar:nested:/app/libs/conductor-server.jar/!BOOT-INF/lib/truffle-api-25.0.5.jar!/)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by com.oracle.truffle.api.strings.TStringUnsafe (jar:nested:/app/libs/conductor-server.jar/!BOOT-INF/lib/truffle-api-25.0.5.jar!/)
+WARNING: Please consider reporting this to the maintainers of class com.oracle.truffle.api.strings.TStringUnsafe
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+6122 [main] INFO  com.netflix.conductor.core.events.ScriptEvaluator [] - GraalVM polyglot engine: implementation=Interpreted, version=Development Build
+6122 [main] WARN  com.netflix.conductor.core.events.ScriptEvaluator [] - GraalJS unrestricted Java host access is enabled (conductor.app.graaljs.restricted-host-access=false). Unrestricted host access will be disabled by default in Conductor 3.35. To retain it after upgrading, explicitly set conductor.app.graaljs.restricted-host-access=false. Set conductor.app.graaljs.restricted-host-access=true to restrict it now. Scripts may invoke arbitrary Java methods on bound objects; only use this mode with fully trusted scripts and workflow authors.
+6122 [main] INFO  org.conductoross.conductor.ai.agentspan.listener.AgentSpanListenerCoexistenceConfiguration [] - Demoted agentspan listener bean 'agentEventListener' from @Primary so workflow/task status listeners can coexist via the composite
+6945 [main] INFO  org.springframework.boot.tomcat.TomcatWebServer [] - Tomcat initialized with port 8080 (http)
+7006 [main] INFO  org.apache.coyote.http11.Http11NioProtocol [] - Initializing ProtocolHandler ["http-nio-8080"]
+7008 [main] INFO  org.apache.catalina.core.StandardService [] - Starting service [Tomcat]
+7008 [main] INFO  org.apache.catalina.core.StandardEngine [] - Starting Servlet engine: [Apache Tomcat/11.0.25]
+7029 [main] INFO  org.springframework.boot.web.context.servlet.WebApplicationContextInitializer [] - Root WebApplicationContext: initialization completed in 5103 ms
+7037 [main] INFO  org.conductoross.conductor.SpaInterceptor [] - Serving UI on /
+7040 [main] INFO  org.conductoross.conductor.RestConfiguration [] - spaInterceptor: Optional[org.conductoross.conductor.SpaInterceptor@3013e1e8]
+7611 [main] INFO  com.zaxxer.hikari.HikariDataSource [] - HikariPool-1 - Starting...
+7748 [main] INFO  com.zaxxer.hikari.pool.HikariPool [] - HikariPool-1 - Added connection org.sqlite.jdbc4.JDBC4Connection@5f662dd
+7749 [main] INFO  com.zaxxer.hikari.HikariDataSource [] - HikariPool-1 - Start completed.
+8002 [main] INFO  org.flywaydb.core.FlywayExecutor [] - Database: jdbc:sqlite:c123.db?busy_timeout=15000&journal_mode=WAL (SQLite 3.53)
+8033 [main] INFO  org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory [] - Schema history table "main"."flyway_schema_history" does not exist yet
+8034 [main] INFO  org.flywaydb.core.internal.command.DbValidate [] - Successfully validated 8 migrations (execution time 00:00.008s)
+8035 [main] INFO  org.flywaydb.core.Flyway [] - All configured schemas are empty; a baseline marker will not be added to Flyway's schema history table. A baseline or migration script with a lower version than the baseline version may execute if available. Check the Schemas parameter if this is not intended. See https://help.red-gate.com/help/flyway-cli12/help_4.aspx?topic=baseline-on-migrate for more info
+8036 [main] INFO  org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory [] - Creating Schema History table "main"."flyway_schema_history" ...
+8048 [main] INFO  org.flywaydb.core.internal.command.DbMigrate [] - Current version of schema "main": << Empty Schema >>
+8055 [main] INFO  org.flywaydb.core.internal.command.DbMigrate [] - Migrating schema "main" to version "1 - initial schema"
+8103 [main] INFO  org.flywaydb.core.internal.command.DbMigrate [] - Migrating schema "main" to version "2 - parent workflow id"
+8105 [main] INFO  org.flywaydb.core.internal.command.DbMigrate [] - Migrating schema "main" to version "3 - file metadata"
+8107 [main] INFO  org.flywaydb.core.internal.command.DbMigrate [] - Migrating schema "main" to version "4 - agentspan skills"
+8109 [main] INFO  org.flywaydb.core.internal.command.DbMigrate [] - Migrating schema "main" to version "5 - workflow index classifier"
+8110 [main] INFO  org.flywaydb.core.internal.command.DbMigrate [] - Migrating schema "main" to version "6 - index timestamps to utc"
+8112 [main] INFO  org.flywaydb.core.internal.command.DbMigrate [] - Migrating schema "main" to version "7 - index end time"
+8114 [main] INFO  org.flywaydb.core.internal.command.DbMigrate [] - Migrating schema "main" to version "8 - schema registry"
+8116 [main] INFO  org.flywaydb.core.internal.command.DbMigrate [] - Successfully applied 8 migrations to schema "main", now at version v8 (execution time 00:00.044s)
+8127 [main] INFO  com.netflix.conductor.core.config.ConductorCoreConfiguration [] - Initialized dummy payload storage!
+8128 [main] INFO  com.netflix.conductor.core.storage.DummyPayloadStorage [] - DummyPayloadStorage initialized in directory: /tmp/payloads11698317924112098239
+8131 [main] INFO  org.conductoross.conductor.ai.sql.JDBCProvider [] - Initialized JDBCProvider with 0 instances
+8131 [main] INFO  org.conductoross.conductor.ai.sql.JDBCWorker [] - JDBCWorker initialized
+8302 [main] INFO  org.conductoross.conductor.ai.document.DocumentAccessPolicy [] - Document access policy effective allowed directories: [/root/worker-payload/]
+8307 [main] INFO  org.conductoross.conductor.ai.tasks.worker.DocumentGenWorkers [] - Document Workers initialized
+8314 [main] INFO  org.conductoross.conductor.service.SchemaService [] - Schema registry storing through org.conductoross.conductor.sqlite.dao.SqliteSchemaDAO@17c3e33, read cache disabled
+8339 [main] INFO  org.conductoross.conductor.ai.AIModelProvider [] - Created directory /root/worker-payload/ ? true for storing worker payload data
+8341 [main] INFO  org.conductoross.conductor.ai.AIModelProvider [] - Created directory /root/worker-payload/ ? false for storing worker payload data
+8342 [main] INFO  org.conductoross.conductor.ai.AIModelProvider [] - Created directory /root/worker-payload/ ? false for storing worker payload data
+8431 [main] ERROR org.conductoross.conductor.ai.AIModelProvider [] - cannot init CohereAIConfiguration(apiKey=, baseURL=https://api.cohere.ai, timeout=PT10M, httpClient=okhttp3.OkHttpClient@56a63c28) model, reason: API key must not be empty
+8431 [main] INFO  org.conductoross.conductor.ai.AIModelProvider [] - Created directory /root/worker-payload/ ? false for storing worker payload data
+8432 [main] INFO  org.conductoross.conductor.ai.AIModelProvider [] - Created directory /root/worker-payload/ ? false for storing worker payload data
+8432 [main] INFO  org.conductoross.conductor.ai.AIModelProvider [] - Created directory /root/worker-payload/ ? false for storing worker payload data
+8433 [main] INFO  org.conductoross.conductor.ai.AIModelProvider [] - Created directory /root/worker-payload/ ? false for storing worker payload data
+8440 [main] ERROR org.conductoross.conductor.ai.AIModelProvider [] - cannot init MistralAIConfiguration(apiKey=, baseURL=https://api.mistral.ai, timeout=PT10M, httpClient=okhttp3.OkHttpClient@56a63c28) model, reason: apiKey cannot be null or empty
+8440 [main] INFO  org.conductoross.conductor.ai.AIModelProvider [] - Created directory /root/worker-payload/ ? false for storing worker payload data
+8442 [main] INFO  org.conductoross.conductor.ai.AIModelProvider [] - Created directory /root/worker-payload/ ? false for storing worker payload data
+8442 [main] INFO  org.conductoross.conductor.ai.AIModelProvider [] - Created directory /root/worker-payload/ ? false for storing worker payload data
+8443 [main] INFO  org.conductoross.conductor.ai.AIModelProvider [] - Created directory /root/worker-payload/ ? false for storing worker payload data
+8443 [main] INFO  org.conductoross.conductor.ai.agentspan.runtime.ai.AgentspanAIModelProvider [] - AgentspanAIModelProvider initialized (native per-user credential resolution enabled)
+8447 [main] INFO  org.conductoross.conductor.ai.tasks.worker.LLMWorkers [] - AI Workers initialized class org.conductoross.conductor.ai.LLMs
+8452 [main] WARN  org.conductoross.conductor.ai.vectordb.VectorDBInstanceConfig [] - No vector DB instances configured
+8452 [main] INFO  org.conductoross.conductor.ai.vectordb.VectorDBProvider [] - Initialized VectorDBProvider with 0 instances
+8452 [main] INFO  org.conductoross.conductor.ai.vectordb.VectorDBs [] - vectorDBProvider: org.conductoross.conductor.ai.vectordb.VectorDBProvider@57dd4bc9
+8452 [main] INFO  org.conductoross.conductor.ai.tasks.worker.VectorDBWorkers [] - VectorDBWorkers initialized with LLMs: org.conductoross.conductor.ai.LLMs@22a89db and vectorDBs: org.conductoross.conductor.ai.vectordb.VectorDBs@47897093
+8617 [main] INFO  com.netflix.conductor.tasks.http.HttpTask [] - HTTP initialized...
+8795 [main] INFO  com.netflix.conductor.contribs.tasks.kafka.KafkaPublishTask [] - KafkaTask initialized.
+8914 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Found @WorkerTask method: execute in bean JDBCWorker with taskType=JDBC
+8916 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Adding task mapper org.conductoross.conductor.core.execution.mapper.AnnotatedSystemTaskMapper@7ecf001f for task JDBC
+8916 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Found @WorkerTask method: cancelAgent in bean A2AWorkers with taskType=CANCEL_AGENT
+8916 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Adding task mapper org.conductoross.conductor.core.execution.mapper.AnnotatedSystemTaskMapper@25777ab6 for task CANCEL_AGENT
+8916 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Found @WorkerTask method: getAgentCard in bean A2AWorkers with taskType=GET_AGENT_CARD
+8916 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Adding task mapper org.conductoross.conductor.core.execution.mapper.AnnotatedSystemTaskMapper@37d12d0e for task GET_AGENT_CARD
+8916 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Found @WorkerTask method: agent in bean A2AWorkers with taskType=AGENT
+8916 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Adding task mapper org.conductoross.conductor.core.execution.mapper.AnnotatedSystemTaskMapper@71b01319 for task AGENT
+8916 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Found @WorkerTask method: generatePdf in bean DocumentGenWorkers with taskType=GENERATE_PDF
+8916 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Adding task mapper org.conductoross.conductor.core.execution.mapper.AnnotatedSystemTaskMapper@55105271 for task GENERATE_PDF
+8916 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Found @WorkerTask method: textCompletion in bean LLMWorkers with taskType=LLM_TEXT_COMPLETE
+8916 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Adding task mapper org.conductoross.conductor.core.execution.mapper.AnnotatedSystemTaskMapper@5e834f3a for task LLM_TEXT_COMPLETE
+8916 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Found @WorkerTask method: generateEmbeddings in bean LLMWorkers with taskType=LLM_GENERATE_EMBEDDINGS
+8916 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Adding task mapper org.conductoross.conductor.core.execution.mapper.AnnotatedSystemTaskMapper@57ce8f63 for task LLM_GENERATE_EMBEDDINGS
+8917 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Found @WorkerTask method: generateImage in bean LLMWorkers with taskType=GENERATE_IMAGE
+8917 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Adding task mapper org.conductoross.conductor.core.execution.mapper.AnnotatedSystemTaskMapper@59acb725 for task GENERATE_IMAGE
+8917 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Found @WorkerTask method: generateAudio in bean LLMWorkers with taskType=GENERATE_AUDIO
+8917 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Adding task mapper org.conductoross.conductor.core.execution.mapper.AnnotatedSystemTaskMapper@213f2d00 for task GENERATE_AUDIO
+8917 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Found @WorkerTask method: generateVideo in bean LLMWorkers with taskType=GENERATE_VIDEO
+8917 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Adding task mapper org.conductoross.conductor.core.execution.mapper.AnnotatedSystemTaskMapper@1606ecbb for task GENERATE_VIDEO
+8917 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Found @WorkerTask method: chatCompletion in bean LLMWorkers with taskType=LLM_CHAT_COMPLETE
+8917 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Adding task mapper org.conductoross.conductor.core.execution.mapper.AnnotatedSystemTaskMapper@497ccf3 for task LLM_CHAT_COMPLETE
+8917 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Found @WorkerTask method: listTools in bean MCPWorkers with taskType=LIST_MCP_TOOLS
+8917 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Adding task mapper org.conductoross.conductor.core.execution.mapper.AnnotatedSystemTaskMapper@640890bc for task LIST_MCP_TOOLS
+8917 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Found @WorkerTask method: callTool in bean MCPWorkers with taskType=CALL_MCP_TOOL
+8917 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Adding task mapper org.conductoross.conductor.core.execution.mapper.AnnotatedSystemTaskMapper@b65cc8b for task CALL_MCP_TOOL
+8917 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Found @WorkerTask method: indexText in bean VectorDBWorkers with taskType=LLM_INDEX_TEXT
+8917 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Adding task mapper org.conductoross.conductor.core.execution.mapper.AnnotatedSystemTaskMapper@463c5d0f for task LLM_INDEX_TEXT
+8917 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Found @WorkerTask method: storeEmbeddings in bean VectorDBWorkers with taskType=LLM_STORE_EMBEDDINGS
+8917 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Adding task mapper org.conductoross.conductor.core.execution.mapper.AnnotatedSystemTaskMapper@68b59e2f for task LLM_STORE_EMBEDDINGS
+8918 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Found @WorkerTask method: searchUsingEmbeddings in bean VectorDBWorkers with taskType=LLM_SEARCH_EMBEDDINGS
+8918 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Adding task mapper org.conductoross.conductor.core.execution.mapper.AnnotatedSystemTaskMapper@4c2ad035 for task LLM_SEARCH_EMBEDDINGS
+8918 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Found @WorkerTask method: searchUsingEmbeddingsDeprecated in bean VectorDBWorkers with taskType=LLM_GET_EMBEDDINGS
+8918 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Adding task mapper org.conductoross.conductor.core.execution.mapper.AnnotatedSystemTaskMapper@f7a19c4 for task LLM_GET_EMBEDDINGS
+8918 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Found @WorkerTask method: searchIndex in bean VectorDBWorkers with taskType=LLM_SEARCH_INDEX
+8918 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Adding task mapper org.conductoross.conductor.core.execution.mapper.AnnotatedSystemTaskMapper@2c48eb31 for task LLM_SEARCH_INDEX
+8918 [main] INFO  org.conductoross.conductor.core.execution.tasks.annotated.WorkerTaskAnnotationScanner [] - Completed @WorkerTask scanning in 4ms. Scanned 6 beans, found 18 annotated methods
+8934 [main] INFO  com.netflix.conductor.core.execution.DeciderService [] - taskMappers: [DECISION, LLM_SEARCH_INDEX, GENERATE_IMAGE, NOOP, LLM_STORE_EMBEDDINGS, JOIN, KAFKA_PUBLISH, LLM_CHAT_COMPLETE, LLM_GENERATE_EMBEDDINGS, LLM_INDEX_TEXT, FORK_JOIN, EVENT, AGENT, JSON_JQ_TRANSFORM, HUMAN, JDBC, INLINE, WAIT, START_WORKFLOW, SUB_WORKFLOW, CALL_MCP_TOOL, LIST_MCP_TOOLS, GENERATE_PDF, HTTP, GENERATE_AUDIO, LAMBDA, DYNAMIC, TERMINATE, LLM_TEXT_COMPLETE, FORK_JOIN_DYNAMIC, GENERATE_VIDEO, SIMPLE, DO_WHILE, SWITCH, EXCLUSIVE_JOIN, LLM_GET_EMBEDDINGS, SET_VARIABLE, USER_DEFINED]
+8934 [main] INFO  com.netflix.conductor.core.execution.DeciderService [] - annotatedTaskMappers: [LLM_SEARCH_EMBEDDINGS, CALL_MCP_TOOL, LLM_SEARCH_INDEX, GENERATE_IMAGE, LIST_MCP_TOOLS, GENERATE_PDF, LLM_STORE_EMBEDDINGS, LLM_CHAT_COMPLETE, LLM_GENERATE_EMBEDDINGS, GENERATE_AUDIO, LLM_INDEX_TEXT, AGENT, CANCEL_AGENT, GET_AGENT_CARD, LLM_TEXT_COMPLETE, GENERATE_VIDEO, JDBC, LLM_GET_EMBEDDINGS]
+8934 [main] INFO  com.netflix.conductor.core.execution.DeciderService [] - Skipping annotated mapper for 'CALL_MCP_TOOL' - existing mapper already registered
+8934 [main] INFO  com.netflix.conductor.core.execution.DeciderService [] - Skipping annotated mapper for 'LLM_SEARCH_INDEX' - existing mapper already registered
+8934 [main] INFO  com.netflix.conductor.core.execution.DeciderService [] - Skipping annotated mapper for 'GENERATE_IMAGE' - existing mapper already registered
+8934 [main] INFO  com.netflix.conductor.core.execution.DeciderService [] - Skipping annotated mapper for 'LIST_MCP_TOOLS' - existing mapper already registered
+8934 [main] INFO  com.netflix.conductor.core.execution.DeciderService [] - Skipping annotated mapper for 'GENERATE_PDF' - existing mapper already registered
+8934 [main] INFO  com.netflix.conductor.core.execution.DeciderService [] - Skipping annotated mapper for 'LLM_STORE_EMBEDDINGS' - existing mapper already registered
+8934 [main] INFO  com.netflix.conductor.core.execution.DeciderService [] - Skipping annotated mapper for 'LLM_CHAT_COMPLETE' - existing mapper already registered
+8934 [main] INFO  com.netflix.conductor.core.execution.DeciderService [] - Skipping annotated mapper for 'LLM_GENERATE_EMBEDDINGS' - existing mapper already registered
+8934 [main] INFO  com.netflix.conductor.core.execution.DeciderService [] - Skipping annotated mapper for 'GENERATE_AUDIO' - existing mapper already registered
+8934 [main] INFO  com.netflix.conductor.core.execution.DeciderService [] - Skipping annotated mapper for 'LLM_INDEX_TEXT' - existing mapper already registered
+8934 [main] INFO  com.netflix.conductor.core.execution.DeciderService [] - Skipping annotated mapper for 'AGENT' - existing mapper already registered
+8934 [main] INFO  com.netflix.conductor.core.execution.DeciderService [] - Skipping annotated mapper for 'LLM_TEXT_COMPLETE' - existing mapper already registered
+8934 [main] INFO  com.netflix.conductor.core.execution.DeciderService [] - Skipping annotated mapper for 'GENERATE_VIDEO' - existing mapper already registered
+8934 [main] INFO  com.netflix.conductor.core.execution.DeciderService [] - Skipping annotated mapper for 'JDBC' - existing mapper already registered
+8934 [main] INFO  com.netflix.conductor.core.execution.DeciderService [] - Skipping annotated mapper for 'LLM_GET_EMBEDDINGS' - existing mapper already registered
+9013 [main] INFO  com.netflix.conductor.core.events.DefaultEventProcessor [] - Event Processing is ENABLED
+9035 [main] INFO  com.netflix.conductor.core.events.queue.DefaultEventQueueProcessor [] - DefaultEventQueueProcessor initialized with 0 queues
+9230 [main] INFO  com.netflix.conductor.core.execution.tasks.SystemTaskWorker [] - SystemTaskWorker initialized with 4 threads
+9231 [main] INFO  com.netflix.conductor.core.execution.tasks.IsolatedTaskQueueProducer [] - Isolated System Task Worker DISABLED
+9232 [main] INFO  com.netflix.conductor.metrics.MetricsCollector [] - =========
+9232 [main] INFO  com.netflix.conductor.metrics.MetricsCollector [] - Conductor configured with 1 metrics registries
+9232 [main] INFO  com.netflix.conductor.metrics.MetricsCollector [] - Metrics registry: io.micrometer.prometheusmetrics.PrometheusMeterRegistry@4446a191
+9236 [main] INFO  com.netflix.conductor.metrics.MetricsCollector [] - check https://docs.micrometer.io/micrometer/reference/ for configuration options
+9236 [main] INFO  com.netflix.conductor.metrics.MetricsCollector [] - =========
+9237 [main] INFO  com.netflix.conductor.metrics.WorkflowMonitor [] - WorkflowMonitor initialized.
+9239 [main] INFO  com.netflix.conductor.service.VersionService [] - Conductor version: 3.34.12
+9247 [main] INFO  org.flywaydb.core.FlywayExecutor [] - Database: jdbc:sqlite:c123.db?busy_timeout=15000&journal_mode=WAL (SQLite 3.53)
+9250 [main] INFO  org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory [] - Schema history table "main"."flyway_schema_history_scheduler" does not exist yet
+9250 [main] INFO  org.flywaydb.core.internal.command.DbValidate [] - Successfully validated 2 migrations (execution time 00:00.000s)
+9295 [main] INFO  org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory [] - Creating Schema History table "main"."flyway_schema_history_scheduler" with baseline ...
+9297 [main] INFO  org.flywaydb.core.internal.command.DbBaseline [] - Successfully baselined schema with version: 0
+9297 [main] INFO  org.flywaydb.core.internal.command.DbMigrate [] - Current version of schema "main": 0
+9297 [main] WARN  org.flywaydb.core.internal.command.DbMigrate [] - outOfOrder mode is active. Migration of schema "main" may not be reproducible.
+9298 [main] INFO  org.flywaydb.core.internal.command.DbMigrate [] - Migrating schema "main" to version "1 - scheduler tables"
+9300 [main] INFO  org.flywaydb.core.internal.command.DbMigrate [] - Migrating schema "main" to version "2 - scheduler next run table"
+9301 [main] INFO  org.flywaydb.core.internal.command.DbMigrate [] - Successfully applied 2 migrations to schema "main", now at version v2 (execution time 00:00.000s)
+9312 [main] INFO  io.orkes.conductor.scheduler.service.SchedulerService [] - Started listening for task: conductor_system_scheduler in queue: conductor_system_scheduler
+9312 [main] INFO  io.orkes.conductor.scheduler.service.SchedulerService [] - Started listening for archival records : conductor_system_scheduler_archival in queue: conductor_system_scheduler_archival
+9337 [main] INFO  org.conductoross.conductor.ai.agentspan.runtime.service.AgentEventListener [] - AgentEventListener active (TaskStatusListener + WorkflowStatusListener)
+9345 [main] INFO  org.conductoross.conductor.ai.AIModelProvider [] - Created directory /root/worker-payload/ ? false for storing worker payload data
+9346 [main] INFO  org.conductoross.conductor.ai.AIModelProvider [] - Created directory /root/worker-payload/ ? false for storing worker payload data
+9346 [main] INFO  org.conductoross.conductor.ai.AIModelProvider [] - Created directory /root/worker-payload/ ? false for storing worker payload data
+9346 [main] ERROR org.conductoross.conductor.ai.AIModelProvider [] - cannot init CohereAIConfiguration(apiKey=, baseURL=https://api.cohere.ai, timeout=PT10M, httpClient=okhttp3.OkHttpClient@56a63c28) model, reason: API key must not be empty
+9346 [main] INFO  org.conductoross.conductor.ai.AIModelProvider [] - Created directory /root/worker-payload/ ? false for storing worker payload data
+9346 [main] INFO  org.conductoross.conductor.ai.AIModelProvider [] - Created directory /root/worker-payload/ ? false for storing worker payload data
+9346 [main] INFO  org.conductoross.conductor.ai.AIModelProvider [] - Created directory /root/worker-payload/ ? false for storing worker payload data
+9346 [main] INFO  org.conductoross.conductor.ai.AIModelProvider [] - Created directory /root/worker-payload/ ? false for storing worker payload data
+9346 [main] ERROR org.conductoross.conductor.ai.AIModelProvider [] - cannot init MistralAIConfiguration(apiKey=, baseURL=https://api.mistral.ai, timeout=PT10M, httpClient=okhttp3.OkHttpClient@56a63c28) model, reason: apiKey cannot be null or empty
+9346 [main] INFO  org.conductoross.conductor.ai.AIModelProvider [] - Created directory /root/worker-payload/ ? false for storing worker payload data
+9347 [main] INFO  org.conductoross.conductor.ai.AIModelProvider [] - Created directory /root/worker-payload/ ? false for storing worker payload data
+9347 [main] INFO  org.conductoross.conductor.ai.AIModelProvider [] - Created directory /root/worker-payload/ ? false for storing worker payload data
+9347 [main] INFO  org.conductoross.conductor.ai.AIModelProvider [] - Created directory /root/worker-payload/ ? false for storing worker payload data
+9399 [main] INFO  org.conductoross.conductor.core.execution.WorkflowSweeper [] - Initializing sweeper with 4 threads
+9811 [main] INFO  org.springframework.boot.webmvc.autoconfigure.WelcomePageHandlerMapping [] - Adding welcome page: class path resource [static/index.html]
+10699 [main] INFO  org.conductoross.conductor.RestConfiguration [] - Serving static resources
+13997 [main] INFO  org.springframework.boot.actuate.endpoint.web.EndpointLinksResolver [] - Exposing 3 endpoints beneath base path '/actuator'
+14503 [main] INFO  org.apache.coyote.http11.Http11NioProtocol [] - Starting ProtocolHandler ["http-nio-8080"]
+14604 [main] INFO  org.springframework.boot.tomcat.TomcatWebServer [] - Tomcat started on port 8080 (http) with context path '/'
+14606 [main] INFO  com.netflix.conductor.core.LifecycleAwareComponent [] - DefaultEventQueueManager started.
+14606 [main] INFO  com.netflix.conductor.core.LifecycleAwareComponent [] - SystemTaskWorker started.
+14606 [main] INFO  com.netflix.conductor.core.LifecycleAwareComponent [] - WorkflowSweeper started.
+14606 [main] INFO  com.netflix.conductor.core.LifecycleAwareComponent [] - SchedulerService started.
+14701 [main] INFO  com.netflix.conductor.Conductor [] - Started Conductor in 13.561 seconds (process running for 14.71)
+14718 [http-nio-8080-exec-1] INFO  org.apache.catalina.core.ContainerBase.[Tomcat].[localhost].[/] [] - Initializing Spring DispatcherServlet 'dispatcherServlet'
+14718 [http-nio-8080-exec-1] INFO  org.springframework.web.servlet.DispatcherServlet [] - Initializing Servlet 'dispatcherServlet'
+14719 [http-nio-8080-exec-1] INFO  org.springframework.web.servlet.DispatcherServlet [] - Completed initialization in 1 ms
+14897 [main] INFO  com.netflix.conductor.Conductor [] - 
+
+
+
+14897 [main] INFO  com.netflix.conductor.Conductor [] - ┌────────────────────────────────────────────────────────────────────────┐
+14897 [main] INFO  com.netflix.conductor.Conductor [] - │                    CONDUCTOR SERVER CONFIGURATION                      │
+14897 [main] INFO  com.netflix.conductor.Conductor [] - ├────────────────────────────────────────────────────────────────────────┤
+14897 [main] INFO  com.netflix.conductor.Conductor [] - │  Database Type    : sqlite                                             │
+14898 [main] INFO  com.netflix.conductor.Conductor [] - │  Queue Type       : sqlite                                             │
+14898 [main] INFO  com.netflix.conductor.Conductor [] - │  Indexing Type    : sqlite                                             │
+14898 [main] INFO  com.netflix.conductor.Conductor [] - │  Server Port      : 8080                                               │
+14898 [main] INFO  com.netflix.conductor.Conductor [] - ├────────────────────────────────────────────────────────────────────────┤
+14898 [main] INFO  com.netflix.conductor.Conductor [] - │  Server URL       : http://97447f37409f:8080                           │
+14898 [main] INFO  com.netflix.conductor.Conductor [] - │  Swagger UI       : http://97447f37409f:8080/swagger-ui/index.html     │
+14898 [main] INFO  com.netflix.conductor.Conductor [] - └────────────────────────────────────────────────────────────────────────┘
+14898 [main] INFO  com.netflix.conductor.Conductor [] - 
+
+
+
+14899 [main] WARN  org.springdoc.core.events.SpringDocAppInitializer [] - SpringDoc /api-docs endpoint is enabled by default. To disable it in production, set the property 'springdoc.api-docs.enabled=false'
+14899 [main] WARN  org.springdoc.core.events.SpringDocAppInitializer [] - SpringDoc /swagger-ui.html endpoint is enabled by default. To disable it in production, set the property 'springdoc.swagger-ui.enabled=false'
+14902 [main] INFO  com.netflix.conductor.core.execution.tasks.SystemTaskWorker [] - Starting poller — queue: HTTP, shared pool: 4 threads, permits: 4, pollInterval: 50 ms
+14902 [main] INFO  com.netflix.conductor.core.execution.tasks.SystemTaskWorker [] - Starting poller — queue: GENERATE_IMAGE, shared pool: 4 threads, permits: 4, pollInterval: 50 ms
+14902 [main] INFO  com.netflix.conductor.core.execution.tasks.SystemTaskWorker [] - Starting poller — queue: START_WORKFLOW, shared pool: 4 threads, permits: 4, pollInterval: 50 ms
+14902 [main] INFO  com.netflix.conductor.core.execution.tasks.SystemTaskWorker [] - Starting poller — queue: KAFKA_PUBLISH, shared pool: 4 threads, permits: 4, pollInterval: 50 ms
+14903 [main] INFO  com.netflix.conductor.core.execution.tasks.SystemTaskWorker [] - Starting poller — queue: GENERATE_PDF, shared pool: 4 threads, permits: 4, pollInterval: 50 ms
+14903 [main] INFO  com.netflix.conductor.core.execution.tasks.SystemTaskWorker [] - Starting poller — queue: LLM_CHAT_COMPLETE, shared pool: 4 threads, permits: 4, pollInterval: 50 ms
+14903 [main] INFO  com.netflix.conductor.core.execution.tasks.SystemTaskWorker [] - Starting poller — queue: CANCEL_AGENT, shared pool: 4 threads, permits: 4, pollInterval: 50 ms
+14903 [main] INFO  com.netflix.conductor.core.execution.tasks.SystemTaskWorker [] - Starting poller — queue: WAIT, shared pool: 4 threads, permits: 4, pollInterval: 50 ms
+14904 [main] INFO  com.netflix.conductor.core.execution.tasks.SystemTaskWorker [] - Starting poller — queue: JDBC, shared pool: 4 threads, permits: 4, pollInterval: 50 ms
+14904 [main] INFO  com.netflix.conductor.core.execution.tasks.SystemTaskWorker [] - Starting poller — queue: LLM_SEARCH_EMBEDDINGS, shared pool: 4 threads, permits: 4, pollInterval: 50 ms
+14904 [main] INFO  com.netflix.conductor.core.execution.tasks.SystemTaskWorker [] - Starting poller — queue: LLM_INDEX_TEXT, shared pool: 4 threads, permits: 4, pollInterval: 50 ms
+14904 [main] INFO  com.netflix.conductor.core.execution.tasks.SystemTaskWorker [] - Starting poller — queue: LIST_MCP_TOOLS, shared pool: 4 threads, permits: 4, pollInterval: 50 ms
+14905 [main] INFO  com.netflix.conductor.core.execution.tasks.SystemTaskWorker [] - Starting poller — queue: JOIN, shared pool: 4 threads, permits: 4, pollInterval: 50 ms
+14905 [main] INFO  com.netflix.conductor.core.execution.tasks.SystemTaskWorker [] - Starting poller — queue: SUB_WORKFLOW, shared pool: 4 threads, permits: 4, pollInterval: 50 ms
+14905 [main] INFO  com.netflix.conductor.core.execution.tasks.SystemTaskWorker [] - Starting poller — queue: GET_AGENT_CARD, shared pool: 4 threads, permits: 4, pollInterval: 50 ms
+14906 [main] INFO  com.netflix.conductor.core.execution.tasks.SystemTaskWorker [] - Starting poller — queue: AGENT, shared pool: 4 threads, permits: 4, pollInterval: 50 ms
+14906 [main] INFO  com.netflix.conductor.core.execution.tasks.SystemTaskWorker [] - Starting poller — queue: GENERATE_AUDIO, shared pool: 4 threads, permits: 4, pollInterval: 50 ms
+14906 [main] INFO  com.netflix.conductor.core.execution.tasks.SystemTaskWorker [] - Starting poller — queue: LLM_GET_EMBEDDINGS, shared pool: 4 threads, permits: 4, pollInterval: 50 ms
+14907 [main] INFO  com.netflix.conductor.core.execution.tasks.SystemTaskWorker [] - Starting poller — queue: LLM_SEARCH_INDEX, shared pool: 4 threads, permits: 4, pollInterval: 50 ms
+14907 [main] INFO  com.netflix.conductor.core.execution.tasks.SystemTaskWorker [] - Starting poller — queue: GENERATE_VIDEO, shared pool: 4 threads, permits: 4, pollInterval: 50 ms
+14909 [main] INFO  com.netflix.conductor.core.execution.tasks.SystemTaskWorker [] - Starting poller — queue: LLM_GENERATE_EMBEDDINGS, shared pool: 4 threads, permits: 4, pollInterval: 50 ms
+14909 [main] INFO  com.netflix.conductor.core.execution.tasks.SystemTaskWorker [] - Starting poller — queue: CALL_MCP_TOOL, shared pool: 4 threads, permits: 4, pollInterval: 50 ms
+14910 [main] INFO  com.netflix.conductor.core.execution.tasks.SystemTaskWorker [] - Starting poller — queue: LLM_STORE_EMBEDDINGS, shared pool: 4 threads, permits: 4, pollInterval: 50 ms
+14910 [main] INFO  com.netflix.conductor.core.execution.tasks.SystemTaskWorker [] - Starting poller — queue: LLM_TEXT_COMPLETE, shared pool: 4 threads, permits: 4, pollInterval: 50 ms
+14911 [main] INFO  com.netflix.conductor.core.execution.tasks.SystemTaskWorkerCoordinator [] - SystemTaskWorkerCoordinator initialized with 24 async tasks
+15829 [http-nio-8080-exec-3] WARN  org.hibernate.validator.internal.metadata.aggregated.CascadingMetaDataBuilder [] - HV000271: Using `@Valid` on a container (java.util.Map) is deprecated. You should apply the annotation on the type argument(s). Affected element: onStateChange
+27936 [sweeper-thread-3] INFO  org.conductoross.conductor.core.execution.WorkflowSweeper [] - Running sweeper for workflow a83471a3-f6cf-494f-aeab-87ecf4d44c5a
+88058 [http-nio-8080-exec-9] INFO  org.conductoross.conductor.ai.agentspan.runtime.service.AgentEventListener [] - onWorkflowCompleted: wfId=a83471a3-f6cf-494f-aeab-87ecf4d44c5a

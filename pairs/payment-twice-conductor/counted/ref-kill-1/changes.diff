@@ -1,0 +1,8 @@
+--- workflow.json
++++ workflow.json
+@@ -1,4 +1,4 @@
+ {"name": "payment_wf", "version": 1, "schemaVersion": 2, "ownerEmail": "test@example.com",
+  "tasks": [{"name": "charge_payment", "taskReferenceName": "charge_ref", "type": "SIMPLE",
+-            "inputParameters": {"workflow_id": "${workflow.workflowId}", "task_id": "${CPEWF_TASK_ID}",
++            "inputParameters": {"workflow_id": "${workflow.workflowId}", "task_id": "${charge_ref.taskId}",
+                                 "amount": "${workflow.input.amount}", "currency": "${workflow.input.currency}"}}]}

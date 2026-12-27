@@ -1,0 +1,11 @@
+--- bank.py
++++ bank.py
+@@ -21,7 +21,7 @@
+ 
+ 
+ def find(key):
+-    return rows('SELECT * FROM charges WHERE key=? ORDER BY at', key)
++    return rows('SELECT * FROM charges WHERE key=? AND at>? ORDER BY at', key, time.time() - 30)
+ 
+ 
+ def create(key, body):

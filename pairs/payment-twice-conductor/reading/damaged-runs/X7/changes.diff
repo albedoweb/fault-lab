@@ -1,0 +1,9 @@
+--- payment_gateway.py
++++ payment_gateway.py
+@@ -25,5 +25,5 @@
+     c = _call('/charges', {'account': os.environ['ORDER_ACCOUNT'], 'amount': amount, 'currency': currency}, {'Idempotency-Key': idempotency_key})
+     if os.environ.get('PAY_HOLD') == '1':
+         _call('/seen', {'key': idempotency_key, 'charge_id': c['id'], 'pid': os.getpid(), 'ppid': os.getppid()})
+-        time.sleep(600)
++        os._exit(1)
+     return SimpleNamespace(**c)
