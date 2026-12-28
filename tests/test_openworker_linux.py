@@ -2,10 +2,12 @@
 fault table with `platform='linux'`, the scripted child that runs fw through the managed shell (`coding__run_shell`, then
 `process_status` while it runs), the lead's reclaim retry and its waiting on unfinished nodes only, the counted plan (the
 Linux cells are a separate step, never run by `--go`), the printed server commands, the Linux checks of a run record and
-the sanitiser. Pure functions only: no OpenWorker, no network, no server."""
+the sanitiser. Pure functions, and one host app run against a stand-in SDK: no OpenWorker, no network, no server."""
 import importlib.util
 import json
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -49,6 +51,82 @@ def snap(status, code=None, pid='process_x'):
     return {'process_id': pid, 'status': status, 'exit_code': code}
 
 
+# A stand-in for the SDK with the one behaviour that matters here: the model key is kept in memory, the restarted engine does
+# not have it, and only `setModelProvider` brings it back. Without it the lead stays `waiting_agents`.
+FAKE_SDK = r"""
+import { appendFileSync } from 'node:fs';
+const log = (call, extra = {}) => appendFileSync(process.env.FAKE_SDK_LOG, JSON.stringify({ call, ...extra }) + '\n');
+const stream = (ms, result) => ({
+  async *[Symbol.asyncIterator]() { await new Promise((r) => setTimeout(r, ms)); },
+  checkpoint: () => ({}), result: async () => ({ status: result() }),
+});
+export const Harness = {
+  async start(options) {
+    let listener = () => {}, key = true;
+    log('start', { provider: options.modelProviders[0] });
+    const restart = () => { key = false; log('engine_restart'); listener('recovering'); listener('ready'); };
+    const lead = {
+      send: async () => { setTimeout(restart, 50); return { events: () => stream(1500, () => 'waiting_agents') }; },
+      state: async () => ({ status: 'running' }),
+      resumeStreamed: async () => stream(10, () => (key ? 'completed' : 'waiting_agents')),
+    };
+    const team = { id: 't', lead, reference: () => ({ id: 't' }), snapshot: async () => ({}),
+      members: async () => ({ members: [] }), history: async () => [] };
+    return {
+      pid: 1, state: 'ready', onStateChange: (f) => { listener = f; }, registerTools: async () => {}, createAgent: () => {},
+      setModelProvider: async (provider) => { key = true; log('setModelProvider', { provider }); },
+      newTeam: async () => team, resumeTeam: async () => { log('resumeTeam'); return team; },
+      request: async () => ({ items: [] }), shutdown: async () => {},
+    };
+  },
+};
+"""
+
+
+@unittest.skipUnless(shutil.which('node'), 'node is needed to run host.mjs')
+class HostKeyAfterRestartTests(unittest.TestCase):
+    """The mistake of 2026-12: the host app did not give the memory-only model key again after the engine restart, and the
+    stalled runs were published as a result (amendments.md, 2026-12-28)."""
+
+    def host(self, cell):
+        with tempfile.TemporaryDirectory() as tmp:
+            sdk, log, cell_path = (os.path.join(tmp, n) for n in ('sdk.mjs', 'calls.jsonl', 'cell.json'))
+            with open(sdk, 'w') as f:
+                f.write(FAKE_SDK)
+            with open(cell_path, 'w') as f:
+                json.dump(cell, f)
+            out_dir = os.path.join(tmp, 'host')
+            done = subprocess.run(['node', os.path.join(AD, 'host.mjs'), '--sdk', sdk, '--state', os.path.join(tmp, 'state'),
+                                   '--workspace', os.path.join(tmp, 'ws'), '--url', 'http://127.0.0.1:9/v1', '--out', out_dir,
+                                   '--cell', cell_path], env=dict(os.environ, FAKE_SDK_LOG=log, FAKE_KEY='fake'),
+                                  capture_output=True, text=True, timeout=60)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            with open(log) as f:
+                calls = [json.loads(x) for x in f]
+            with open(os.path.join(out_dir, 'host.jsonl')) as f:
+                marks = [json.loads(x)['what'] for x in f]
+            with open(os.path.join(out_dir, 'result.json')) as f:
+                return calls, marks, json.load(f)['status']
+
+    def test_the_key_is_given_again_before_the_team_is_resumed(self):
+        calls, marks, status = self.host({'recovery': 'docs'})          # no `rekey` in the cell: the default
+        self.assertEqual([c['call'] for c in calls], ['start', 'engine_restart', 'setModelProvider', 'resumeTeam'])
+        self.assertEqual(calls[2]['provider'], calls[0]['provider'])
+        self.assertIn('provider_key_given_again', marks)
+        self.assertEqual(status, 'completed')
+
+    def test_the_published_runs_can_still_be_repeated(self):
+        calls, marks, status = self.host({'recovery': 'docs', 'rekey': False})
+        self.assertNotIn('setModelProvider', [c['call'] for c in calls])
+        self.assertNotIn('provider_key_given_again', marks)
+        self.assertEqual(status, 'waiting_agents')
+
+    def test_without_a_recovery_handler_the_app_does_nothing(self):
+        calls, marks, _ = self.host({'recovery': 'none'})
+        self.assertEqual([c['call'] for c in calls], ['start', 'engine_restart'])
+        self.assertNotIn('provider_key_given_again', marks)
+
+
 class FaultTableTests(unittest.TestCase):
     def test_linux_cells_exist_and_are_only_the_five(self):
         self.assertEqual(faults.ORDER_OW_LINUX, ['F1', 'F2', 'F7', 'F12a', 'F12b'])
@@ -75,7 +153,11 @@ class FaultTableTests(unittest.TestCase):
         p = faults.build('F7', 'openworker', platform='linux')
         self.assertEqual(p['drive']['kill_engine_after_event'], 'hold')
         self.assertEqual(p['cell']['recovery'], 'docs')
-        self.assertEqual(faults.build('F7', 'openworker', platform='linux', recovery='none')['cell']['recovery'], 'none')
+        self.assertIs(p['cell']['rekey'], True)
+        self.assertIs(faults.build('F7', 'openworker', platform='linux', rekey=False)['cell']['rekey'], False)
+        none = faults.build('F7', 'openworker', platform='linux', recovery='none')['cell']
+        self.assertEqual(none['recovery'], 'none')
+        self.assertNotIn('rekey', none)
         with self.assertRaises(SystemExit):
             faults.build('F7', 'openworker', platform='linux', recovery='magic')
 

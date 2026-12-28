@@ -343,6 +343,8 @@ class Model(object):
             notes.append('g')
         if any(c.get('UNENFORCED*') for c in counted.values()):
             notes.append('k')
+        if key == ('openworker-linux', 'F7'):
+            notes.append('m')
         if key == ('openworker-linux', 'F12b'):
             notes.append('l')
         return {'status': 'verdict', 'bands': bands, 'notes': notes}
@@ -478,6 +480,10 @@ FOOTNOTES = OrderedDict([
           '"One label rule for F12b"): a F12b run with `detach: true` is a construct, shown beside the counted cells and in '
           'no total, in every system. The counted OpenWorker Linux FAIL 3/3 stays in this table as registered, and is read '
           'with this note.'),
+    ('m', 'OpenWorker Linux F7: my test was wrong (correction of 2026-12-28). My host app did not give the model key again '
+          'after the engine restart, as the guide asks, so the lead was never woken. The four counted runs are invalid as '
+          'evidence that the run stands still, and weak evidence that the uncertain step is not run again. The saved '
+          'verdicts are unchanged. `amendments.md`, "2026-12-28: OpenWorker F7 on Linux, my test was wrong".'),
     ('i', 'Counts are runs, not rates: most cells are one run. Repeated cells (F2, F7, F10, F12, kanban F5a) have three. '
           'The fake workers are scripted (no model); the oracle reads the saved ledger. Limits of the verdict texts '
           '(I3 "accepted" means finished, I4 and killed attempts, REFUSED_OK, UNENFORCED cells with broken invariants): '
@@ -561,7 +567,7 @@ def claims_md(model, repo=REPO):
 
 FIGURES = OrderedDict([
     ('fig1_matrix', 'Figure 1. All faults against all systems: the verdict of each counted cell, with run counts; '
-                    'cells that depend on the reviewer or an option are split into labelled bands.'),
+                    'cells that depend on the reviewer or an option are split into labelled bands. OpenWorker Linux F7 is invalid as evidence of a stall, see [m].'),
     ('fig2_reviewer', 'Figure 2. A false or partial "done" (F3, F4a, F4b) is caught only where something checks the output '
                       '(a checking reviewer, or a verify gate in /dag-ulw); a stamp or no review lets it through.'),
     ('fig3_multica_late_done', 'Figure 3. Multica F12a, counted run: the daemon is restarted, worker 2 finishes and the issue '
@@ -602,7 +608,7 @@ def render(model, repo=REPO):
     out.append('')
     out.append(matrix_md(model))
     out.append('')
-    out.append('Reviewer variants [f]. Multica F7/F12 [g]. OpenWorker platforms [h]. UNENFORCED* [k]. F12b construct [l].')
+    out.append('Reviewer variants [f]. Multica F7/F12 [g]. OpenWorker platforms [h]. UNENFORCED* [k]. F12b construct [l]. OpenWorker Linux F7 invalid [m].')
     out.append('')
     out.append('## 2. Figures')
     out.append('')

@@ -60,7 +60,7 @@ CLAIM_MARKS = {
     'ow-f4-1': ('NO-CLAIM', ''),
     'ow-f5-1': ('HELD', 'about model streams, which is what was injected'),
     'ow-f6-1': ('HELD', 'both sentences; omitted and team share one directory'),
-    'ow-f7-1': ('HELD', 'reattach does not rerun; the run does not continue'),
+    'ow-f7-1': ('HELD', 'reattach does not rerun; weak in the counted runs, the lead was never woken [m]'),
     'ow-f8-1': ('NO-CLAIM', ''),
     'ow-f9-1': ('NO-CLAIM', 'no review lane documented'),
     'ow-f10-1': ('HELD', ''),

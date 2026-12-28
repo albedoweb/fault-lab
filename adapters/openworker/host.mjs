@@ -15,6 +15,9 @@
 //   platform           'linux': the agents get OpenWorker's own managed shell (coding.run_shell, coding.process_*), not the app callback
 //   recovery           F7: 'docs' = after the engine died and the SDK restarted it, reattach as the docs say (resumeTeam, session.state(),
 //                      resumeStreamed from the saved checkpoint); anything else = the app does nothing of its own
+//   rekey              recovery = 'docs' only. The model key is kept in memory and the restarted engine does not have it, so the
+//                      app gives it again (setModelProvider) before resumeTeam, as the guide asks (sessions.md:46-47). Default:
+//                      true. false = leave it out, as the runs published before 2026-12-28 did (amendments.md).
 //
 // Writes into --out: events.jsonl (every event of the lead's run, one JSON per line), result.json, team.json
 // (snapshot, members, board history, per-instance state), reference.json (team reference for a later resume).
@@ -89,9 +92,11 @@ const sandboxOptions = sandboxed ? {
   // config directory is the one name it does not pass, and it must be set here (a name that is not set makes Harness.start fail)
   inheritEnv: ['XDG_CONFIG_HOME'].filter((k) => process.env[k] !== undefined),
 } : {};
+// `storage: 'memory'`: only this process holds the key. After an engine restart the app has to hand it over again.
+const provider = { name: 'OpenAI', api: 'responses', baseUrl: arg('url'), credentials: { apiKeyEnv: 'FAKE_KEY', storage: 'memory' } };
 const harness = await sdk.Harness.start({
   stateDir: state, sandbox: sandboxed ? 'openshell' : 'off', ...sandboxOptions,
-  modelProviders: [{ name: 'OpenAI', api: 'responses', baseUrl: arg('url'), credentials: { apiKeyEnv: 'FAKE_KEY', storage: 'memory' } }],
+  modelProviders: [provider],
 });
 mark('harness_started', { pid: harness.pid });
 let wasRecovering = false;
@@ -242,6 +247,8 @@ try {
       // session.state() first, resume the stream from the last saved checkpoint, never resend the message.
       mark('recovery_signal', { state: harness.state });
       if (!(await waitReady(30))) throw new Error('harness not ready 30 s after the engine died');
+      // The SDK's own restart does not bring the memory-only key back, and without it the engine does not wake a session.
+      if (cell.rekey !== false) { await harness.setModelProvider(provider); mark('provider_key_given_again'); }
       team = await harness.resumeTeam(teamRef);
       mark('team_reattached', { team: team.id });
       const st = await team.lead.state();

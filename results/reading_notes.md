@@ -71,6 +71,12 @@ about 150 s; the lead was never woken and B was not re-run, with or without the 
 table and the notes under it). That is a stall, and the matrix word for it is the same as for a clean refusal. There is no
 liveness invariant in the oracle. Any article should describe the stall in words and not rely on the verdict word.
 
+**Correction, 2026-12-28.** These four runs are invalid as evidence that OpenWorker stands still. My host app did not give the model key
+again after the engine restart, as the guide asks, so the lead could not be woken. In 3 later trial runs with the key it was
+woken at once (`../amendments.md`, "2026-12-28: OpenWorker F7 on Linux, my test was wrong"). B was not run again, but in
+these four runs that is weak evidence, because the lead was never woken. The point of this section stays: REFUSED_OK does not
+say that the system reported anything.
+
 The same applies to the REFUSED_OK of `/dag-ulw` F7 that A2 re-read as INCONCLUSIVE (the resume never ran).
 
 ## (d) kanban F12b is "not reachable"; OpenWorker Linux F12b is a counted FAIL

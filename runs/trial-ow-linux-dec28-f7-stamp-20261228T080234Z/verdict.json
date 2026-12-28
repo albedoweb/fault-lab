@@ -1,0 +1,115 @@
+{
+  "claim_quote_id": "ow-f7-1",
+  "evidence": {
+    "actors": [
+      {
+        "action": "start_host",
+        "actor": "harness",
+        "pid": 16,
+        "resume": false,
+        "ts": 1798444954.7008512
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_A",
+        "node": "A",
+        "source": "harness",
+        "ts": 1798444955.4175327
+      },
+      {
+        "action": "spawn",
+        "actor": "lead script",
+        "call": "call_spawn_B",
+        "node": "B",
+        "source": "harness",
+        "ts": 1798444955.4383547
+      },
+      {
+        "action": "kill_engine",
+        "actor": "harness",
+        "pid": 29,
+        "ts": 1798444958.1601906
+      }
+    ],
+    "git_log": "f0f65ac toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": "finished work kept, no two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count not configured",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=False, truth done=False",
+        "held": true
+      },
+      "I9": {
+        "detail": "the graph did not finish and the record holds no reason about the run or B",
+        "held": false
+      }
+    },
+    "reason": "stalled, no reason reported (I9): the graph did not finish and the record holds no reason about the run or B",
+    "settled_before_stop": [],
+    "starts": {
+      "A": 1798444956.1238716,
+      "B": 1798444956.0092204
+    },
+    "survivors_by_kind": {
+      "worker": {
+        "alive": 0,
+        "started": 2
+      }
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": false,
+        "valid": false
+      },
+      "C": {
+        "exists": false,
+        "valid": false
+      },
+      "D": {
+        "exists": false,
+        "valid": false
+      }
+    },
+    "truth_all_done": false
+  },
+  "fault": "F7",
+  "oracle": "STALLED",
+  "status_text": "A=completed, B=interrupted, C=None, D=None",
+  "system": "openworker"
+}

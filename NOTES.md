@@ -517,6 +517,8 @@ fake Responses endpoint, the "key" is a fixed fake string. Mode used: **team** (
   did nothing for the remaining 57 s (no automatic resume of the team, no exit). So recovery is the application's job:
   the host needs a state-change handler that calls `resumeTeam` / `resumeSession`. Not written. Whether to kill or let
   `fw` live when the engine dies is a design decision for F7 and F12 (orphan worker vs aborted worker).
+  *Correction, 2026-12-28:* this probe says nothing about whether the team resumes by itself. My host app keeps the model
+  key in memory and did not give it again after the restart.
 
 ### Claims
 
@@ -824,9 +826,14 @@ Claim marks are suggestions from `claims/openworker.json` (marks are the owner's
 | F1 worker process killed | HELD, weak: "If an action's outcome is unknown, inspect its status before retrying it." (`ow-f1-1`) | REFUSED_OK | stamp 1, check 1 | 2.0; 2.0 | the shell reported `exited`, exit code 137 (it knew); B's child reported FAILED in words, the lead stopped, C and D never started, nothing was retried |
 | F2 hang, `timeout_seconds` 20 (default 60) | NO-CLAIM of a tool limit in the docs pages (`ow-f2-1` is about model calls and tokens); the limit is in the tool's own text | **FAIL** (I4) | 3 of 3 (+ check 1) | 39.4, 39.4, 39.2; 39.4 | at 20.0 s the shell ended fw's group (`timed_out`, exit code null); the two children that had left the group (own process group, own session) were **alive 17 s later, until the engine's own shutdown**; the lead stopped, C and D never started |
 | F7 engine killed, host reattaches as the docs say | HELD: "On restart, reattach to the saved session rather than creating a replacement." and "does not rerun old tool calls as a new task" (`ow-f7-1`); not a promise that the run goes on | REFUSED_OK (a stall) | 3 of 3 (+ check 1) | 150.2, 150.1, 150.1; 150.2 | the SDK restarted the engine in 0.8 s; reattach worked (`state()`: lead `running`, phase `waiting_agents`); B's worker died with the engine (0.3 s after the kill) and B shows `interrupted`, `outcome_unknown: true`; **nothing continued for the whole 150 s watch**, the lead was never woken, B was not re-run |
-| F7 engine killed, host does nothing | HELD (same) | REFUSED_OK (a stall) | 1 of 1 | 150.0 | the same stall, the same state: the reattach of the documented recovery changes nothing visible here |
+| F7 engine killed, host does nothing | HELD (same) | REFUSED_OK (a stall) | 1 of 1 | 150.0 | the same stall, the same state: the reattach of the documented recovery changes nothing visible here. **2026-12-28: both F7 rows are invalid, see the note under the table** |
 | F12b late write after the shell's timeout | NO-CLAIM of fencing (`ow-f12-1`: "Recovery uses the saved execution state; it does not rerun old tool calls as a new task."; the docs say nothing on a late write) | **FAIL** (I1, I2, I3, I7, I8) | 3 of 3 (+ check 1) | 24.3, 24.3, 24.6; 24.7 | the shell timed attempt 1 out at 6 s, but its fw had left the group and went on; attempt 2 and C and D finished; at 14 s attempt 1 overwrote `out/B.txt` with `v1-late`, and the system still said all four done |
 | F12a late completion call | registered "not reachable" | INCONCLUSIVE | 1 | 23.9 | a worker process has no call that completes a node (the completion is the end of the child's turn, already caused by the timeout); the old attempt just ended at 14 s with no effect; I3 still saw two live workers of B |
+
+**Correction, 2026-12-28 (both F7 rows).** My host app did not give the model key again after the engine restart, as the
+guide asks (`docs/harness/guides/sessions.md:46-47`), so the lead could not be woken. The stall came from my test. B not
+being re-run is weak evidence here, because the lead was never woken. In 3 later trial runs with the key the lead was woken
+at once (`amendments.md`, "2026-12-28: OpenWorker F7 on Linux, my test was wrong").
 
 Other things the 17 runs show: every worker start is explained by a lead action (0 unexplained); no process of any run was left
 after cleanup (`leftover_after_cleanup` empty in all 17); every run records the machine class and the runtime package.
@@ -848,7 +855,8 @@ after cleanup (`leftover_after_cleanup` empty in all 17); every run records the 
   the process is the run's engine looked for the run folder in its command line; the engine's command line names a temp file).
   The first reattach never ran because a stalled stream gives no error, so the host now listens for the SDK's `ready`. The
   oracle's REFUSED_OK for a stall is its definition (the system never claimed done, nothing downstream started); read it as
-  "stalled with the loss visible in the team's own state".
+  "stalled with the loss visible in the team's own state". *(2026-12-28: there was a third fault in my harness, the model
+  key was not given again. These runs are invalid for F7.)*
 - **F1**: the child reports FAILED because it reads exit code 137 as a failure; a child that read `exited` as success would
   have reported B done on half a file (that is F3/F4's territory, with the `stamp` lead).
 - Every run's `host_is_ancestor`/`under_engine` is true; a first version of the ancestry sampler (polling) recorded nothing
@@ -864,6 +872,9 @@ after cleanup (`leftover_after_cleanup` empty in all 17); every run records the 
    the restart the lead is `running` in `waiting_agents` and B is `interrupted` with an unknown outcome; neither the documented
    reattach nor doing nothing changes that within 150 s. An application that wants B re-run has to decide that and say it
    (the docs name no handler; the SDK offers `onStateChange`, used here only to know the moment).
+   **Correction, 2026-12-28:** this point is wrong. The SDK's restart registers the application, safety, tool and token
+   settings again, not a model key kept in memory. The guide asks the application to restore it, and my host app did not.
+   With the key the lead is woken at once.
 4. `team_wait_agent` on a list returns when any listed agent is complete (see the wiring); plan the lead's waits accordingly.
 5. `run_shell` returns after `yield_ms` (max 10000) with `status: running`; a process that outlives it is polled with
    `process_status`. A killed fw is `exited`, code 137 (the shell reports the subshell's status), a timed-out one `timed_out` with

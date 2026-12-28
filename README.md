@@ -46,6 +46,7 @@ and on one with the fix. No model, no key; it takes a few minutes at most. All o
 ## My own mistakes
 
 - 23 Multica runs carried the wrong version, in the text here and in the article: [correction of December 22](amendments.md#2026-12-22-23-multica-runs-labelled-v0111-ran-on-build-4ceffd5).
+- OpenWorker did not stand still after a crash in the way I wrote: my test app did not give the model key again. [Correction of December 28](amendments.md#2026-12-28-openworker-f7-on-linux-my-test-was-wrong).
 - Two sentences in the results of round 2 were wrong: [correction of December 23](amendments.md#2026-12-23-two-sentences-corrected-in-resultsround2md).
 - My report #343 said that on macOS the child process is gone. That was true only for the Python child I had tried: [correction under the report](https://github.com/professorpalmer/Puppetmaster/issues/343#issuecomment-8135566043).
 

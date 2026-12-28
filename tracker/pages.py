@@ -31,7 +31,7 @@ KINDS = ('<p class="kinds"><b>Counted</b>: a run inside the registered plan of a
          '<b>Not promised</b>: I found no such statement.</p>')
 WORDS = ('<p class="kinds"><b>Handled</b>: the system recovered, or held the work back safely. <b>Stopped</b>: the work ended without a false “done”. '
          '<b>Warned only</b>: the system showed the problem and did nothing about it. <b>Not handled</b>: something happened that should not happen, '
-         'for example a false “done” or a process that nobody stops. <b>No result</b>: the fault did not happen as planned, so the run shows nothing.</p>')
+         'for example a false “done” or a process that nobody stops. <b>No result</b>: the fault did not happen as planned, or my test was wrong, so the run shows nothing.</p>')
 RUN_KIND = {'counted': 'counted', 'later run': 'later run', 'trial': 'trial'}
 PART = {'hermes-agent': 'kanban'}  # the part of the system that was tested, when it is not the whole
 COUNT_MARK = {build.FIXED: 'fixed', build.OPEN: 'bad', build.BACK: 'bad'}

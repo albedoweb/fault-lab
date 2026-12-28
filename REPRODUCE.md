@@ -84,3 +84,7 @@ Tested: `@openworkerai/harness-sdk` 0.1.0-beta.6 from npm (`main` was `83dc779`)
    (default 8 s). The team's counters are in `host/team.json`, the waits in `host/events.jsonl`.
 
 The Linux cells (`--ow-platform linux`, the managed shell) and the sandbox-on cells need more setup; see `NOTES.md`.
+
+F7 (Linux): after the engine restart the host app gives the memory-only model key again (correction of 2026-12-28 in
+`amendments.md`). The published F7 runs did not. To repeat them as they were, add `--ow-no-rekey`; they are invalid as
+evidence that the run stands still.

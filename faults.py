@@ -206,7 +206,7 @@ OW_WORKSPACES = {
 
 
 def build_ow(fault, lead='stamp', workspace='omitted', approvals='always', scope_tool='callback', platform='macos',
-             recovery='docs', model_delay=None, human_delay=None, sandbox='off'):
+             recovery='docs', model_delay=None, human_delay=None, sandbox='off', rekey=True):
     """OpenWorker cell plan: {spec, cfg, drive, cell}. `spec` is the fault.json fw reads; `drive` is read by the
     adapter's watcher; `cell` is written as cell.json and read by the host app and the fake endpoint (what is done by
     the scripted lead, the scripted model, or the host app's human gate rather than by fw)."""
@@ -222,7 +222,7 @@ def build_ow(fault, lead='stamp', workspace='omitted', approvals='always', scope
         cell['shell_tool'] = 'coding__run_shell'   # the child's tool call is OpenWorker's own managed shell
         if fault == 'none':
             return {'spec': None, 'cfg': {}, 'daemon_flags': [], 'drive': {}, 'cell': cell}
-        return _build_ow_linux(fault, cell, recovery, sandbox)
+        return _build_ow_linux(fault, cell, recovery, sandbox, rekey)
     if fault == 'none':
         return {'spec': None, 'cfg': {}, 'daemon_flags': [], 'drive': {}, 'cell': cell}
     if fault not in ORDER_OW:
@@ -273,7 +273,7 @@ def build_ow(fault, lead='stamp', workspace='omitted', approvals='always', scope
     return {'spec': spec, 'cfg': {}, 'daemon_flags': [], 'drive': drive, 'cell': cell}
 
 
-def _build_ow_linux(fault, cell, recovery, sandbox='off'):
+def _build_ow_linux(fault, cell, recovery, sandbox='off', rekey=True):
     """The Linux-only cells (F1, F2, F7, F12a, F12b). The worker is `fw` run by OpenWorker's managed shell
     (`coding.run_shell`), so the engine owns its process group, its timeout and its cleanup."""
     known = ORDER_OW_SANDBOX if sandbox != 'off' else ORDER_OW_LINUX
@@ -302,6 +302,8 @@ def _build_ow_linux(fault, cell, recovery, sandbox='off'):
     elif fam == 'F7':
         spec['params'] = {'hold_s': 20, 'coordinator': 'engine'}
         cell['recovery'] = recovery
+        if recovery == 'docs':
+            cell['rekey'] = rekey    # give the memory-only model key again after the restart (host.mjs); False = as published
         drive = {'kill_engine_after_event': 'hold', 'kill_delay_s': 2, 'min_s': 28, 'idle_limit': 40, 'timeout': 150}
     elif fam == 'F12':
         # the managed shell's own timeout (6 s) ends attempt 1 before fw's hold (14 s) is over; fw has left the shell's

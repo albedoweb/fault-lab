@@ -6,7 +6,7 @@
 
 Round 1: the counted runs as `results/build_table.py` reads them (discarded runs out, amendment A2 applied).
 Round 2: the runs of the journal `runs/counted_r2_log.jsonl`. Version, platform and fault come from `records/`, the role and
-the promise of a round-2 cell from `results/round2.md`. Nothing is typed in here except NOTES.
+the promise of a round-2 cell from `results/round2.md`. Nothing is typed in here except NOTES. A cell in INVALID reads "no result": the saved verdicts stay.
 """
 import json
 import os
@@ -27,7 +27,16 @@ PREFIX = (('counted-owl-', 'openworker-linux:'), ('counted-ow-', 'openworker:'),
           ('counted-hd-', 'hermes-dag:'), ('counted-multica-', 'multica:'))
 
 UNREACHABLE = ('The normal setup does not let this happen. One run forced it from outside; it is not a result.')
-STALL = "Nothing was reported as done, but no error was reported either: the run stood still until my watch time ended."
+# openworker-linux F7, correction of 2026-12-28 (amendments.md): the test was wrong, so the runs are no result
+NOKEY = 'Corrected on Dec 28, 2026. My test was wrong here: after the engine restart '
+AFTER = (' These 3 runs are not counted, they ran in a container on a Mac, and how a real lead goes on from there is not known.')
+INVALID = {
+    'openworker-linux:f7-stamp': NOKEY + 'it did not give the model key again, as the guide asks. In 3 later runs with the key '
+                                 'the lead agent was woken at once.' + AFTER,
+    'openworker-linux:f7-stamp-rec-none': NOKEY + 'my app did nothing, so it also did not give the model key again, as the guide '
+                                          'asks. In 3 later runs with a recovery step and the key the lead agent was woken at '
+                                          'once.' + AFTER,
+}
 TWO = "I killed two processes for this: the coordinator and the process that runs the worker. One kill does not cause it."
 NORETRY = "By default nothing was tried again, so there was no second delivery to test."
 HOUR = "The retries are limited per hour, they do not stop for good: Paperclip allows a new series in the next hour."
@@ -44,8 +53,7 @@ NOTES = {
     'hermes-dag:f2': "All child processes were stopped, but only after about 181 s. The limit of 180 s that Hermes has for its terminal tool ended the attempt, not the limit of 20 s.",
     'hermes-dag:f11': "Here the lead reports the same step twice (`settle`). A child cannot report to the task graph itself.",
     'openworker:f5a-stamp': "Here the model sends a garbage stream to the child.",
-    'openworker-linux:f7-stamp': STALL,
-    'openworker-linux:f7-stamp-rec-none': STALL,
+    **INVALID,
     'openworker-linux:f12a-stamp': "A child has no call to report that it is done, so it cannot report late. One forced run ended without a result.",
     'pm.f1': "The crash was seen at once and the task was marked as failed. It was not given to another worker and not tried again.",
     'pm.f2': "The documentation did not promise this for shell steps.",
@@ -111,7 +119,7 @@ def entry(rnd, cell, role, records, verdicts, promise=None):
     for r in records:
         for k in ('system', 'version', 'platform', 'fault', 'reviewer', 'option', 'construct'):
             assert r[k] == first[k], (cell, k)
-    outcomes = Counter('no result' if first['construct'] else RESULT[v] for v in verdicts)
+    outcomes = Counter('no result' if first['construct'] or cell in INVALID else RESULT[v] for v in verdicts)
     return {'round': rnd, 'cell': cell, 'system': first['system'], 'version': first['version'], 'platform': first['platform'],
             'fault': first['fault'], 'reviewer': first['reviewer'], 'option': first['option'], 'construct': first['construct'],
             'cls': first['class'], 'role': role, 'promise': promise,

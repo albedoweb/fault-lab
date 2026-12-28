@@ -318,6 +318,8 @@ beside them. As with A2, an oracle change after the tag is a departure from PRER
   `failed`). Without a timeout record I9 is not tested; it is never read as a pass. Read-only re-reading:
   `python3 results/liveness_scan.py` writes `results/liveness_scan.md`. Result: 4 of 16 counted REFUSED_OK runs would read
   STALLED, the four OpenWorker Linux F7 runs.
+  (2026-12-28: these four runs are invalid for this question, my host app did not give the model key again. See
+  "2026-12-28: OpenWorker F7 on Linux, my test was wrong".)
 - **UNENFORCED* in the table (`results/build_table.py`, footnote k).** A counted F13/F14 run whose violation also broke I1,
   I2 or I8 is counted as `UNENFORCED*`: 8 of 24 runs. A display change only; the saved verdicts say UNENFORCED.
 - **One label rule for F12b (footnote l).** Hermes kanban F12b and OpenWorker Linux F12b run the same fault
@@ -505,3 +507,54 @@ links: `rechecks/2026-12-24-puppetmaster-1.57.3/README.md`. The adapters can now
 Trial runs, separate from round 2 and not counted, on Puppetmaster 1.57.9: the tests of #331 and #332, no result changed
 (`rechecks/2026-12-26-auto/README.md`). The fix of #338 on 1.57.6 and 1.57.9, with other stop and kill cases, one of them against
 its prediction: `trials/2026-12-26/puppetmaster-stall/README.md`.
+
+## 2026-12-28: OpenWorker F7 on Linux, my test was wrong
+
+**What I wrote.** OpenWorker SDK 0.1.0-beta.6: after the engine was killed and the SDK restarted it, the run stood still
+until the end of my 150 s watch, 4 of 4, with and without a recovery handler in my app.
+
+**Why it was wrong.** My host app keeps the model key in memory only (`adapters/openworker/host.mjs`, `storage: 'memory'`)
+and did not give it again after the restart. The guide of that version asks the application to restore such credentials
+([sessions.md, lines 46-47](https://github.com/andrewyng/openworker/blob/83dc779b6e6f36316b4886a7ba460b687d5ae183/docs/harness/guides/sessions.md#L46-L47)).
+The SDK's own restart registers the application, safety, tool and token settings again, but not the key. The engine wakes a
+session only when its key is there (`harness-sdk/src/host.rs`, line 870). So the standstill came from my test. The four
+runs say nothing about whether OpenWorker goes on after a crash.
+
+**The four runs, invalid for this question:**
+- [`counted-owl-f7-stamp-20261205T052441Z`](runs/counted-owl-f7-stamp-20261205T052441Z)
+- [`counted-owl-f7-stamp-20261205T052712Z`](runs/counted-owl-f7-stamp-20261205T052712Z)
+- [`counted-owl-f7-stamp-20261205T052943Z`](runs/counted-owl-f7-stamp-20261205T052943Z)
+- [`counted-owl-f7-stamp-rec-none-20261205T053214Z`](runs/counted-owl-f7-stamp-rec-none-20261205T053214Z)
+
+Their files are not changed. `verdict.json`, `records/round1.jsonl` and the matrix in `results/RESULTS.md` still say
+REFUSED_OK, now with a footnote. The trial runs of December 5 (`runs/trial-ow-linux-f7-*`) used the same host app and are
+invalid for this question too.
+
+**Seven new runs, December 28.** The reading rule was written before them: if the lead is never woken without the key and
+is woken with it, 3 of 3 each, the missing step is mine; a mixed result gives counts and no reading. These are trials, not
+counted, and they are never added to the counted numbers. They ran in a container on a Mac (2 CPUs, 4 GB, no network,
+Node 22.24.0, Python 3.12.16), not on the server of the counted runs (Node 24.23.0, Python 3.12.3). The code was the
+published adapter at commit `44850f4e` plus one option that gives the key again after `ready` and before `resumeTeam`.
+
+| Runs | My app after the restart | Result |
+| --- | --- | --- |
+| nothing killed: [1](runs/trial-ow-linux-dec28-none-stamp-20261228T075627Z) | - | finished, 1 of 1 |
+| engine killed: [1](runs/trial-ow-linux-dec28-f7-stamp-20261228T075632Z), [2](runs/trial-ow-linux-dec28-f7-stamp-20261228T080002Z), [3](runs/trial-ow-linux-dec28-f7-stamp-20261228T080234Z) | as published: reattaches, no key | the lead made no further model call in 150 s, 3 of 3 |
+| engine killed: [1](runs/trial-ow-linux-dec28-f7-stamp-rekey-20261228T075904Z), [2](runs/trial-ow-linux-dec28-f7-stamp-rekey-20261228T075933Z), [3](runs/trial-ow-linux-dec28-f7-stamp-rekey-20261228T080506Z) | gives the key, then reattaches | the lead made its next model call within 0.5 s, 3 of 3 |
+
+B was not started a second time in any of the seven. In the three runs with the key, B reads `interrupted` with an unknown
+outcome. My scripted lead does not treat that as an end: it asked to wait about 136 more times and gave up ("Stopping: gave
+up waiting for A,B"). C and D did not start, and the checker still writes STALLED for these runs. That is my script, not a
+finding about OpenWorker. How a real lead goes on from there is not known.
+
+**What still stands, and how strong it is.**
+- "The uncertain step was not run again": true in the four counted runs, but weak, because the lead was never woken. The
+  three runs with the key show the same with a woken lead. They are trials, and my script never asked for B again.
+- The counted `verdict.json` files say "finished work kept, no two live workers". In runs that stood still little could
+  happen, so this is weak evidence that accepted work is not redone or that no step gets two workers.
+- The other OpenWorker cells on Linux (F1, F2, F12a, F12b) do not restart the engine and are not touched by this.
+
+**What changed.** The host app now gives the key again by default and writes `provider_key_given_again` to its log.
+`--ow-no-rekey` repeats the published runs. A test in `tests/test_openworker_linux.py` fails on the old host app. On the
+site the two F7 rows now read "No result". The run folders of the new runs were renamed from my bench's names
+(`r2-beta6.*`) to `trial-ow-linux-dec28-*`; my bench's own note file is left out.

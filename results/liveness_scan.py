@@ -61,7 +61,10 @@ def render(rows):
         out.append('')
     out += ['Reading: these are the OpenWorker Linux F7 runs. After the engine was killed and restarted by the SDK, the lead '
             'stayed `running` and B was `interrupted` with an unknown outcome; nothing continued for the whole watch of 150 s, '
-            'and the status carries no failure reason. That is a stall; see `results/reading_notes.md`, (c).', '']
+            'and the status carries no failure reason. That is a stall; see `results/reading_notes.md`, (c).', '',
+            '**Correction, 2026-12-28.** The stall in these four runs came from my test: the host app did not give the model '
+            'key again after the engine restart. They are invalid for the question whether OpenWorker goes on. See '
+            '`amendments.md`, "2026-12-28: OpenWorker F7 on Linux, my test was wrong".', '']
     return '\n'.join(out)
 
 

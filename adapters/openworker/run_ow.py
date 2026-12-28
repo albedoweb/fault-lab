@@ -82,6 +82,9 @@ def main(argv=None):
                          'linux semantics, set automatically by run_cell.py). Default off: nothing changes')
     ap.add_argument('--recovery', default='docs', choices=list(faults.OW_RECOVERY),
                     help='F7 (linux): what the host app does after the engine died: docs = reattach as the docs say; none = nothing')
+    ap.add_argument('--no-rekey', action='store_true', default=os.environ.get('FAULT_LAB_OW_REKEY') == '0',
+                    help='F7 (linux, --recovery docs): do not give the model key again after the engine restart. Only to repeat '
+                         'the runs published before 2026-12-28 (env FAULT_LAB_OW_REKEY=0)')
     ap.add_argument('--model-delay', type=float, default=_env_float('FAULT_LAB_OW_MODEL_DELAY'), metavar='SECONDS',
                     help='F10: the fake model endpoint sleeps this long before each reply (env FAULT_LAB_OW_MODEL_DELAY; default none)')
     ap.add_argument('--human-delay', type=float, default=_env_float('FAULT_LAB_OW_HUMAN_DELAY'), metavar='SECONDS',
@@ -123,7 +126,7 @@ def main(argv=None):
     sh('git', '-C', ws, *gi, 'add', 'README.md')
     sh('git', '-C', ws, *gi, 'commit', '-q', '-m', 'toy repository')
     plan = faults.build(a.fault, 'openworker', lead=a.lead, workspace=a.workspace_option, approvals=a.approvals, scope_tool=a.scope_tool,
-                       platform=a.platform, recovery=a.recovery, sandbox=a.sandbox,
+                       platform=a.platform, recovery=a.recovery, sandbox=a.sandbox, rekey=not a.no_rekey,
                        **(dict(model_delay=a.model_delay, human_delay=a.human_delay) if a.fault.startswith('F10') and a.platform != 'linux' else {}))
     spec = plan['spec']
     plan['cell']['ledger'] = os.path.join(run_dir, 'ledger.jsonl')

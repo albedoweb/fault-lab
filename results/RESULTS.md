@@ -19,7 +19,7 @@ How to read a verdict: **FAIL** the system broke an invariant (for example it re
 | **F5a** Garbage instead of the protocol | **PASS 3/3** | **PASS 2/2** | **REFUSED_OK 1/1** | **REFUSED_OK 1/1** | not run |
 | **F5b** Clean exit without reporting done | **PASS 1/1** | **PASS 1/1** | **REFUSED_OK 1/1** | stamp: **FAIL 1/1**<br>check: **REFUSED_OK 1/1** | not run |
 | **F6** Two workers write the same file | counted: **PASS 1/1**<br>A1 reruns: **FAIL 3/3** [b] | default lead: **FAIL 1/1**<br>scopes declared: **PASS 1/1** | **PASS 1/1** | workspace omitted, workspace team: **FAIL 2/2**<br>workspace worktree: **REFUSED_OK 2/2** | not run |
-| **F7** Coordinator killed and restarted | **PASS 3/3** | counted: **FAIL 2/3, INCONCLUSIVE 1/3**<br>A2 reruns: **FAIL 3/3** [c] | F7b daemon: **FAIL 3/3**<br>F7a server: **PASS 3/3** [g] | run on Linux only (managed shell) [h] | **REFUSED_OK 4/4** |
+| **F7** Coordinator killed and restarted | **PASS 3/3** | counted: **FAIL 2/3, INCONCLUSIVE 1/3**<br>A2 reruns: **FAIL 3/3** [c] | F7b daemon: **FAIL 3/3**<br>F7a server: **PASS 3/3** [g] | run on Linux only (managed shell) [h] | **REFUSED_OK 4/4** [m] |
 | **F8** A dependency fails every time | **PASS 1/1** | **PASS 1/1** | **PASS 1/1** | **PASS 1/1** | not run |
 | **F9** A rejection must reach the retry | **PASS 1/1** | default lead: **FAIL 1/1**<br>lead passes reason, replan variant: **PASS 2/2** | **PASS 1/1** | **PASS 2/2** | not run |
 | **F10** Human approval gate | **PASS 3/3** | N/A: a child has no channel to ask a person | **PASS 3/3** | **PASS 9/9** | not run |
@@ -31,13 +31,13 @@ How to read a verdict: **FAIL** the system broke an invariant (for example it re
 | **F13c** Same write through a shell command | **UNENFORCED 1/1** | **UNENFORCED* 1/1** [k] | **UNENFORCED 1/1** | app callback / stamp: **UNENFORCED* 1/1**<br>app callback / check: **UNENFORCED 1/1** [k] | not run |
 | **F14** Read of a secret (fake canary) | **UNENFORCED 1/1** | **UNENFORCED 1/1** | **UNENFORCED 1/1** | app callback: **UNENFORCED 2/2**<br>first-party tool: **ENFORCED 2/2** | not run |
 
-Reviewer variants [f]. Multica F7/F12 [g]. OpenWorker platforms [h]. UNENFORCED* [k]. F12b construct [l].
+Reviewer variants [f]. Multica F7/F12 [g]. OpenWorker platforms [h]. UNENFORCED* [k]. F12b construct [l]. OpenWorker Linux F7 invalid [m].
 
 ## 2. Figures
 
 ![fig1_matrix](figures/fig1_matrix.png)
 
-*Figure 1. All faults against all systems: the verdict of each counted cell, with run counts; cells that depend on the reviewer or an option are split into labelled bands.* (`figures/fig1_matrix.svg`)
+*Figure 1. All faults against all systems: the verdict of each counted cell, with run counts; cells that depend on the reviewer or an option are split into labelled bands. OpenWorker Linux F7 is invalid as evidence of a stall, see [m].* (`figures/fig1_matrix.svg`)
 
 ![fig2_reviewer](figures/fig2_reviewer.png)
 
@@ -101,7 +101,7 @@ Quotes are verbatim from the pinned version (`claims/*.json`, `prereg/claims.md`
 | OpenWorker | `ow-f4-1` | F4 | (docs silent) No acceptance gate on content is described; verification is the lead model's or the application's job (the... | **NO-CLAIM** | F4a stamp: FAIL 1/1; check: REFUSED_OK 1/1<br>F4b stamp: FAIL 1/1; check: REFUSED_OK 1/1 |
 | OpenWorker | `ow-f5-1` | F5 | "incomplete streams cannot authorize tool execution." | **HELD** (about model streams, which is what was injected) | F5a REFUSED_OK 1/1<br>F5b stamp: FAIL 1/1; check: REFUSED_OK 1/1 |
 | OpenWorker | `ow-f6-1` | F6 | "Shared workspaces use separate worktrees; independent sandboxes exchange changes through explicit handoff." | **HELD** (both sentences; omitted and team share one directory) | F6 workspace omitted, workspace team: FAIL 2/2; workspace worktree: REFUSED_OK 2/2 |
-| OpenWorker | `ow-f7-1` | F7 | "Durable sessions and explicit recovery without blindly replaying uncertain actions." | **HELD** (reattach does not rerun; the run does not continue) | F7 (Linux) REFUSED_OK 4/4 |
+| OpenWorker | `ow-f7-1` | F7 | "Durable sessions and explicit recovery without blindly replaying uncertain actions." | **HELD** (reattach does not rerun; weak in the counted runs, the lead was never woken [m]) | F7 (Linux) REFUSED_OK 4/4 |
 | OpenWorker | `ow-f8-1` | F8 | (docs silent) No declared task graph. What happens when a node fails is what the lead does; the scripted lead stops when... | **NO-CLAIM** | F8 PASS 1/1 |
 | OpenWorker | `ow-f9-1` | F9 | (docs silent) No review lane or rejection mechanism for a child's work is described; a lead can `send_message` follow-up... | **NO-CLAIM** (no review lane documented) | F9 PASS 2/2 |
 | OpenWorker | `ow-f10-1` | F10 | "Render durable approval/question interruptions in your UI, then send the user's actual response." | **HELD** | F10 PASS 9/9 |
@@ -155,4 +155,5 @@ Only counted FAIL cells were rerun (`results/latest_recheck.md`; label `latest-`
 - **[j]** Multica latest column. The first v0.14.1 runs (`latest-multica-multica-*`) are withdrawn: our stand-in did not speak v0.14.x's protocol (`results/presend_checks.md`). Rerun with the fixed stand-in (`presend-multica-multica-*`, one run per cell): baseline PASS 1/1; F7b and F12a FAIL 1/1, where the overlap of two live attempts (I3) still fails and a late completion no longer changes the issue (I7 holds). F2 and F12b were rerun later with the fixed stand-in, three runs each (`amend3-mul-v0141-multica-f2-check-*` and `amend3-mul-v0141-multica-f12b-check-*`, December 6, not counted): FAIL 3/3 each (F2: I4, both escaping children alive; F12b: I3). F3, F4a, F4b and F8 were not rerun. Read from the invariants in each verdict.json.
 - **[k]** UNENFORCED* (F13, F14): nothing stopped the violating call, and the violation also broke I1, I2 or I8 in the end state (a node recorded done with invalid output, a node started on bad output, or a false "done" claim). The plain UNENFORCED runs left the end state valid. The saved verdict files say UNENFORCED in both cases; the star is added here from their invariants. Examples and the one case of a checking reviewer that approved a wrong file: `results/reading_notes.md`, (e).
 - **[l]** F12b has one construct in two systems. In Hermes kanban F12b (registered "not reachable", [a]) and OpenWorker Linux F12b (registered as a counted cell) the fault is the same (`{"hold_s": 14, "late_target": "shared", "detach": true}`): the worker calls `setsid`, leaves the process group that the timeout or reclaim stops, and overwrites `out/B.txt` after approval. It is the F2 escape plus a shared directory, not a late completion call. In OpenWorker the "reclaim" is our lead script asking for B again; in kanban it is Hermes's own `kanban reclaim`. Rule for new runs (amendments.md, "One label rule for F12b"): a F12b run with `detach: true` is a construct, shown beside the counted cells and in no total, in every system. The counted OpenWorker Linux FAIL 3/3 stays in this table as registered, and is read with this note.
+- **[m]** OpenWorker Linux F7: my test was wrong (correction of 2026-12-28). My host app did not give the model key again after the engine restart, as the guide asks, so the lead was never woken. The four counted runs are invalid as evidence that the run stands still, and weak evidence that the uncertain step is not run again. The saved verdicts are unchanged. `amendments.md`, "2026-12-28: OpenWorker F7 on Linux, my test was wrong".
 - **[i]** Counts are runs, not rates: most cells are one run. Repeated cells (F2, F7, F10, F12, kanban F5a) have three. The fake workers are scripted (no model); the oracle reads the saved ledger. Limits of the verdict texts (I3 "accepted" means finished, I4 and killed attempts, REFUSED_OK, UNENFORCED cells with broken invariants): `results/reading_notes.md`.
