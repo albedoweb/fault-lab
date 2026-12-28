@@ -772,3 +772,19 @@ longer "being run again": they have their counted results again, as extra cells.
 
 Also: my script labelled every failure to load a plugin as a time limit of 10 s. One record of these runs carries that wrong note; it stays, and the
 script is corrected.
+
+## December 28, 2026: what the scripts now record after their own kill
+
+An audit of my fault scripts found three places where the record did not show that the kill had done what I meant it to do. For later runs:
+
+- **Hermes kanban.** After the kill the ledger says whether the killed pid is gone, and when I looked. At the gateway kill (F7) it also says
+  whether B's worker was still there, and when I first found it gone, or that it was still there when I stopped watching.
+- **Multica.** The same for the server or daemon that my script kills (F7, F12).
+- **Both.** If the process I killed is still alive after the wait (5 s; 20 s for the Hermes gateway), no fault is recorded as fired and the run is
+  marked unusable (`INCONCLUSIVE`, harness error). It is not a verdict on the system.
+- **Puppetmaster #332 on Linux.** The script for later versions writes the pid of the killed worker and whether it is gone. The records of December 27 and 28 do
+  not hold the pid, and their pages now say so.
+
+If the script cannot see its own process in the process list, it cannot tell whether another one is gone: such a run is unusable too.
+
+The kill itself is the same: same signal, same moment. No record, no verdict and no cell changed.

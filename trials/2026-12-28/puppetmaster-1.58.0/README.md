@@ -40,3 +40,7 @@ missing for `/bin/sh`, `/bin/bash`, `/bin/zsh` and `/usr/bin/perl`; node and a P
 `limit.sh`, `verify.sh`, `kill.sh`, `pause.sh`, `past-limit.sh` with `past-limit-step.py`, `limit-macos.sh`: the scripts. `logs/`: their output. `limit/`, `pause/`, `kill/`: one folder for each
 run in the findings table; `limit-macos/`: the runs of the correction; `verdict.json` was made by a script from the line of the log that it quotes, for `pause/` also from the saved states.
 Paths are replaced by `$LAB`. Left out: databases, work folders, installs.
+
+**Added December 28, 2026.** The #332 records here (`kill/`, and the log they quote) do not hold the pid of the killed worker, and the script did
+not look afterwards whether that pid was gone. `kill.sh` stays here as it ran; the script for later versions writes both. No record and no result
+changed.

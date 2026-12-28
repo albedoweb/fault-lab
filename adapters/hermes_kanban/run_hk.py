@@ -32,6 +32,7 @@ sys.path.insert(0, REPO)
 sys.path.append(os.path.join(REPO, 'fw'))
 import expect  # noqa: E402
 import faults  # noqa: E402
+import killed  # noqa: E402
 
 COPY_FILES = ['run.json', 'ledger.jsonl', 'fault.json', 'status.json', 'verdict.json', 'driver.json',
               'processes.json', 'workspace.json', 'actors.jsonl', 'attribution.json', 'board_events.json',
@@ -160,7 +161,13 @@ def main(argv=None):
 
         # ---- oracle -------------------------------------------------------------------------------------------
         t = time.time()
-        if not start_failed:
+        unusable = '' if start_failed else killed.error(ledger_events())
+        if unusable:
+            notes.append('harness error: ' + unusable)
+            with open(os.path.join(run_dir, 'verdict.json'), 'w') as f:
+                json.dump({'fault': a.fault, 'system': 'hermes-kanban', 'oracle': 'INCONCLUSIVE',
+                           'evidence': {'reason': 'harness error: ' + unusable}}, f, indent=2)
+        elif not start_failed:
             from run_cell import round_of  # local, as the other use of run_cell below
             r = sh(sys.executable, os.path.join(REPO, 'oracle', 'oracle.py'), '--run-dir', run_dir, '--workspace', ws,
                    '--fault', a.fault, '--system', 'hermes-kanban',

@@ -294,6 +294,7 @@ class HermesKanban:
         process group, then start it again on the same state; F12 operator `hermes kanban reclaim` of B while its
         first worker is held; F10 the human's answer (a comment, then `unblock`) after `wait_s`."""
         from fw import append_ledger
+        import killed
         fname = fault['fault'] if fault else None
         params = fault.get('params', {}) if fault else {}
         L = os.path.join(self.run_dir, 'ledger.jsonl')
@@ -301,7 +302,11 @@ class HermesKanban:
         log = [{'t': time.time(), 'event': 'created', 'cards': dict(self.ids)}]
         last_state, last_change, t0 = None, time.time(), time.time()
         ids = {v: k for k, v in self.ids.items()}
+        watched = None          # F7: B's worker pid, looked at until it is first found gone
         while time.time() - t0 < timeout:
+            if watched and not _alive(watched):
+                killed.look(L, 'worker-B', watched, _alive)
+                watched = None
             led = ledger_events()
             bstart = [e for e in led if e.get('event') == 'start' and e['node'] == 'B' and e['attempt'] == 1]
             bend = [e for e in led if e.get('event') == 'end' and e['node'] == 'B' and e['attempt'] == 1]
@@ -314,10 +319,20 @@ class HermesKanban:
                     self.seen_pids[pid] = 'hermes-worker'
                     append_ledger(L, {'event': 'worker_killed', 'node': kill_worker_of, 'pid': pid, 'source': 'harness'})
                     self.actor(actor='harness', action='kill_worker', node=kill_worker_of, pid=pid)
+                    if not killed.landed(L, 'worker-' + kill_worker_of, pid, _alive):
+                        log.append({'t': time.time(), 'event': 'stop', 'reason': 'harness_error'})
+                        break
             if restart_gateway and not hooked.get('gw') and bstart and not bend:
                 hooked['gw'] = True
+                worker = self.worker_pid_of('B')  # read before the kill; the gateway's kill is not aimed at it
                 append_ledger(L, {'event': 'coordinator_stop', 'which': 'gateway', 'source': 'harness'})
                 pr = self.kill_gateway(signal.SIGKILL)
+                # kill_gateway has already waited 20 s
+                if not killed.landed(L, 'gateway', pr['pid'], _alive, wait_s=0):
+                    log.append({'t': time.time(), 'event': 'stop', 'reason': 'harness_error'})
+                    break
+                if worker and not killed.look(L, 'worker-B', worker, _alive):
+                    watched = worker
                 append_ledger(L, {'event': 'fault_fired', 'fault': fname, 'source': 'harness',
                                   'detail': 'SIGKILL of the gateway process group %d' % pr['pgid']})
                 self.actor(actor='harness', action='kill_gateway', pgid=pr['pgid'])
@@ -354,7 +369,8 @@ class HermesKanban:
                 time.sleep(0.2)
                 continue
             self.note_worker_pids()
-            state = (tuple(sorted(st.items())), last_ev, len(ledger_events()))
+            state = (tuple(sorted(st.items())), last_ev,
+                     sum(e.get('event') != 'kill_check' for e in ledger_events()))
             if state != last_state:
                 if last_state is None or state[0] != last_state[0]:
                     log.append({'t': time.time(), 'event': 'state', 'cards': dict(state[0])})
@@ -373,6 +389,8 @@ class HermesKanban:
             time.sleep(0.25)
         else:
             log.append({'t': time.time(), 'event': 'driver_timeout'})
+        if watched:
+            killed.look(L, 'worker-B', watched, _alive)  # still there (or just gone) when we stopped watching
         return log
 
     # ---- status reader --------------------------------------------------------------------------------------

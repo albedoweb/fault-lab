@@ -21,6 +21,7 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'fw'))
 from fw import append_ledger  # noqa: E402
+import killed  # noqa: E402
 LAB = os.environ.get('FAULT_LAB')
 PORT = int(os.environ.get('FAULT_LAB_MULTICA_PORT', '18080'))
 PG_PORT = int(os.environ.get('FAULT_LAB_PG_PORT', '15432'))
@@ -440,6 +441,9 @@ class Multica:
             hook_state['done'] = True
             append_ledger(L, {'event': 'coordinator_stop', 'which': which, 'source': 'harness'})
             pr = self.kill_coordinator(which)
+            # kill_coordinator has already waited 5 s
+            if not killed.landed(L, which, pr['pid'], _alive, wait_s=0):
+                return
             append_ledger(L, {'event': 'fault_fired', 'fault': fname, 'source': 'harness',
                               'detail': 'SIGKILL of the %s process group %d' % (which, pr['pgid'])})
             self.actor(actor='harness', action='kill_' + which, pgid=pr['pgid'])
@@ -456,6 +460,9 @@ class Multica:
             ch = self.children(parent['id'])
             led = ledger_events()
             hook(ch, led)
+            if killed.error(ledger_events()):
+                log.append({'t': time.time(), 'event': 'stop', 'reason': 'harness_error'})
+                break
             ends_now = {n: sum(1 for e in led if e.get('node') == n and e.get('event') == 'end') for n in issues}
             for n, i in ch.items():
                 st = i['status']
