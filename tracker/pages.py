@@ -265,7 +265,7 @@ def old_worker(mine_cells):
     if not total:
         return ''
     n = sum(c['system_stopped'] for c in cells)
-    head = '<div class="text"><p class="kinds"><b>Old worker that could come back late</b> (added Dec 28, 2026): '
+    head = '<div class="text" style="padding-top:22px"><p class="kinds"><b>Old worker that could come back late</b> (added Dec 28, 2026): '
     if n:
         text = ('the system stopped it itself in %d of %d runs, at the time limit I had set. That is a pass of the system. The '
                 'squares of these tests still read “No result”, because a late report or write was never tried.' % (n, total))
