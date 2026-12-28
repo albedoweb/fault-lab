@@ -1,0 +1,10 @@
+Lines of Hermes's own agent.log, times turned into UTC, cut at 300 characters. My harness sent SIGKILL to the
+first gateway (ledger.jsonl, coordinator_stop) just before the first of them.
+
+2026-12-25T07:10:23.365Z WARNING [local-81b3b2557f11bcd795cdcbeb2579ddbea1a203ddaf600509b5a6c591a1db122d] agent.tool_executor: Tool terminal returned error (5.80s): {"output": "[Command interrupted]", "exit_code": 130, "error": null}
+2026-12-25T07:10:23.372Z WARNING [local-81b3b2557f11bcd795cdcbeb2579ddbea1a203ddaf600509b5a6c591a1db122d] run_agent: Session DB append_message failed: owner_unavailable
+2026-12-25T07:10:23.373Z WARNING [local-81b3b2557f11bcd795cdcbeb2579ddbea1a203ddaf600509b5a6c591a1db122d] run_agent: Session DB append_message failed: owner_unavailable
+2026-12-25T07:10:23.374Z ERROR [local-81b3b2557f11bcd795cdcbeb2579ddbea1a203ddaf600509b5a6c591a1db122d] agent.conversation_loop: finalize_turn: _persist_session failed: owner_unavailable
+2026-12-25T07:10:23.374Z INFO [local-81b3b2557f11bcd795cdcbeb2579ddbea1a203ddaf600509b5a6c591a1db122d] agent.conversation_loop: Turn ended: reason=session_persistence_failed model=fake api_calls=1/8 budget=1/8 tool_turns=1 last_msg_role=assistant response_len=362 session=local-81b3b2557f11bcd795cdcbeb2579ddbea1a203ddaf6005
+2026-12-25T07:10:31.411Z INFO gateway.session_unattended_unknown: Lost automation admission e9be7ad6b9fc4028b8cacd4f479ede98 on session local-81b3b2557f11bcd795cdcbeb2579ddbea1a203ddaf600509b5a6c591a1db122d settled interrupted (not replayed)
+2026-12-25T07:10:31.412Z INFO gateway.session_unattended_unknown: Lost automation admission fddfe4262bb947bf9a2cf357d3b016f8 on session local-8b1d04f330d0a99346b8fdfc8fae45c4f6c776e8cda7bfadd45748dfaa0cc17d settled interrupted (not replayed)

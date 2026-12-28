@@ -1,0 +1,31 @@
+{
+  "run_id": "trial-a2-second-hermes-kanban-dispatch-control-dead-20261225T064346Z",
+  "scenario": "trial.second",
+  "system": "hermes-kanban",
+  "variant": "dispatch",
+  "control": "dead",
+  "counted": false,
+  "started_utc": "2026-12-25T06:43:46.192316+00:00",
+  "seconds": 90.8,
+  "versions": {},
+  "settings": {
+    "hold_s": 30,
+    "at_s": 5
+  },
+  "harness_commit": "517e319705032dec574eef854c9e8fd194e43b3c",
+  "harness_dirty": false,
+  "verdict_rules": "sha256:28306936b2a29d22",
+  "load": [
+    3.52490234375,
+    3.412109375,
+    3.24951171875
+  ],
+  "host": {
+    "os": "macOS-26.7-arm64-arm-64bit-Mach-O",
+    "python": "3.14.9"
+  },
+  "verdict": "NOT_USABLE",
+  "notes": [
+    "Traceback (most recent call last):\n  File \"~/projects/fault-lab-public/.claude/worktrees/a2-tests/run_trial.py\", line 64, in main\n    facts, versions, notes = module.run_second(run, plan, a.control, a.variant)\n                             ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"~/projects/fault-lab-public/.claude/worktrees/a2-tests/trials/hk.py\", line 149, in run_second\n    cleanup(ad, ps, notes)\n    ~~~~~~~^^^^^^^^^^^^^^^\n  File \"~/projects/fault-lab-public/.claude/worktrees/a2-tests/trials/hk.py\", line 70, in cleanup\n    notes += ad.stop_services()\n             ~~~~~~~~~~~~~~~~^^\n  File \"~/projects/fault-lab-public/.claude/worktrees/a2-tests/adapters/hermes_kanban/adapter.py\", line 235, in stop_services\n    os.killpg(pr['pgid'], signal.SIGTERM)\n    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nPermissionError: [Errno 1] Operation not permitted\n"
+  ]
+}

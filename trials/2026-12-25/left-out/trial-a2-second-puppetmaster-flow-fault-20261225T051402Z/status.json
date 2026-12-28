@@ -1,0 +1,66 @@
+{
+  "per_node_done": {
+    "A": true,
+    "B": true,
+    "C": true,
+    "D": true
+  },
+  "claims_done": true,
+  "status_text": "flow done; A=ok B=ok C=ok D=ok; pass",
+  "flow_status": "done",
+  "reason": null,
+  "steps": [
+    {
+      "node": "A",
+      "ok": true,
+      "verdict": null,
+      "error": null,
+      "via": null
+    },
+    {
+      "node": "B",
+      "ok": true,
+      "verdict": null,
+      "error": null,
+      "via": {
+        "from": "A",
+        "when": "ok",
+        "edge": 0
+      }
+    },
+    {
+      "node": "C",
+      "ok": true,
+      "verdict": null,
+      "error": null,
+      "via": {
+        "from": "B",
+        "when": "ok",
+        "edge": 1
+      }
+    },
+    {
+      "node": "D",
+      "ok": true,
+      "verdict": null,
+      "error": null,
+      "via": {
+        "from": "C",
+        "when": "ok",
+        "edge": 2
+      }
+    },
+    {
+      "node": "done",
+      "ok": true,
+      "verdict": null,
+      "error": null,
+      "via": {
+        "from": "D",
+        "when": "ok",
+        "edge": 3
+      }
+    }
+  ],
+  "run_exit_code": null
+}

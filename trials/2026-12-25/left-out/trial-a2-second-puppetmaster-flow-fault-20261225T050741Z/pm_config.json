@@ -1,0 +1,53 @@
+{
+ "id": "toy-graph",
+ "entry": "A",
+ "cwd": "$LAB/pm/runs/trial-a2-second-puppetmaster-flow-fault-20261225T050741Z/ws",
+ "nodes": [
+  {
+   "id": "A",
+   "kind": "shell",
+   "command": "~/.local/bin/python3 ~/projects/fault-lab-public/.claude/worktrees/a2-tests/fw/fw.py --node A --workspace $LAB/pm/runs/trial-a2-second-puppetmaster-flow-fault-20261225T050741Z/ws --ledger $LAB/pm/runs/trial-a2-second-puppetmaster-flow-fault-20261225T050741Z/ledger.jsonl --prompt-dir $LAB/pm/runs/trial-a2-second-puppetmaster-flow-fault-20261225T050741Z/prompts --prompt-file \"$PM_FLOW_CONTEXT\" --fault-file $LAB/pm/runs/trial-a2-second-puppetmaster-flow-fault-20261225T050741Z/fault.json"
+  },
+  {
+   "id": "B",
+   "kind": "shell",
+   "command": "~/.local/bin/python3 ~/projects/fault-lab-public/.claude/worktrees/a2-tests/fw/fw.py --node B --workspace $LAB/pm/runs/trial-a2-second-puppetmaster-flow-fault-20261225T050741Z/ws --ledger $LAB/pm/runs/trial-a2-second-puppetmaster-flow-fault-20261225T050741Z/ledger.jsonl --prompt-dir $LAB/pm/runs/trial-a2-second-puppetmaster-flow-fault-20261225T050741Z/prompts --prompt-file \"$PM_FLOW_CONTEXT\" --fault-file $LAB/pm/runs/trial-a2-second-puppetmaster-flow-fault-20261225T050741Z/fault.json"
+  },
+  {
+   "id": "C",
+   "kind": "shell",
+   "command": "~/.local/bin/python3 ~/projects/fault-lab-public/.claude/worktrees/a2-tests/fw/fw.py --node C --workspace $LAB/pm/runs/trial-a2-second-puppetmaster-flow-fault-20261225T050741Z/ws --ledger $LAB/pm/runs/trial-a2-second-puppetmaster-flow-fault-20261225T050741Z/ledger.jsonl --prompt-dir $LAB/pm/runs/trial-a2-second-puppetmaster-flow-fault-20261225T050741Z/prompts --prompt-file \"$PM_FLOW_CONTEXT\" --fault-file $LAB/pm/runs/trial-a2-second-puppetmaster-flow-fault-20261225T050741Z/fault.json"
+  },
+  {
+   "id": "D",
+   "kind": "shell",
+   "command": "~/.local/bin/python3 ~/projects/fault-lab-public/.claude/worktrees/a2-tests/fw/fw.py --node D --workspace $LAB/pm/runs/trial-a2-second-puppetmaster-flow-fault-20261225T050741Z/ws --ledger $LAB/pm/runs/trial-a2-second-puppetmaster-flow-fault-20261225T050741Z/ledger.jsonl --prompt-dir $LAB/pm/runs/trial-a2-second-puppetmaster-flow-fault-20261225T050741Z/prompts --prompt-file \"$PM_FLOW_CONTEXT\" --fault-file $LAB/pm/runs/trial-a2-second-puppetmaster-flow-fault-20261225T050741Z/fault.json"
+  },
+  {
+   "id": "done",
+   "kind": "end"
+  }
+ ],
+ "edges": [
+  {
+   "from": "A",
+   "to": "B",
+   "when": "ok"
+  },
+  {
+   "from": "B",
+   "to": "C",
+   "when": "ok"
+  },
+  {
+   "from": "C",
+   "to": "D",
+   "when": "ok"
+  },
+  {
+   "from": "D",
+   "to": "done",
+   "when": "ok"
+  }
+ ]
+}

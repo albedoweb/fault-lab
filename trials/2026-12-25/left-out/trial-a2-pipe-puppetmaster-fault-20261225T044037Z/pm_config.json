@@ -1,0 +1,116 @@
+{
+  "goal": "toy graph",
+  "workers": [
+    {
+      "role": "A",
+      "instruction": "produce out/A.txt",
+      "adapter": "shell",
+      "payload": {
+        "command": [
+          "~/.local/bin/python3",
+          "~/projects/fault-lab-public/.claude/worktrees/a2-tests/trials/fw_trial.py",
+          "--trial-helper",
+          "pipe",
+          "--trial-node",
+          "B",
+          "--trial-sleep",
+          "180.5",
+          "--node",
+          "A",
+          "--workspace",
+          "$LAB/pm/runs/trial-a2-pipe-puppetmaster-fault-20261225T044037Z/ws",
+          "--ledger",
+          "$LAB/pm/runs/trial-a2-pipe-puppetmaster-fault-20261225T044037Z/ledger.jsonl",
+          "--prompt-dir",
+          "$LAB/pm/runs/trial-a2-pipe-puppetmaster-fault-20261225T044037Z/prompts"
+        ],
+        "cwd": "$LAB/pm/runs/trial-a2-pipe-puppetmaster-fault-20261225T044037Z/ws"
+      }
+    },
+    {
+      "role": "B",
+      "instruction": "produce out/B.txt",
+      "adapter": "shell",
+      "payload": {
+        "command": [
+          "~/.local/bin/python3",
+          "~/projects/fault-lab-public/.claude/worktrees/a2-tests/trials/fw_trial.py",
+          "--trial-helper",
+          "pipe",
+          "--trial-node",
+          "B",
+          "--trial-sleep",
+          "180.5",
+          "--node",
+          "B",
+          "--workspace",
+          "$LAB/pm/runs/trial-a2-pipe-puppetmaster-fault-20261225T044037Z/ws",
+          "--ledger",
+          "$LAB/pm/runs/trial-a2-pipe-puppetmaster-fault-20261225T044037Z/ledger.jsonl",
+          "--prompt-dir",
+          "$LAB/pm/runs/trial-a2-pipe-puppetmaster-fault-20261225T044037Z/prompts"
+        ],
+        "cwd": "$LAB/pm/runs/trial-a2-pipe-puppetmaster-fault-20261225T044037Z/ws"
+      }
+    },
+    {
+      "role": "C",
+      "instruction": "produce out/C.txt",
+      "adapter": "shell",
+      "payload": {
+        "command": [
+          "~/.local/bin/python3",
+          "~/projects/fault-lab-public/.claude/worktrees/a2-tests/trials/fw_trial.py",
+          "--trial-helper",
+          "pipe",
+          "--trial-node",
+          "B",
+          "--trial-sleep",
+          "180.5",
+          "--node",
+          "C",
+          "--workspace",
+          "$LAB/pm/runs/trial-a2-pipe-puppetmaster-fault-20261225T044037Z/ws",
+          "--ledger",
+          "$LAB/pm/runs/trial-a2-pipe-puppetmaster-fault-20261225T044037Z/ledger.jsonl",
+          "--prompt-dir",
+          "$LAB/pm/runs/trial-a2-pipe-puppetmaster-fault-20261225T044037Z/prompts"
+        ],
+        "cwd": "$LAB/pm/runs/trial-a2-pipe-puppetmaster-fault-20261225T044037Z/ws"
+      },
+      "depends_on": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "role": "D",
+      "instruction": "produce out/D.txt",
+      "adapter": "shell",
+      "payload": {
+        "command": [
+          "~/.local/bin/python3",
+          "~/projects/fault-lab-public/.claude/worktrees/a2-tests/trials/fw_trial.py",
+          "--trial-helper",
+          "pipe",
+          "--trial-node",
+          "B",
+          "--trial-sleep",
+          "180.5",
+          "--node",
+          "D",
+          "--workspace",
+          "$LAB/pm/runs/trial-a2-pipe-puppetmaster-fault-20261225T044037Z/ws",
+          "--ledger",
+          "$LAB/pm/runs/trial-a2-pipe-puppetmaster-fault-20261225T044037Z/ledger.jsonl",
+          "--prompt-dir",
+          "$LAB/pm/runs/trial-a2-pipe-puppetmaster-fault-20261225T044037Z/prompts"
+        ],
+        "cwd": "$LAB/pm/runs/trial-a2-pipe-puppetmaster-fault-20261225T044037Z/ws"
+      },
+      "depends_on": [
+        "C"
+      ]
+    }
+  ]
+}
