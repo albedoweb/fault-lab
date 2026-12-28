@@ -20,6 +20,10 @@ It never reads the fault plan. The rules are quoted beside each step in the code
 - oh-my-hermes 4.0.7 on Hermes Agent v0.23.0 (round 1): **not run yet**. The plugin copy is in my lab. A lab copy of Hermes v0.23.0 is not:
   round 1 used the installed Hermes of the machine, which my runs no longer touch. Installing a lab copy is a separate step.
 
+*Added December 28, before any run:* the lab copy of Hermes v0.23.0 is made, so 4.0.7 is run too. It is the source at `2bd378ed` from the public
+repository with its own environment (dependencies from its `uv.lock`, Python 3.14) and a copy of the runtime folder of my round 1 lab. It is not the
+very install round 1 used.
+
 The v7.0.0 skill differs from the one of 4.0.7. It adds goal criteria, identities, a fast path for small graphs, a repair `strategy` from the
 second cycle, and a few optional fields. My request names no separate outcomes, so I pass no criteria (allowed). The graph has four build nodes,
 so the fast path does not apply.
