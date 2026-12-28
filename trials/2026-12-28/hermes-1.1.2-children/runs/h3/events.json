@@ -1,0 +1,249 @@
+{
+ "task_events": [
+  {
+   "id": 1,
+   "run_id": null,
+   "kind": "created",
+   "payload": {
+    "assignee": "default",
+    "status": "ready",
+    "parents": [],
+    "creator_task_id": null,
+    "tenant": null,
+    "workspace_kind": "dir",
+    "workspace_path": "$LAB/recheck-hermes-112/runs/h3/work",
+    "branch_name": null,
+    "project_id": null,
+    "skills": null,
+    "goal_mode": null,
+    "model_override": null,
+    "provider_override": null
+   },
+   "created_at": 1798459798
+  },
+  {
+   "id": 2,
+   "run_id": 1,
+   "kind": "claimed",
+   "payload": {
+    "lock": "HOST:90220",
+    "expires": 1798460711,
+    "run_id": 1,
+    "assignee": "default",
+    "model_override": null,
+    "provider_override": null
+   },
+   "created_at": 1798459811
+  },
+  {
+   "id": 3,
+   "run_id": 1,
+   "kind": "spawned",
+   "payload": {
+    "pid": 91674,
+    "started_at": "|179845981114",
+    "log_offset": 0
+   },
+   "created_at": 1798459811
+  },
+  {
+   "id": 4,
+   "run_id": 1,
+   "kind": "owner_admitted",
+   "payload": {
+    "db": "$LAB/recheck-hermes-112/runs/h3/home/state.db",
+    "session_id": "local-018e1da3fecfb6e07acafa1bdc4acda81588a82d377f357c8601fa5d3c6af39c",
+    "request_id": "kanban:[\"default\",\"t_3a368715\",1]",
+    "pid": 90220,
+    "birth": 1798459798.837622
+   },
+   "created_at": 1798459812
+  },
+  {
+   "id": 5,
+   "run_id": 1,
+   "kind": "worker_bound",
+   "payload": {
+    "pid": 91872,
+    "claim_lock": "HOST:90220",
+    "started_at": "|179845981250"
+   },
+   "created_at": 1798459813
+  },
+  {
+   "id": 6,
+   "run_id": 1,
+   "kind": "heartbeat",
+   "payload": {},
+   "created_at": 1798459818
+  },
+  {
+   "id": 7,
+   "run_id": 1,
+   "kind": "timed_out",
+   "payload": {
+    "pid": 91674,
+    "elapsed_seconds": 20,
+    "limit_seconds": 20,
+    "sigkill": false,
+    "retry_status": "ready"
+   },
+   "created_at": 1798459831
+  },
+  {
+   "id": 8,
+   "run_id": 2,
+   "kind": "claimed",
+   "payload": {
+    "lock": "HOST:90220",
+    "expires": 1798460731,
+    "run_id": 2,
+    "assignee": "default",
+    "model_override": null,
+    "provider_override": null
+   },
+   "created_at": 1798459831
+  },
+  {
+   "id": 9,
+   "run_id": 2,
+   "kind": "spawned",
+   "payload": {
+    "pid": 93703,
+    "started_at": "|179845983159",
+    "log_offset": 80
+   },
+   "created_at": 1798459831
+  },
+  {
+   "id": 10,
+   "run_id": 2,
+   "kind": "owner_admitted",
+   "payload": {
+    "db": "$LAB/recheck-hermes-112/runs/h3/home/state.db",
+    "session_id": "local-25af9e29ce2bc7ef4ae72bf4d0aba3c2c1139a3f1ac4c081131e3d95ee1ef161",
+    "request_id": "kanban:[\"default\",\"t_3a368715\",2]",
+    "pid": 90220,
+    "birth": 1798459798.837622
+   },
+   "created_at": 1798459832
+  },
+  {
+   "id": 11,
+   "run_id": 2,
+   "kind": "worker_bound",
+   "payload": {
+    "pid": 93766,
+    "claim_lock": "HOST:90220",
+    "started_at": "|179845983223"
+   },
+   "created_at": 1798459833
+  },
+  {
+   "id": 12,
+   "run_id": 2,
+   "kind": "heartbeat",
+   "payload": {},
+   "created_at": 1798459839
+  },
+  {
+   "id": 13,
+   "run_id": 2,
+   "kind": "worker_result",
+   "payload": {
+    "pid": 93766,
+    "claim_lock": "HOST:90220",
+    "exit_code": 130,
+    "last_output": "Operation interrupted: waiting for model response (2.5s elapsed).",
+    "provider": "custom",
+    "model": "fake",
+    "agent": "default"
+   },
+   "created_at": 1798459842
+  }
+ ],
+ "task_runs": [
+  {
+   "id": 1,
+   "task_id": "t_3a368715",
+   "profile": "default",
+   "step_key": null,
+   "status": "timed_out",
+   "claim_lock": "HOST:90220",
+   "claim_expires": null,
+   "worker_pid": 91674,
+   "worker_started_at": "|179845981114",
+   "max_runtime_seconds": 20,
+   "last_heartbeat_at": 1798459818,
+   "started_at": 1798459811,
+   "ended_at": 1798459831,
+   "outcome": "timed_out",
+   "summary": null,
+   "metadata": "{\"pid\": 91674, \"elapsed_seconds\": 20, \"limit_seconds\": 20, \"sigkill\": false, \"retry_status\": \"ready\"}",
+   "error": "elapsed 20s > limit 20s"
+  },
+  {
+   "id": 2,
+   "task_id": "t_3a368715",
+   "profile": "default",
+   "step_key": null,
+   "status": "running",
+   "claim_lock": "HOST:90220",
+   "claim_expires": 1798460739,
+   "worker_pid": 93703,
+   "worker_started_at": "|179845983159",
+   "max_runtime_seconds": 20,
+   "last_heartbeat_at": 1798459839,
+   "started_at": 1798459831,
+   "ended_at": null,
+   "outcome": null,
+   "summary": null,
+   "metadata": null,
+   "error": null
+  }
+ ],
+ "tasks": [
+  {
+   "id": "t_3a368715",
+   "title": "node A",
+   "body": "NODE: A",
+   "assignee": "default",
+   "status": "running",
+   "priority": 0,
+   "created_by": "user",
+   "created_at": 1798459798,
+   "started_at": 1798459811,
+   "completed_at": null,
+   "workspace_kind": "dir",
+   "workspace_path": "$LAB/recheck-hermes-112/runs/h3/work",
+   "branch_name": null,
+   "project_id": null,
+   "claim_lock": "HOST:90220",
+   "claim_expires": 1798460739,
+   "tenant": null,
+   "result": null,
+   "idempotency_key": null,
+   "consecutive_failures": 1,
+   "worker_pid": 93703,
+   "worker_started_at": "|179845983159",
+   "last_failure_error": "elapsed 20s > limit 20s",
+   "max_runtime_seconds": 20,
+   "last_heartbeat_at": 1798459839,
+   "current_run_id": 2,
+   "workflow_template_id": null,
+   "current_step_key": null,
+   "skills": null,
+   "model_override": null,
+   "provider_override": null,
+   "reasoning_effort": null,
+   "max_retries": null,
+   "goal_mode": 0,
+   "goal_max_turns": null,
+   "session_id": null,
+   "block_kind": null,
+   "block_recurrences": 0,
+   "scheduled_until": null,
+   "completion_contract": "local-only"
+  }
+ ]
+}
