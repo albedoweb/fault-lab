@@ -1,0 +1,38 @@
+puppetmaster 1.57.9 python 3.12.16
+/usr/local/bin/codex
+#!/usr/bin/env node
+// Unified entry point for the Codex CLI.
+
+import { spawn } from "node:child_process";
+import { existsSync, readFileSync, realpathSync } from "fs";
+import { createRequire } from "node:module";
+import { constants } from "node:os";
+import path from "path";
+import { fileURLToPath } from "url";
+
+// __dirname equivalent in ESM
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const require = createRequire(import.meta.url);
+const codexPackageRoot = realpathSync(path.join(__dirname, ".."));
+
+const PLATFORM_PACKAGE_BY_TARGET = {
+  "x86_64-unknown-linux-musl": "@openai/codex-linux-x64",
+  "aarch64-unknown-linux-musl": "@openai/codex-linux-arm64",
+  "x86_64-apple-darwin": "@openai/codex-darwin-x64",
+== setup --verify-first-run
+exit 1
+traceback: 1  CalledProcessError: 2
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/puppetmaster/lib/python3.12/site-packages/puppetmaster/setup_verification.py", line 198, in verify_first_run
+    rc = _run_owned(command, str(fixture.parent), env, deadline)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/puppetmaster/lib/python3.12/site-packages/puppetmaster/setup_verification.py", line 138, in _run_owned
+    _owned_posix_pids(owner, remaining)
+  File "/opt/puppetmaster/lib/python3.12/site-packages/puppetmaster/win_process.py", line 250, in _owned_posix_pids
+    result = subprocess.run(["ps", "eww", "-ax", "-o", "pid=", "-o", "command="],
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['ps', 'eww', '-ax', '-o', 'pid=', '-o', 'command=']' returned non-zero exit status 1.
+END 0

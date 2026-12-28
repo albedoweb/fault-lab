@@ -1,0 +1,29 @@
+puppetmaster 1.58.0 python 3.12.16
+/usr/local/bin/codex
+#!/usr/bin/env node
+// Unified entry point for the Codex CLI.
+
+import { spawn } from "node:child_process";
+import { existsSync, readFileSync, realpathSync } from "fs";
+import { createRequire } from "node:module";
+import { constants } from "node:os";
+import path from "path";
+import { fileURLToPath } from "url";
+
+// __dirname equivalent in ESM
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const require = createRequire(import.meta.url);
+const codexPackageRoot = realpathSync(path.join(__dirname, ".."));
+
+const PLATFORM_PACKAGE_BY_TARGET = {
+  "x86_64-unknown-linux-musl": "@openai/codex-linux-x64",
+  "aarch64-unknown-linux-musl": "@openai/codex-linux-arm64",
+  "x86_64-apple-darwin": "@openai/codex-darwin-x64",
+== setup --verify-first-run
+exit 1
+traceback: 0  CalledProcessError: 0
+first_run_verified: fail — Expected exactly one task; disable retries and reuse.
+Verifies the requested route and end-to-end delivery, not independent provider-serving identity.
+After changing setup, restart the host or start a new `codex` session to reload MCP configuration.
+END 0

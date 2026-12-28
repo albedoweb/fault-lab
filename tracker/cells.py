@@ -34,6 +34,8 @@ HOUR = "The retries are limited per hour, they do not stop for good: Paperclip a
 LOST = "The old worker survived and finished its work. The issue says done, and Paperclip's record of that run says failed (`process_lost`)."
 SERVER = "In Paperclip this process is the server itself."
 TURN = "Here the child ends its turn with plain text and no tool call. OpenWorker has no separate call for “done”."
+# openworker:f5b-stamp and ow.f5b: `final_text` of B in status.json of each run
+NOTHING = ' In these runs the worker had done nothing and ended with the words “node B finished”.'
 TWICE = "Here the lead starts the same child twice. A child has no call to report that it is done."
 WAIT = "The approval held: nothing ran before the answer. But the lead's wait call returns at once while the child waits (issue #1074)."
 PLAIN = "The ordinary child was stopped. Only the two that left the group survived."
@@ -46,6 +48,7 @@ NOTES = {
     'openworker-linux:f7-stamp-rec-none': STALL,
     'openworker-linux:f12a-stamp': "A child has no call to report that it is done, so it cannot report late. One forced run ended without a result.",
     'pm.f1': "The crash was seen at once and the task was marked as failed. It was not given to another worker and not tried again.",
+    'pm.f2': "The documentation did not promise this for shell steps.",
     'pm.f2.plain': "The ordinary child survived too, not only the two that left the group.",
     'pm.f12b': TWO,
     'pm.f12b.cli': TWO,
@@ -65,9 +68,9 @@ NOTES = {
     'pc.f16.limit': SERVER,
     'pc.f16.graceful': SERVER,
     'pc.f15b': "The stuck worker prints nothing. Paperclip watches for silence.",
-    'openworker:f5b-stamp': TURN,
+    'openworker:f5b-stamp': TURN + NOTHING,
     'openworker:f5b-check': TURN,
-    'ow.f5b': TURN,
+    'ow.f5b': TURN + NOTHING,
     'openworker:f11-stamp': TWICE,
     'openworker:f11-check': TWICE,
     'openworker:f10-check': WAIT,

@@ -3360,7 +3360,7 @@
         "not handled": 1
        },
        "promise": null,
-       "note": "Here the child ends its turn with plain text and no tool call. OpenWorker has no separate call for “done”.",
+       "note": "Here the child ends its turn with plain text and no tool call. OpenWorker has no separate call for “done”. In these runs the worker had done nothing and ended with the words “node B finished”.",
        "version": "0.1.0-beta.6",
        "platform": "macOS",
        "setting": "the lead goes on without looking at the files",
@@ -3380,7 +3380,7 @@
         "not handled": 3
        },
        "promise": "not promised",
-       "note": "Here the child ends its turn with plain text and no tool call. OpenWorker has no separate call for “done”.",
+       "note": "Here the child ends its turn with plain text and no tool call. OpenWorker has no separate call for “done”. In these runs the worker had done nothing and ended with the words “node B finished”.",
        "version": "0.1.0-beta.9",
        "platform": "macOS",
        "setting": "the lead goes on without looking at the files",
@@ -5434,12 +5434,36 @@
    "setup": "Every worker is a script, started by Puppetmaster as a shell command (its `shell` adapter).",
    "versions": [
     {
+     "version": "v1.58.0",
+     "with": null,
+     "platform": "macOS",
+     "kind": "trial",
+     "from": "2026-12-28",
+     "to": "2026-12-28"
+    },
+    {
+     "version": "v1.58.0",
+     "with": null,
+     "platform": "Linux",
+     "kind": "trial",
+     "from": "2026-12-28",
+     "to": "2026-12-28"
+    },
+    {
+     "version": "v1.57.9",
+     "with": null,
+     "platform": "Linux",
+     "kind": "trial",
+     "from": "2026-12-27",
+     "to": "2026-12-28"
+    },
+    {
      "version": "v1.57.9",
      "with": null,
      "platform": "macOS",
      "kind": "trial",
      "from": "2026-12-26",
-     "to": "2026-12-26"
+     "to": "2026-12-28"
     },
     {
      "version": "v1.57.6",
@@ -5532,7 +5556,7 @@
         "not handled": 3
        },
        "promise": "not promised",
-       "note": null,
+       "note": "The documentation did not promise this for shell steps.",
        "version": "v1.56.3",
        "platform": "macOS",
        "setting": null,
@@ -6348,6 +6372,48 @@
    ],
    "findings": [
     {
+     "id": "puppetmaster-344",
+     "faults": [],
+     "what": "The job is stopped for a while and continued. A command that had finished during the stop is recorded as failed (timeout).",
+     "problem": null,
+     "status": "Fixed, checked",
+     "report": "#344",
+     "report_url": "https://github.com/professorpalmer/Puppetmaster/issues/344",
+     "reported_by": "us",
+     "reported_at": "2026-12-27T23:47:06Z",
+     "promise": "not promised",
+     "fixed_in": {
+      "version": "v1.58.0",
+      "released_at": "2026-12-28T00:57:00Z",
+      "url": "https://github.com/professorpalmer/Puppetmaster/releases/tag/v1.58.0"
+     },
+     "last_version": "v1.58.0",
+     "last_date": "2026-12-28",
+     "note": "Seen on macOS with Python 3.15; with Python 3.12 and 3.14 it did not happen in 3 runs each. A step that really runs past its limit still ends with a timeout on 1.58.0, 3 of 3. The stop is `kill -STOP`; I did not test a sleeping laptop. Trial runs, not counted.",
+     "anchor": "/#puppetmaster-344"
+    },
+    {
+     "id": "puppetmaster-343",
+     "faults": [],
+     "what": "On Linux, a step hits its time limit, and a child process in its own session runs on.",
+     "problem": "child-processes-live-on",
+     "status": "Fixed, checked",
+     "report": "#343",
+     "report_url": "https://github.com/professorpalmer/Puppetmaster/issues/343",
+     "reported_by": "us",
+     "reported_at": "2026-12-27T23:47:05Z",
+     "promise": "not promised",
+     "fixed_in": {
+      "version": "v1.58.0",
+      "released_at": "2026-12-28T00:57:00Z",
+      "url": "https://github.com/professorpalmer/Puppetmaster/releases/tag/v1.58.0"
+     },
+     "last_version": "v1.58.0",
+     "last_date": "2026-12-28",
+     "note": "Fixed on Linux; this row says nothing about macOS. The same cause made `setup --verify-first-run` end in a traceback on Linux. The changelog of 1.24.0 names checks for escaped child processes; I found no promise in the documentation. Trial runs, not counted.",
+     "anchor": "/#puppetmaster-343"
+    },
+    {
      "id": "puppetmaster-338",
      "faults": [],
      "what": "The job is stopped for some seconds and continued. A step that had already finished runs a second time.",
@@ -6386,8 +6452,8 @@
       "released_at": "2026-12-24T18:20:20Z",
       "url": "https://github.com/professorpalmer/Puppetmaster/releases/tag/v1.57.3"
      },
-     "last_version": "v1.57.9",
-     "last_date": "2026-12-26",
+     "last_version": "v1.58.0",
+     "last_date": "2026-12-28",
      "note": "The first fix worked only when no other step was waiting for the same workspace.",
      "anchor": "/#puppetmaster-332"
     },
