@@ -1,6 +1,6 @@
 # Coding harnesses under simple faults
 
-December 24 and 25, 2026. Five command-line coding agents, each driven by a scripted stand-in for the model on the same
+December 24 and 25, 2026, with three more OpenCode runs on December 28. Five command-line coding agents, each driven by a scripted stand-in for the model on the same
 machine: no real model, no account, $0. The question: what does the harness do, and what does it tell the model, when it
 is killed and resumed, when two sub-agents write one file, and when a command reaches its time limit?
 
@@ -74,7 +74,13 @@ Time limit and a plain kill:
 |---|---|---|---|---|---|
 | T1: what the limit does (parent command) | default: moves to background, 3 of 3; background off: stopped, 3 of 3 | only the call returns (yield), command goes on, 3 of 3 | stopped at the limit, 3 of 3 | moves to background, 3 of 3 | silence limit (set to 5 s): stopped, 3 of 3 |
 | T1: children in own group or session | default: alive after exit; off: the re-parented ones survive, 3 of 3 | survive `exec` exit, 3 of 3; same group die then | survive the limit, 3 of 3; same group die | survive, as does everything (nothing is stopped), 3 of 3 | re-parented ones survive, 3 of 3; the others are stopped |
-| T2: quiet command after `kill -9` of the harness | goes on, 3 of 3 | goes on, 3 of 3 | goes on, 3 of 3 | server killed: command killed within moments, 3 of 3 | goes on, 3 of 3 |
+| T2: quiet command after `kill -9` of the harness | goes on, 3 of 3 | goes on, 3 of 3 | goes on, 3 of 3 | **server** killed: command killed within moments, 3 of 3. Only the **client** killed (December 28): goes on, 3 of 3 | goes on, 3 of 3 |
+
+In the T2 row "goes on" means that the command did its work to the end and wrote its file, about 16 seconds after the kill. The killed process is
+the program itself in four of the five. OpenCode runs as two processes, a server that starts the commands and a client;
+the first runs killed the server, three later ones only the client (`opencode/client-killed/`). So the row does not say that
+OpenCode handles a kill better: what happens depends on which process dies. When the server died, the client ended too.
+All of this is `kill -9`; for SIGTERM see the first table.
 
 ## Known issues
 

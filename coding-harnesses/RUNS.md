@@ -214,6 +214,12 @@ In a folder name, `t1` is the time limit, `t2` a plain kill, `t3` kill and resum
 - `t4-opencode-fault-solo-service-20261225T074922Z` OVERWRITTEN
 - `t4-opencode-fault-write-service-20261225T074855Z` LOST
 
+`opencode/client-killed/`, 3 runs, December 28, 2026: `kill -9` to the client only, the server stays alive
+
+- `t2-opencode-fault-service-killclient-20261228T121655Z` WENT_ON
+- `t2-opencode-fault-service-killclient-20261228T121725Z` WENT_ON
+- `t2-opencode-fault-service-killclient-20261228T121752Z` WENT_ON
+
 `opencode/second-check/`, 17 runs
 
 - `t3-opencode-fault-b-w3-TERM-all-p0-service-20261225T081148Z` KEPT

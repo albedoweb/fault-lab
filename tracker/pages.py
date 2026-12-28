@@ -123,7 +123,8 @@ def harnesses():
         for program, (mark, answer) in zip(data['programs'], row['answers'], strict=True))) for row in data['rows'])
     return ('<div class="sq-block"><table class="hx"><thead><tr><td></td>%s</tr></thead><tbody>%s</tbody></table></div>'
             '<p class="terms1"><b>How to read it.</b> Most of these answers break no written promise. A scripted worker takes the place of the model, '
-            'so the table does not say what a real model would do next. In Codex the finished output is held back only in the first 30 seconds of a script: %s, reported by me. '
+            'so the table does not say what a real model would do next. OpenCode runs as two processes, a server and a client: where no word says otherwise, its server was killed; '
+            'in the other four, the program itself. In Codex the finished output is held back only in the first 30 seconds of a script: %s, reported by me. '
             'Several others were known before. %s.</p>' % (
                 head, body, link('https://github.com/openai/codex/issues/70754', '#70754'),
                 link(build.FILES + 'coding-harnesses', 'All answers, known issues and limits')))
@@ -166,7 +167,7 @@ def home(rows):
         '<p class="terms1"><b>How I test.</b> In most tests a scripted worker takes the place of the model, and a checker reads what really happened. '
         'A few runs show that something happens; they are not a rate.</p>', '</section></div>',
         '<section class="blk" id="harnesses" aria-labelledby="h-harnesses">',
-        heading('harnesses', '<p class="bnote">Single programs, not teams of agents. Three or more trial runs per answer, December 24 and 25, 2026. Not a ranking.</p>'),
+        heading('harnesses', '<p class="bnote">Single programs, not teams of agents. Three or more trial runs per answer, December 24, 25 and 28, 2026. Not a ranking.</p>'),
         harnesses(), '</section>',
         '<footer><span>Faults in AI agents, a catalog by Albedo Lab.</span>%s</footer>' % ''.join(link(u, t) for u, t in FOOTER), '</main>'])
     return look.page('', build.TITLE, build.DESCRIPTION, body, 'home.css', scripts)
