@@ -5434,6 +5434,22 @@
    "setup": "Every worker is a script, started by Puppetmaster as a shell command (its `shell` adapter).",
    "versions": [
     {
+     "version": "v1.59.0",
+     "with": null,
+     "platform": "macOS",
+     "kind": "trial",
+     "from": "2026-12-28",
+     "to": "2026-12-28"
+    },
+    {
+     "version": "v1.59.0",
+     "with": null,
+     "platform": "Linux",
+     "kind": "trial",
+     "from": "2026-12-28",
+     "to": "2026-12-28"
+    },
+    {
      "version": "v1.58.0",
      "with": null,
      "platform": "macOS",
@@ -6387,7 +6403,7 @@
       "released_at": "2026-12-28T00:57:00Z",
       "url": "https://github.com/professorpalmer/Puppetmaster/releases/tag/v1.58.0"
      },
-     "last_version": "v1.58.0",
+     "last_version": "v1.59.0",
      "last_date": "2026-12-28",
      "note": "Seen on macOS with Python 3.15; I also saw that with Python 3.12 and 3.14 it did not happen in 3 runs each; those runs are not published. A step that really runs past its limit still ends with a timeout on 1.58.0, 3 of 3. The stop is `kill -STOP`; I did not test a sleeping laptop. This series has no control without the stop. Trial runs, not counted.",
      "anchor": "/#puppetmaster-344"
@@ -6395,25 +6411,22 @@
     {
      "id": "puppetmaster-343",
      "faults": [],
-     "what": "On Linux, a step hits its time limit, and a child process in its own session runs on.",
+     "what": "A step hits its time limit, and a child process in its own session runs on.",
      "problem": "child-processes-live-on",
      "status": "Fixed, checked",
-     "open_on": [
-      "macOS"
-     ],
      "report": "#343",
      "report_url": "https://github.com/professorpalmer/Puppetmaster/issues/343",
      "reported_by": "us",
      "reported_at": "2026-12-27T23:47:05Z",
      "promise": "not promised",
      "fixed_in": {
-      "version": "v1.58.0",
-      "released_at": "2026-12-28T00:57:00Z",
-      "url": "https://github.com/professorpalmer/Puppetmaster/releases/tag/v1.58.0"
+      "version": "v1.59.0",
+      "released_at": "2026-12-28T04:45:29Z",
+      "url": "https://github.com/professorpalmer/Puppetmaster/releases/tag/v1.59.0"
      },
-     "last_version": "v1.58.0",
+     "last_version": "v1.59.0",
      "last_date": "2026-12-28",
-     "note": "Fixed on Linux, open on macOS: there `/bin/sleep` still outlives the limit; I expect the same for other Apple programs. Correction of December 28: my report said that on macOS the child is gone; that was true only for a Python child. On Linux, `setup --verify-first-run` ended in a traceback in its `ps` call on 1.57.9, 1 run. The changelog of 1.24.0 names checks for escaped child processes; I found no promise in the documentation. Trial runs, not counted.",
+     "note": "Fixed on Linux in 1.58.0 and on macOS in 1.59.0. The maintainer names a gap that stays on macOS: for a shell step in a flow, and when the worker itself is killed, a system program that already lost its parent can still be missed; I did not test it. Correction of December 28: my report said that on macOS the child is gone; that was true only for a Python child. On Linux, `setup --verify-first-run` ended in a traceback in its `ps` call on 1.57.9, 1 run. The changelog of 1.24.0 names checks for escaped child processes; I found no promise in the documentation. Trial runs, not counted.",
      "anchor": "/#puppetmaster-343"
     },
     {

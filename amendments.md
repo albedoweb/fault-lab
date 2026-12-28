@@ -593,9 +593,9 @@ failures changed.
 
 After a second reading of the public text. No run, verdict or count changed.
 
-- #343: the site and `FINDINGS.md` said "Fixed, checked". It now says "Fixed on Linux; still open on macOS", with "passed 6 of 6 on
-  Linux". The last check of #332 also says "on Linux". The note on #343 no longer says that the traceback had the same cause as the
-  macOS case, and names only `/bin/sleep` as run.
+- #343: the site and `FINDINGS.md` said "Fixed, checked" while it was open on macOS. The row named that until 1.59.0 (next entry).
+  The last check of #332 also says "on Linux". The note on #343 no longer says that the traceback had the same cause as the macOS
+  case, and names only `/bin/sleep` as run.
 - #344: the runs with Python 3.12 and 3.14 are not published, and the series has no control without the stop. The note says so.
 - oh-my-hermes F2: the note says that the attempt did not end at the limit I asked for, that by my later rule the three runs read
   FAIL ([`results/reverdict_i4.md`](results/reverdict_i4.md)), and no longer names Hermes's 180 s limit as the cause.
@@ -605,3 +605,11 @@ After a second reading of the public text. No run, verdict or count changed.
 - Claude Code, two sub-agents create one file: added "with newer model names; one agent does the same". Codex: added the condition
   (the script still runs, first 30 s by default). Gas City: "Restarts went past the default limit; from the code, `max_restarts` is
   never applied."
+
+## 2026-12-28: Puppetmaster 1.59.0, #343 fixed on macOS too
+
+- #343 is now one row for both systems: fixed on Linux in 1.58.0 and on macOS in 1.59.0. Before, the row spoke about Linux only and
+  named macOS as open. 1.59.0 also passes the steps of #344. 23 trial runs, 1 of them 1.58.0 as a comparison, not counted:
+  [`trials/2026-12-28/puppetmaster-1.59.0`](trials/2026-12-28/puppetmaster-1.59.0/README.md).
+- The gap that the maintainer names for macOS stands in the note. I did not test it.
+- oh-my-hermes #4286 was closed on December 28; the fix is merged and in no full release yet. The table of my reports says so.

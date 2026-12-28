@@ -5,6 +5,7 @@ import os
 import re
 import sys
 import unittest
+import unittest.mock
 from unittest import mock
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -106,7 +107,12 @@ class Data(unittest.TestCase):
         for r in mine + waiting:
             self.assertEqual(table.count('](%s)' % r['report_url']), 1, r['report_url'])
         self.assertEqual(table.count('\n| '), len(mine) + len(waiting) + 1)
-        self.assertIn('**still open on macOS**', table)
+        closed = [w for w in waiting if w['state'] != 'open']
+        self.assertEqual('closed as fixed and not checked again yet' in table, bool(closed))
+        for w in closed:
+            row = next(x for x in table.splitlines() if w['report_url'] in x)
+            self.assertIn(w['fix'], row)
+            self.assertNotIn('none yet', row)
         for w in waiting:
             self.assertTrue(w['records'] is None or w['records'].startswith('https://') or os.path.isdir(os.path.join(REPO, w['records'])))
 
@@ -422,10 +428,25 @@ class OtherPlatform(unittest.TestCase):
     """A finding shown as fixed names every platform where a check on the same or a newer version still fails."""
 
     def test_fixed_rows_name_the_platform_that_still_fails(self):
-        rows = build.load()
+        self.look(build.read_lines)
+
+    def test_a_row_fixed_on_one_platform_only(self):
+        """#343 as it stood with 1.58.0: fixed on Linux, open on macOS. No row of today is like that."""
+        def then(name, real=build.read_lines):
+            lines = real(name)
+            if name == 'checks.jsonl':
+                return [c for c in lines if (c['finding'], c['version']) != ('puppetmaster-343', 'v1.59.0')]
+            if name == 'findings.jsonl':
+                return [dict(f, platform='Linux', fix_releases=f['fix_releases'][:1]) if f['id'] == 'puppetmaster-343' else f for f in lines]
+            return lines
+        self.assertEqual(self.look(then), 1)
+
+    def look(self, read_lines):
+        with unittest.mock.patch.object(build, 'read_lines', read_lines):
+            rows = build.load()
+            checks = build.read_lines('checks.jsonl')
         out = {path: text for path, text in build.outputs(rows) if isinstance(text, str)}
         front = out[os.path.join(build.SITE, '', 'index.html')]
-        checks = build.read_lines('checks.jsonl')
         seen = 0
         for r in (r for r in rows if r['status'] == build.FIXED):
             mine = [c for c in checks if c['finding'] == r['id']]
@@ -444,7 +465,7 @@ class OtherPlatform(unittest.TestCase):
                 for platform in still:
                     self.assertRegex(row, r'(?i)still open on [^.;<|*]*%s' % platform, '%s, %s' % (r['id'], place))
                 self.assertIn('on %s' % passed['platform'], row, '%s, %s' % (r['id'], place))
-        self.assertTrue(seen, 'no such finding left: #343 should be one')
+        return seen
 
 
 class Releases(unittest.TestCase):
