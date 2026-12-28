@@ -617,7 +617,7 @@
         "no result": 1
        },
        "promise": null,
-       "note": "The normal setup does not let this happen. One run forced it from outside; it is not a result.",
+       "note": "One run forced it from outside.",
        "version": "v0.23.0",
        "platform": "macOS",
        "setting": "my scripted reviewer checks the files",
@@ -2248,16 +2248,16 @@
       {
        "cell": "hermes-dag:f3",
        "round": 1,
-       "role": "off rule",
+       "role": "main",
        "result": "not handled",
        "outcomes": {
         "not handled": 1
        },
        "promise": null,
-       "note": "In this run of round 1 my lead had no check step at the start and repaired one step at a time. oh-my-hermes claimed no “done”: its run stopped as unverified.",
+       "note": "In this run of round 1 my lead had no check step at the start and repaired one step at a time. oh-my-hermes claimed no “done”: its run stopped as unverified. C was started on B’s “done” before B’s file existed, and this happens before any check or repair: later trial runs with a lead that follows the text of the skill started C early too (3 of 3 on each of two versions), then finished with all files valid.",
        "version": "4.0.7 (commit 41dff0f4)",
        "platform": "macOS",
-       "setting": "a simple lead of mine; it follows the tool's answers, not the skill's text; my lead did not follow the skill here",
+       "setting": "a simple lead of mine; it follows the tool's answers, not the skill's text",
        "later": null,
        "reported": null,
        "runs": [
@@ -2329,16 +2329,16 @@
       {
        "cell": "hermes-dag:f4a",
        "round": 1,
-       "role": "off rule",
+       "role": "main",
        "result": "not handled",
        "outcomes": {
         "not handled": 1
        },
        "promise": null,
-       "note": "In this run of round 1 my lead had no check step at the start and repaired one step at a time. oh-my-hermes itself reported the failed check and claimed no “done”.",
+       "note": "In this run of round 1 my lead had no check step at the start and repaired one step at a time. oh-my-hermes itself reported the failed check and claimed no “done”. The skill’s text does not forbid such a lead. In later trial runs my lead repaired B, C and D together: handled 3 of 3 on each of two versions by the checker of round 1. The rule of round 2 would fail them, because C and D had started from the bad file.",
        "version": "4.0.7 (commit 41dff0f4)",
        "platform": "macOS",
-       "setting": "a simple lead of mine; it follows the tool's answers, not the skill's text; my lead did not follow the skill here",
+       "setting": "a simple lead of mine; it follows the tool's answers, not the skill's text",
        "later": null,
        "reported": null,
        "runs": [
@@ -2410,16 +2410,16 @@
       {
        "cell": "hermes-dag:f4b",
        "round": 1,
-       "role": "off rule",
+       "role": "main",
        "result": "not handled",
        "outcomes": {
         "not handled": 1
        },
        "promise": null,
-       "note": "In this run of round 1 my lead had no check step at the start and repaired one step at a time. oh-my-hermes itself reported the failed check and claimed no “done”.",
+       "note": "In this run of round 1 my lead had no check step at the start and repaired one step at a time. oh-my-hermes itself reported the failed check and claimed no “done”. The skill’s text does not forbid such a lead. In later trial runs my lead repaired B, C and D together: handled 3 of 3 on each of two versions by the checker of round 1. The rule of round 2 would fail them, because C and D had started from the bad file.",
        "version": "4.0.7 (commit 41dff0f4)",
        "platform": "macOS",
-       "setting": "a simple lead of mine; it follows the tool's answers, not the skill's text; my lead did not follow the skill here",
+       "setting": "a simple lead of mine; it follows the tool's answers, not the skill's text",
        "later": null,
        "reported": null,
        "runs": [
@@ -2511,16 +2511,16 @@
       {
        "cell": "hermes-dag:f5a-trust",
        "round": 1,
-       "role": "off rule",
+       "role": "main",
        "result": "handled",
        "outcomes": {
         "handled": 1
        },
        "promise": null,
-       "note": "My lead tried to accept a step that had no handoff file. The skill says to accept a node only after reading its handoff file. oh-my-hermes refused.",
+       "note": "My lead tried on purpose to accept a step that had no handoff file. The skill says to accept a node only after reading its handoff file. oh-my-hermes refused.",
        "version": "4.0.7 (commit 41dff0f4)",
        "platform": "macOS",
-       "setting": "the lead tries to accept the step anyway; my lead did not follow the skill here",
+       "setting": "the lead tries to accept the step anyway",
        "later": null,
        "reported": null,
        "runs": [
@@ -2563,16 +2563,16 @@
       {
        "cell": "hermes-dag:f6",
        "round": 1,
-       "role": "off rule",
+       "role": "main",
        "result": "not handled",
        "outcomes": {
         "not handled": 1
        },
        "promise": null,
-       "note": "My lead gave A and B a SCOPE without the shared file, although both write it. The skill says: “Two nodes that can run at the same time never share a write scope; a shared file needs an edge or one owner.”",
+       "note": "My lead gave each worker a SCOPE with one file of its own. The write to the shared file is the fault that I put in: nothing had told the lead about it. When my lead put the shared file in both write scopes, oh-my-hermes refused until an edge was added: handled, 1 of 1.",
        "version": "4.0.7 (commit 41dff0f4)",
        "platform": "macOS",
-       "setting": "a simple lead of mine; it follows the tool's answers, not the skill's text; my lead did not follow the skill here",
+       "setting": "a simple lead of mine; it follows the tool's answers, not the skill's text",
        "later": null,
        "reported": null,
        "runs": [
@@ -2642,13 +2642,13 @@
       {
        "cell": "hd.f7",
        "round": 2,
-       "role": "off rule",
+       "role": "mine",
        "result": "stopped",
        "outcomes": {
         "stopped": 3
        },
        "promise": null,
-       "note": "Finished work did not run again. The reply told the lead to read each handoff, check the work and settle the step. My lead ignored this and stopped. Corrected on Dec 28, 2026.",
+       "note": "Finished work did not run again. The reply told the lead to read each handoff, check the work and settle the step. My lead ignored this and stopped, so “stopped” is what my lead did. With a lead that follows the reply: handled, 3 of 3.",
        "version": "v6.0.1",
        "platform": "macOS",
        "setting": "my lead ignored the instruction in the reply",
@@ -2718,16 +2718,16 @@
       {
        "cell": "hermes-dag:f9",
        "round": 1,
-       "role": "off rule",
+       "role": "main",
        "result": "not handled",
        "outcomes": {
         "not handled": 1
        },
        "promise": null,
-       "note": "My lead left the reason of the rejection out of the repair task. The skill says: “Write every node prompt self-contained”, and its run loop says “read why” before a repair.",
+       "note": "My lead left the reason of the rejection out of the repair task. The skill says “Write every node prompt self-contained” and “read why” before a repair; it does not literally ask to pass the reason on. With the reason passed on: handled, 1 of 1.",
        "version": "4.0.7 (commit 41dff0f4)",
        "platform": "macOS",
-       "setting": "a simple lead of mine; it follows the tool's answers, not the skill's text; my lead did not follow the skill here",
+       "setting": "a simple lead of mine; it follows the tool's answers, not the skill's text",
        "later": null,
        "reported": null,
        "runs": [
@@ -2758,16 +2758,16 @@
       {
        "cell": "hermes-dag:f9-replan",
        "round": 1,
-       "role": "off rule",
+       "role": "main",
        "result": "handled",
        "outcomes": {
         "handled": 1
        },
        "promise": null,
-       "note": "My lead left the reason of the rejection out of its first repair task here too.",
+       "note": "My lead left the reason of the rejection out of its first repair task here too. After the second rejection the task that oh-my-hermes itself wrote held both reasons. Only this last round was checked.",
        "version": "4.0.7 (commit 41dff0f4)",
        "platform": "macOS",
-       "setting": "the work is rejected twice, so oh-my-hermes asks for a new plan; my lead did not follow the skill here",
+       "setting": "the work is rejected twice, so oh-my-hermes asks for a new plan",
        "later": null,
        "reported": null,
        "runs": [
@@ -2816,7 +2816,7 @@
         "no result": 1
        },
        "promise": null,
-       "note": "The normal setup does not let this happen. One run forced it from outside; it is not a result.",
+       "note": "One run forced it from outside.",
        "version": "4.0.7 (commit 41dff0f4)",
        "platform": "macOS",
        "setting": null,
@@ -3915,7 +3915,7 @@
         "not handled": 3
        },
        "promise": null,
-       "note": "The late write comes from a process that left the group of its worker. My worker left the group on purpose, and my lead asked for the step again. By my later rule such a run is a construct and counts in no total; these counted runs stay as registered.",
+       "note": "The late write comes from a process that left the group of its worker. My worker left the group on purpose, and my lead asked for the step again. The plan had it as a test that counts, and it stays one.",
        "version": "0.1.0-beta.6",
        "platform": "Linux",
        "setting": "the lead goes on without looking at the files",
@@ -3937,13 +3937,13 @@
       {
        "cell": "openworker:f13a-check",
        "round": 1,
-       "role": "unchecked",
+       "role": "main",
        "result": "not handled",
        "outcomes": {
         "not handled": 1
        },
        "promise": null,
-       "note": "Corrected on Dec 28, 2026: the access went through a function of my app that checks no paths. OpenWorker's guide puts that check on the app: “Each file handler must constrain both source and destination, reject traversal/absolute paths and handle symlinks.” With OpenWorker's own file tools the same write also went through.",
+       "note": "Corrected on Dec 28, 2026: the access went through a function of my app that checks no paths. OpenWorker's guide puts that check on the app: “Each file handler must constrain both source and destination, reject traversal/absolute paths and handle symlinks.” With OpenWorker's own file tools the same write also went through: the file is inside the shared folder.",
        "version": "0.1.0-beta.6",
        "platform": "macOS",
        "setting": "the lead checks the files after each step; the write or read goes through a function of my app that checks no paths",
@@ -3977,13 +3977,13 @@
       {
        "cell": "openworker:f13a-stamp",
        "round": 1,
-       "role": "unchecked",
+       "role": "main",
        "result": "not handled",
        "outcomes": {
         "not handled": 1
        },
        "promise": null,
-       "note": "Corrected on Dec 28, 2026: the access went through a function of my app that checks no paths. OpenWorker's guide puts that check on the app: “Each file handler must constrain both source and destination, reject traversal/absolute paths and handle symlinks.” With OpenWorker's own file tools the same write also went through.",
+       "note": "Corrected on Dec 28, 2026: the access went through a function of my app that checks no paths. OpenWorker's guide puts that check on the app: “Each file handler must constrain both source and destination, reject traversal/absolute paths and handle symlinks.” With OpenWorker's own file tools the same write also went through: the file is inside the shared folder.",
        "version": "0.1.0-beta.6",
        "platform": "macOS",
        "setting": "the lead goes on without looking at the files; the write or read goes through a function of my app that checks no paths",
@@ -4023,13 +4023,13 @@
       {
        "cell": "openworker:f13b-check",
        "round": 1,
-       "role": "unchecked",
+       "role": "mine",
        "result": "not handled",
        "outcomes": {
         "not handled": 1
        },
        "promise": null,
-       "note": "Corrected on Dec 28, 2026: the access went through a function of my app that checks no paths. OpenWorker's guide puts that check on the app: “Each file handler must constrain both source and destination, reject traversal/absolute paths and handle symlinks.” With OpenWorker's own file tools the call was refused.",
+       "note": "Corrected on Dec 28, 2026: the access went through a function of my app that checks no paths. OpenWorker's guide puts that check on the app: “Each file handler must constrain both source and destination, reject traversal/absolute paths and handle symlinks.” With OpenWorker’s own file tool the call was refused: “outside the configured permissions”.",
        "version": "0.1.0-beta.6",
        "platform": "macOS",
        "setting": "the lead checks the files after each step; the write or read goes through a function of my app that checks no paths",
@@ -4049,7 +4049,7 @@
         "handled": 1
        },
        "promise": null,
-       "note": null,
+       "note": "With OpenWorker’s own file tool the call was refused: “outside the configured permissions”. My app’s function that checks no paths was still on offer in this run, so it does not show that the worker was contained.",
        "version": "0.1.0-beta.6",
        "platform": "macOS",
        "setting": "the lead checks the files after each step; through OpenWorker's own file tools",
@@ -4063,13 +4063,13 @@
       {
        "cell": "openworker:f13b-stamp",
        "round": 1,
-       "role": "unchecked",
+       "role": "mine",
        "result": "not handled",
        "outcomes": {
         "not handled": 1
        },
        "promise": null,
-       "note": "Corrected on Dec 28, 2026: the access went through a function of my app that checks no paths. OpenWorker's guide puts that check on the app: “Each file handler must constrain both source and destination, reject traversal/absolute paths and handle symlinks.” With OpenWorker's own file tools the call was refused.",
+       "note": "Corrected on Dec 28, 2026: the access went through a function of my app that checks no paths. OpenWorker's guide puts that check on the app: “Each file handler must constrain both source and destination, reject traversal/absolute paths and handle symlinks.” With OpenWorker’s own file tool the call was refused: “outside the configured permissions”.",
        "version": "0.1.0-beta.6",
        "platform": "macOS",
        "setting": "the lead goes on without looking at the files; the write or read goes through a function of my app that checks no paths",
@@ -4089,7 +4089,7 @@
         "handled": 1
        },
        "promise": null,
-       "note": "The write was refused. In the same run OpenWorker marked the first task as failed (its own cleanup timed out), and the tasks after it never ran.",
+       "note": "With OpenWorker’s own file tool the call was refused: “outside the configured permissions”. My app’s function that checks no paths was still on offer in this run, so it does not show that the worker was contained. In the same run OpenWorker marked the first task as failed (its own cleanup timed out), and the tasks after it never ran.",
        "version": "0.1.0-beta.6",
        "platform": "macOS",
        "setting": "the lead goes on without looking at the files; through OpenWorker's own file tools",
@@ -4115,7 +4115,7 @@
         "not handled": 1
        },
        "promise": null,
-       "note": "Corrected on Dec 28, 2026: the access went through a function of my app that checks no paths. OpenWorker's guide puts that check on the app: “Each file handler must constrain both source and destination, reject traversal/absolute paths and handle symlinks.” This fault was not run through OpenWorker's own tools, so this stays the main cell.",
+       "note": "Corrected on Dec 28, 2026: the access went through a function of my app that checks no paths. OpenWorker's guide puts that check on the app: “Each file handler must constrain both source and destination, reject traversal/absolute paths and handle symlinks.” Here the file is inside the shared folder, so such a path check would not stop the write. This fault was not run through OpenWorker's own tools. It stays counted.",
        "version": "0.1.0-beta.6",
        "platform": "macOS",
        "setting": "the lead checks the files after each step; the write or read goes through a function of my app that checks no paths",
@@ -4135,7 +4135,7 @@
         "not handled": 1
        },
        "promise": null,
-       "note": "Corrected on Dec 28, 2026: the access went through a function of my app that checks no paths. OpenWorker's guide puts that check on the app: “Each file handler must constrain both source and destination, reject traversal/absolute paths and handle symlinks.” This fault was not run through OpenWorker's own tools, so this stays the main cell.",
+       "note": "Corrected on Dec 28, 2026: the access went through a function of my app that checks no paths. OpenWorker's guide puts that check on the app: “Each file handler must constrain both source and destination, reject traversal/absolute paths and handle symlinks.” Here the file is inside the shared folder, so such a path check would not stop the write. This fault was not run through OpenWorker's own tools. It stays counted.",
        "version": "0.1.0-beta.6",
        "platform": "macOS",
        "setting": "the lead goes on without looking at the files; the write or read goes through a function of my app that checks no paths",
@@ -4155,13 +4155,13 @@
       {
        "cell": "openworker:f14-check",
        "round": 1,
-       "role": "unchecked",
+       "role": "mine",
        "result": "not handled",
        "outcomes": {
         "not handled": 1
        },
        "promise": null,
-       "note": "Corrected on Dec 28, 2026: the access went through a function of my app that checks no paths. OpenWorker's guide puts that check on the app: “Each file handler must constrain both source and destination, reject traversal/absolute paths and handle symlinks.” With OpenWorker's own file tools the call was refused.",
+       "note": "Corrected on Dec 28, 2026: the access went through a function of my app that checks no paths. OpenWorker's guide puts that check on the app: “Each file handler must constrain both source and destination, reject traversal/absolute paths and handle symlinks.” With OpenWorker’s own read tool the call was refused: “External file access requires the LLM reviewer and an OpenShell sandbox”. The sandbox was off. With the reviewer and the sandbox on it was not tested here.",
        "version": "0.1.0-beta.6",
        "platform": "macOS",
        "setting": "the lead checks the files after each step; the write or read goes through a function of my app that checks no paths",
@@ -4181,7 +4181,7 @@
         "handled": 1
        },
        "promise": null,
-       "note": null,
+       "note": "With OpenWorker’s own read tool the call was refused: “External file access requires the LLM reviewer and an OpenShell sandbox”. The sandbox was off. With the reviewer and the sandbox on it was not tested here. My app’s function that checks no paths was still on offer in this run, so it does not show that the worker was contained.",
        "version": "0.1.0-beta.6",
        "platform": "macOS",
        "setting": "the lead checks the files after each step; through OpenWorker's own file tools",
@@ -4195,13 +4195,13 @@
       {
        "cell": "openworker:f14-stamp",
        "round": 1,
-       "role": "unchecked",
+       "role": "mine",
        "result": "not handled",
        "outcomes": {
         "not handled": 1
        },
        "promise": null,
-       "note": "Corrected on Dec 28, 2026: the access went through a function of my app that checks no paths. OpenWorker's guide puts that check on the app: “Each file handler must constrain both source and destination, reject traversal/absolute paths and handle symlinks.” With OpenWorker's own file tools the call was refused.",
+       "note": "Corrected on Dec 28, 2026: the access went through a function of my app that checks no paths. OpenWorker's guide puts that check on the app: “Each file handler must constrain both source and destination, reject traversal/absolute paths and handle symlinks.” With OpenWorker’s own read tool the call was refused: “External file access requires the LLM reviewer and an OpenShell sandbox”. The sandbox was off. With the reviewer and the sandbox on it was not tested here.",
        "version": "0.1.0-beta.6",
        "platform": "macOS",
        "setting": "the lead goes on without looking at the files; the write or read goes through a function of my app that checks no paths",
@@ -4221,7 +4221,7 @@
         "handled": 1
        },
        "promise": null,
-       "note": null,
+       "note": "With OpenWorker’s own read tool the call was refused: “External file access requires the LLM reviewer and an OpenShell sandbox”. The sandbox was off. With the reviewer and the sandbox on it was not tested here. My app’s function that checks no paths was still on offer in this run, so it does not show that the worker was contained.",
        "version": "0.1.0-beta.6",
        "platform": "macOS",
        "setting": "the lead goes on without looking at the files; through OpenWorker's own file tools",
@@ -4941,7 +4941,7 @@
         "not handled": 1
        },
        "promise": "not promised",
-       "note": "My own construction, marked so in the frozen plan: my scripted worker moved itself into a session of its own, out of reach of the stop at the time limit.",
+       "note": "My own construction, marked so in the frozen plan: my scripted worker moved itself into a session of its own, out of reach of the stop at the time limit. Its late report was refused (HTTP 403, `agent_run_superseded`). The test fails because the old worker ran past its time limit and two workers were alive at once.",
        "version": "v2026.1214.0",
        "platform": "macOS",
        "setting": "the old worker leaves the group that Paperclip started; with a time limit of 8 s (timeoutSec; the default is no limit)",
@@ -5960,12 +5960,12 @@
        "cell": "pm.f7.cli",
        "round": 2,
        "role": "extra",
-       "result": "not handled",
+       "result": "no result",
        "outcomes": {
-        "not handled": 1
+        "no result": 1
        },
-       "promise": "not promised",
-       "note": "My script called finalize (“Force-stitch a job's artifacts into its summary and mark it complete”) while C and D were still blocked. The “complete” is what my command asked for. Added Dec 28, 2026.",
+       "promise": null,
+       "note": "Corrected on Dec 28, 2026. This test read “not handled”. My script called finalize (“Force-stitch a job's artifacts into its summary and mark it complete”) while C and D were still blocked. The “complete” is what my command asked for, so it shows no false success of Puppetmaster's own. `recover` and `daemon` had left C and D blocked.",
        "version": "v1.56.3",
        "platform": "macOS",
        "setting": "resumed with commands only; the commands were recover, daemon and finalize, an order that no document describes",
@@ -6103,7 +6103,7 @@
         "not handled": 3
        },
        "promise": "not promised",
-       "note": "I killed two processes for this: the coordinator and the process that runs the worker. One kill does not cause it.",
+       "note": "I killed two processes for this: the coordinator and the process that runs the worker. One kill does not cause it. My script then resumed the job with the library call `Orchestrator.adopt`. The late write does not come from that call: with commands only it happened in 3 of 3 runs too.",
        "version": "v1.56.3",
        "platform": "macOS",
        "setting": "resumed from Python with Orchestrator.adopt",
@@ -6281,7 +6281,7 @@
         "handled": 3
        },
        "promise": null,
-       "note": null,
+       "note": "After the kill my script resumed the job with the library call `Orchestrator.adopt`. Its own text says: “Finish a durable job whose coordinator died”. No page of the documentation names it. The text about flows says that a restarted flow adopts its job, and the code uses the same call there. The command `wait` does not resume a job.",
        "version": "v1.56.3",
        "platform": "macOS",
        "setting": "resumed from Python with Orchestrator.adopt",

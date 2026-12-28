@@ -312,18 +312,27 @@ def old_worker(mine_cells):
     return head + text + '</p></div>'
 
 
+def counted_words(cells):
+    """How many of these squares are results, and what the others are."""
+    words = (('control', 'control run'), ('extra', 'extra test'), ('mine', 'test with a mistake of mine'), ('later', 'later trial'))
+    got = [(sum(c['x'] == x for c in cells), w) for x, w in words]
+    apart = [('%d tests with a mistake of mine' % n if x == words[2][1] and n != 1 else plural(n, x)) for n, x in got if n]
+    return '%d of them are results; counted apart: %s.' % (len(squares.results(cells)), ', '.join(apart)) if apart else 'All are results.'
+
+
 def system_page(s, setup_note, rows):
     path = 'systems/%s/' % s['slug']
     cells = squares.load()
     mine = of_system(s)
+    own = [c for c in cells if mine(c)]
     names = {p['slug']: p['name'] for p in build.problems()}
     sources = {x['url']: 'its README' if x['url'].split('#')[0].lower().endswith('readme.md') else 'its documentation' for x in s['about_sources']}
     sources = ' and '.join(link(u, t) for u, t in sources.items())
     out = ['<main class="wrap">', '<div class="text">', look.crumb(path, 'systems'), '<h1>%s</h1>' % e(s['name']),
            '<p class="lede">%s</p>' % code(s['about']), '<p class="kinds">What the system is, I took from %s.</p>' % sources, versions_line(s), '</div>',
            '<section class="part"><h2>What was tested</h2>', '<div class="text"><p>%s %s</p></div>' % (code(s['setup']), e(setup_note)), (WORDS.replace('</p>', RERUN_WORDS) if squares.waiting(cells) else WORDS).replace('</p>', ' These squares show the versions of the two rounds. Later fixes are under Findings.</p>'),
-           '<p class="sub">%s, by type of failure. One square is one fault in one setting; it links to the first run.</p>' % plural(sum(1 for c in cells if mine(c)), 'test'),
-           squares.legend(), '<div class="fams">']
+           '<p class="sub">%s, by type of failure. %s One square is one fault in one setting; it links to the first run.</p>' % (plural(len(own), 'test'), counted_words(own)),
+           squares.legend(own), '<div class="fams">']
     for fid, name, _ in squares.FAMILIES:
         n = sum(1 for c in cells if mine(c) and c['g'] == fid)
         if n:

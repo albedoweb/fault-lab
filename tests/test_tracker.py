@@ -188,6 +188,9 @@ class Cells(unittest.TestCase):
         for c in self.pick(2):
             _, outcome, promise = published[c['cell']]
             m = re.match(r'(NOT HANDLED|NOT EXERCISED|HANDLED|FLAGGED|STOPPED)', outcome)
+            if c['cell'] in cells.OUR_COMMAND:  # the table keeps the word of the round; the line under it corrects it
+                self.assertEqual((m.group(1), c['result'], c['promise']), ('NOT HANDLED', 'no result', None))
+                continue
             self.assertEqual(c['result'], word[m.group(1)], c['cell'])
             self.assertEqual(int(re.search(r'(\d+)/(\d+)', outcome).group(2)), len(c['runs']), c['cell'])
             self.assertEqual(promise is not None, c['result'] == 'not handled', c['cell'])
@@ -216,8 +219,30 @@ class DriverRules(unittest.TestCase):
                             ('openworker:f14-check-fp', 'openworker:f14-check'), ('hermes-dag:f3-skill', 'hermes-dag:f3'),
                             ('hermes-dag:f4a-skill', 'hermes-dag:f4a'), ('hermes-dag:f4b-skill', 'hermes-dag:f4b')):
             self.assertEqual(self.cells[main]['role'], 'main', main)
-            self.assertIn(self.cells[extra]['role'], (cells.OFF_RULE, cells.UNCHECKED), extra)
-            self.assertIn(self.cells[extra]['role'], squares.ROLE)
+            got = self.cells[extra]['group'], self.cells[main]['group']
+            self.assertIn(got, ((None, None), ('mine', None), (None, 'later')), (main, extra))
+
+    def test_which_tests_are_results(self):
+        """amendments.md, "which tests count as results": the numbers of the entry, counted from the records."""
+        drawn = squares.load()
+        got = collections.Counter(c['x'] for c in drawn)
+        self.assertEqual(got, {'handled': 76, 'stopped': 17, 'warned': 3, 'not-handled': 77, 'no-result': 9,
+                               'control': 18, 'extra': 11, 'mine': 5, 'later': 3})
+        self.assertEqual((len(squares.results(drawn)), len(drawn)), (182, 219))
+        by = {}
+        for c in self.cells.values():
+            by.setdefault(c['group'], []).append(c)
+        self.assertEqual(sorted(c['cell'] for c in by['mine']), sorted(cells.MINE))
+        self.assertEqual({c.get('kind') for c in by['later']}, {'later run'})
+        self.assertEqual({c['role'] for c in by['extra']}, {'extra', 'not reachable'})
+        self.assertEqual({c['role'] for c in by[None]}, {'main', 'option'})
+        self.assertEqual(sum(c['round'] == 2 for c in by['extra']), 7)  # the supplementary cells of the plan of round 2
+        # what the 16 tests that now stand apart and the 3 later trials say on their cards
+        self.assertEqual(collections.Counter(c['result'] for g in ('extra', 'mine', 'later') for c in by[g]),
+                         {'not handled': 9, 'no result': 6, 'handled': 3, 'stopped': 1})
+        for c in drawn:
+            if c['x'] in ('extra', 'mine'):
+                self.assertIn('not', squares.ROLE[c['ro']])
 
     def test_being_run_again_has_its_own_count(self):
         drawn = squares.load()

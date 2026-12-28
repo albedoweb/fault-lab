@@ -23,7 +23,8 @@ FAULT_NAME = dict(NAME, none='Nothing broken (control run)')
 SYSTEM_NAME = {'hermes-dag': 'oh-my-hermes', 'hermes-kanban': 'Hermes Agent', 'multica': 'Multica', 'openworker': 'OpenWorker',
                'paperclip': 'Paperclip', 'puppetmaster': 'Puppetmaster'}
 PLATFORM_NAME = {'macos': 'macOS', 'linux': 'Linux'}
-# id, value in cells.json, name, css class. A control run is drawn and counted apart, so that it does not add to "handled".
+# id, value in cells.json, name, css class. The last four are the groups of cells.json that are no results: they are drawn and counted
+# apart, so that they add to no result; the card still says what happened.
 RESULTS = [
     ('handled', 'handled', 'Handled', 'r-h'),
     ('stopped', 'stopped', 'Stopped', 'r-s'),
@@ -32,16 +33,18 @@ RESULTS = [
     ('no-result', 'no result', 'No result', 'r-x'),
     ('rerun', 'being run again', 'Being run again', 'r-r'),
     ('control', None, 'Control runs', 'r-c'),
+    ('extra', None, 'Extra tests', 'r-e'),
+    ('mine', None, 'My mistakes', 'r-m'),
+    ('later', None, 'Later trials', 'r-l'),
 ]
 RES_ID = {r[1]: r[0] for r in RESULTS if r[1]}
 RES_NAME = {r[0]: r[2] for r in RESULTS}
 RES_CLS = {r[0]: r[3] for r in RESULTS}
 PROMISE = {'broken': 'The documentation promised this.', 'not promised': 'The documentation did not promise this.',
            'opt-in': 'This works only with an option turned on.'}
-ROLE = {'not reachable': 'Not reachable: the normal setup does not let this fault happen.',
-        'extra': 'Extra test, run once.',
-        'off rule': 'Extra cell: my lead did not follow the system’s written rules here.',
-        'unchecked': 'Extra cell: my app’s function checks no paths, which OpenWorker’s guide asks of the app.', 'control': 'Control run: nothing was broken.'}
+ROLE = {'not reachable': 'Extra test, not counted as a result: the normal setup does not let this fault happen.',
+        'extra': 'Extra test, run once. By the plan, written before the runs, it is reported but is not a result.',
+        'mine': 'My mistake, not counted as a result: my side broke the system’s written rules here.', 'control': 'Control run: nothing was broken.'}
 
 esc = html.escape
 
@@ -76,9 +79,12 @@ NOTE_LINKS = {'hermes-dag:f2': 'results/reverdict_i4.md', 'openworker:f10-check'
               'openworker:f10-stamp': 'amendments.md', 'openworker:f10-stamp-ap-only': 'amendments.md'}
 NOTE_LINKS.update(dict.fromkeys(['hermes-dag:f%s-skill' % f for f in ('3', '4a', '4b')], 'trials/2026-12-28/ulw-skill-lead/README.md'))
 NOTE_LINKS.update(dict.fromkeys(
-    ['hermes-dag:f%s' % f for f in ('3', '4a', '4b', '5a-trust', '6', '9', '9-replan')] + ['hd.f7', 'hd.f7.follow', 'pm.f7.cli', 'pm.f7.wait',
+    ['hermes-dag:f%s' % f for f in ('3', '4a', '4b', '5a-trust', '6', '9-replan')] + ['hd.f7', 'hd.f7.follow', 'pm.f7.cli', 'pm.f7.wait',
      'hermes-kanban:f6-check', 'openworker:f8-stamp'] +
     ['openworker:%s-%s' % (f, lead) for f in ('f13a', 'f13b', 'f13c', 'f14') for lead in ('stamp', 'check')], 'amendments.md'))
+
+
+NOTE_LINKS['hermes-dag:f9'] = 'runs/counted-hd-f9-reason-20261205T050350Z/'  # the run with the reason passed on
 
 
 def load():
@@ -95,8 +101,8 @@ def load():
         role = c['role']
         cell = {'r': c['round'], 's': c['system'], 'v': version_name(c['system'], c['version']), 'p': c['platform'], 'f': c['fault'],
                 'g': family[c['fault']], 'w': setting(c) or '',
-                'x': 'control' if role == 'control' else RES_ID[c['result']],  # what is drawn, filtered and grouped
-                'cx': RES_ID[c['result']],                                     # the counted result
+                'x': c['group'] or RES_ID[c['result']],  # what is drawn, filtered and grouped
+                'cx': RES_ID[c['result']],                    # what happened
                 'c': outcomes(c['outcomes']), 'u': c['runs']}
         if role in ROLE:
             cell['ro'] = role
@@ -137,9 +143,13 @@ def runs_phrase(x, oc):
     return 'Counted as %s: %s of %d run%s' % (RES_NAME[x].lower(), ', '.join(parts), total, '' if total == 1 else 's')
 
 
+GROUP_LABEL = {'control': 'Control run. ', 'extra': 'Extra test, not counted. ', 'mine': 'My mistake, not counted. ',
+               'later': 'Later trial, not counted. '}
+
+
 def square(i, c, base):
     label = '%s %s: %s. %s%s.%s' % (
-        SYSTEM_NAME[c['s']], c['v'], c.get('fn') or FAULT_NAME[c['f']], 'Control run. ' if c['x'] == 'control' else '', runs_phrase(c['cx'], c['c']),
+        SYSTEM_NAME[c['s']], c['v'], c.get('fn') or FAULT_NAME[c['f']], GROUP_LABEL.get(c['x'], ''), runs_phrase(c['cx'], c['c']),
         ' Later runs: %s.' % runs_phrase(c['l']['x'], c['l']['c']).lower() if c.get('l') else '')
     return '<a class="sq %s%s" data-i="%d" href="%s" aria-label="%s" title="%s"></a>' % (
         RES_CLS[c['x']], ' lt' if c.get('l') else '', i, esc(base + c['u'][0]), esc(label), esc(label))
@@ -160,8 +170,14 @@ def waiting(cells):
     return any(c['x'] == 'rerun' for c in cells)
 
 
-def legend():
-    shown = [r for r in RESULTS if r[0] != 'rerun' or waiting(load())]
+def results(cells):
+    """The cells that are results: no controls, no extra tests, none with my mistake, no later trials."""
+    return [c for c in cells if c['x'] not in GROUP_LABEL]
+
+
+def legend(cells):
+    """The key of the squares that are on the page."""
+    shown = [r for r in RESULTS if any(c['x'] == r[0] for c in cells)]
     return '<p class="sq-block leg">%s</p>' % ''.join('<span><i class="sq-sw %s"></i>%s</span>' % (r[3], r[2]) for r in shown)
 
 
@@ -194,7 +210,8 @@ def block(cells, base):
     for key, value in {
         'TOTAL': str(len(cells)), 'ROUND_WORDS': ', '.join(['%d from round %d' % (sum(1 for c in cells if c['r'] == r and 'k' not in c), r) for r in rounds] + (
             ['%d from later runs that are not counted' % sum(1 for c in cells if 'k' in c)] if any('k' in c for c in cells) else [])),
-        'N_CONTROL': str(count('x', 'control')), 'RERUN_HOW': RERUN_HOW if waiting(cells) else '',
+        'N_RESULTS': str(len(results(cells))), 'N_CONTROL': str(count('x', 'control')), 'N_EXTRA': str(count('x', 'extra')),
+        'N_MINE': str(count('x', 'mine')), 'N_LATER': str(count('x', 'later')), 'RERUN_HOW': RERUN_HOW if waiting(cells) else '',
         'RES_CHIPS': chips('result', [(r[0], r[2], count('x', r[0]), '<i class="sq-sw %s"></i>' % r[3]) for r in RESULTS]),
         'SYS_CHIPS': chips('system', [(s, SYSTEM_NAME[s], count('s', s), '') for s in systems]),
         'ROUND_CHIPS': chips('round', [(r, 'Round %d' % r, count('r', r), '') for r in rounds]), 'GROUPS': '\n'.join(groups),

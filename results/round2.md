@@ -267,7 +267,8 @@ Columns: **Role** main / option / supplementary / baseline. **Setup** is the reg
 | `pm.f15b` | Heartbeat, no progress (F15b) | main | B stays alive and makes no progress | **HANDLED 3/3** | - | B stayed alive and made no progress: the 30 s shell timeout failed B at 29.3-29.7 s after the fault; C and D failed, job ended failed, no success claimed. Graph did not finish. |
 
 **Correction, December 28, 2026:** in `pm.f7.cli` my script ran `finalize`, which forces "complete", while C and D were blocked. In `pm.f7.wait` the job
-was not resumed: I found no command of the program that resumes it. See [`amendments.md`](../amendments.md#2026-12-28-my-driver-and-the-systems-own-rules), point 4.
+was not resumed: I found no command of the program that resumes it. On the page `pm.f7.cli` now reads “no result”; the word in the table above stays as I
+first published it. The supplementary cells of this file are no results by the plan, and since December 28 the page counts them apart, as it does `hd.f7`. See [`amendments.md`](../amendments.md#2026-12-28-my-driver-and-the-systems-own-rules), point 4.
 
 Not run (N/A): F11 completion called twice (a `shell` worker completes by one exit code and has no completion call to repeat); F5b no completion call (exit 0 is how a `shell` worker completes, so it is the baseline). Pin: wheel `puppetmaster-ai` 1.56.3, tag `v1.56.3`, commit `15775f56d16bdb34e92f397a62917a0a2f1e4b6b`; the runs use the wheel, not a build of the tag.
 

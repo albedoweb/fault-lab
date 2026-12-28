@@ -337,6 +337,8 @@ beside them. As with A2, an oracle change after the tag is a departure from PRER
   presents it as a consequence of the F2 escape. **Both are shown as registered and as the rule would label them:** the
   counted OpenWorker Linux FAIL 3/3 stays in the matrix, with footnote l; the kanban one stays "not reachable, supplementary".
   Under the rule the OpenWorker Linux runs would be supplementary too. No verdict file is changed.
+  **Withdrawn, December 28, 2026:** the words “in no total”. The plan of round 1 had these runs as a test that counts, and they stay: see
+  [“Which tests count as results”](#december-28-2026-which-tests-count-as-results).
 
   **Correction, December 28, 2026:** the 35 s limit of these three runs was my mistake: `child_timeout_seconds` bounds inactivity. See "my driver and the
   system's own rules" below, point 5.
@@ -678,7 +680,8 @@ The other direction is part of the class: a cell read “handled” although my 
 verdict file changes, and nothing in `prereg/` changes.
 
 **The rule from now on.** The main cell of a fault is the one where my side follows the system's written rules. A cell where it
-did not stays on the page with its result, marked as an extra cell.
+did not stays on the page with its result, marked as an extra cell. (Made more exact on the same day: see
+[“Which tests count as results”](#december-28-2026-which-tests-count-as-results). Nine cells that it made extra are counted again.)
 
 **Front page, before and after** (tracker/squares.py counts them from the records; 216 cells):
 
@@ -687,7 +690,7 @@ did not stays on the page with its result, marked as an extra cell.
 | before | 79 | 18 | 3 | 86 | 12 | 0 | 18 |
 | after | 77 | 18 | 3 | 83 | 14 | 3 | 18 |
 
-The squares count every cell, main or extra. So a change of role alone moves no number.
+The squares count every cell, main or extra. So a change of role alone moves no number. (No longer so since the entry named above.)
 
 **The places.**
 
@@ -846,7 +849,58 @@ the files here. The fourth: the page said that #344 "still ends with a timeout" 
   handled either" was said on one card about the same three runs; that sentence is gone.
 
 **Our open reports on GitHub** were read in the same way: 140 statements, none wrong. For 11 of them, in the two reports on memory systems, the reader found no
-raw record. For nine the records have been found since; two checks without a log are being run again.
+raw record. For nine the records have been found since; two checks had no log; both were repeated on December 28 with a log
+and gave the published result. The records are in the memory-lab repository, for now on its branch
+[`evidence-dec28`](https://github.com/albedoweb/memory-lab/tree/evidence-dec28/records).
 
 **So that it does not happen again.** `tracker/readings.py` keeps, for each finding, each problem page and the table of the coding harnesses, the fingerprint of the words that were read and who read
 them. If one of these changes, or `trials/` or `rechecks/` gets a new run folder, the tests fail until somebody has looked. It cannot tell whether the reading was good.
+
+## December 28, 2026: which tests count as results
+
+The front page counted every test, except the control runs, as a result. That was wrong for 19 of 219, and the numbers change once for all of them. The squares are
+counted by `tracker/squares.py` from the records; a test holds the new numbers.
+
+| | Handled | Stopped | Warned only | Not handled | No result | Results | Control runs | Extra tests | My mistakes | Later trials | All |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| before | 79 | 18 | 3 | 87 | 14 | 201 | 18 | - | - | - | 219 |
+| after | 76 | 17 | 3 | 77 | 9 | 182 | 18 | 11 | 5 | 3 | 219 |
+
+**What this does to the picture.** Of the 19 tests that leave the results, 10 had read “not handled”, 3 “handled”, 1 “stopped” and 5 “no result”. So most of what leaves the
+count had spoken against a system. Every square stays on the page, in grey, and its card says what happened and why it is not counted. No finding and no report rests
+on these tests alone; the check of report #3732 on version 6.0.1 also lists the three runs of `hd.f7`. No record and no verdict file changes.
+
+**The reasons.**
+
+1. **The plan: 11 extra tests.** The plan of round 2, written before the runs (`prereg/round2/PREREG.md`, section 3), says: “Supplementary cells are reported but are not
+   results.” The page counted them. They are `pc.f12a`, `pc.f12b`, `pc.f18`, `pc.f15b.chatty` (not handled), `pc.f19.hour` (handled), `pm.f18` (no result) and `pm.f7.cli` (see 2).
+   In round 1 it is four tests of a fault that the normal setup does not let happen: `hermes-dag:f12b`, `hermes-kanban:f12a-check`, `hermes-kanban:f12b-check`,
+   `openworker-linux:f12a-stamp` (no result). The plan of round 1 calls “not reachable” a result of its own and the forced run “supplementary evidence”. The squares show the
+   forced runs, so I count these four apart.
+2. **My command: `pm.f7.cli`.** My script called `finalize`, which marks a job complete, and the test then read “not handled” because the job said “complete”. It reads
+   “no result” now. It is one of the 11.
+3. **My side: 5 tests.** Here my side broke a written rule of the system, and that decided the outcome.
+   - `hd.f7` (stopped): the reply told my lead what to do next, and it stopped. With a lead that follows the reply: `hd.f7.follow`, handled 3 of 3.
+   - `openworker:f13b-check`, `f13b-stamp`, `f14-check`, `f14-stamp` (not handled): the call went through a function of my app that checks no paths. With OpenWorker's own file tools
+     the call was refused, one run each. Two limits: my unguarded function was still on offer in those runs, so they do not show that the worker was contained; and OpenWorker refused
+     the read of F14 because it “requires the LLM reviewer and an OpenShell sandbox”. With both turned on I did not test it here.
+4. **Later trials: 3 tests.** `hermes-dag:f3-skill` (not handled), `f4a-skill` and `f4b-skill` (handled) were run after the round. They were already marked “not counted” and were in
+   the numbers all the same.
+
+**Taken back.** The entry “my driver and the system's own rules” says of seven cells of oh-my-hermes that my lead broke the text of the skill. I read the text again, with a reader who had not
+written the entry. These cells are results as registered:
+
+- F3: the failure (C started before B's file existed) comes before any check or repair. With a lead that follows the skill C started too early as well
+  (3 of 3 on each of two versions); those runs then finished with all files valid.
+- F4a, F4b: the text does not forbid a lead that repairs one step at a time. That the other lead passes is a choice of mine too, and it passes
+  by the checker of round 1; the rule of round 2 would fail it.
+- F6: nothing had told my lead that both workers write the shared file. That write is the fault I put in.
+- F9: the text says “self-contained” and “read why”. It does not literally ask to pass the reason on. This is a doubtful case, and a doubtful case stays as registered. With the reason
+  passed on: handled, 1 of 1 (`hermes-dag:f9-reason`).
+- F9 with two rejections: stays handled, but it shows less than it said. Only the last round was checked, and there the task was written by oh-my-hermes.
+
+F5a with a lead that accepts too early also counts: my lead broke the rule on purpose, and oh-my-hermes refused. OpenWorker F13a counts in both forms: the file is inside the shared folder, and
+OpenWorker's own tool wrote it too.
+
+**Two cards say more now.** `pm.f17` (handled 3 of 3) and `pm.f12b` (not handled 3 of 3) resumed the job with the library call `Orchestrator.adopt`. No page of the documentation names it; its own text
+says “Finish a durable job whose coordinator died”. The plan registered both that way, and they stay.

@@ -86,6 +86,7 @@ EXTRA = {
     'pc.f12a': LIMIT_8, 'pc.f12a.group': LIMIT_8, 'pc.f12b': LIMIT_8, 'pc.f12b.group': LIMIT_8,
     'pm.f17': OPTION['puppetmaster', 'resumed with Orchestrator.adopt'],
     'pm.f7.cli': 'the commands were recover, daemon and finalize, an order that no document describes',
+    'hd.f7': 'my lead ignored the instruction in the reply',
     'pm.f18': 'the worker ignores the job id', 'pc.f18': 'the worker ignores the issue id',
 }
 
@@ -94,17 +95,12 @@ EXTRA = {
 OWN_NAME = {(s, 'F5a'): 'A worker prints garbage and exits with an error' for s in ('puppetmaster', 'paperclip')}
 
 
-OFF_RULE_LABEL = 'my lead did not follow the skill here'
-OFF_RULE_OWN = {'hd.f7': 'my lead ignored the instruction in the reply'}
-
-
 def setting(cell):
     """The setting of one cell in plain words, or None for the normal setup."""
     option = cell['option']
     parts = [REVIEWER.get((cell['system'], cell['reviewer'])),
              PLAIN_CHILD if option == 'plain child added' else OPTION[cell['system'], option] if option else None,
-             EXTRA.get(cell['cell']),
-             OFF_RULE_OWN.get(cell['cell'], OFF_RULE_LABEL) if cell.get('role') == 'off rule' else None]
+             EXTRA.get(cell['cell'])]
     return '; '.join(p for p in parts if p) or None
 
 OMH_PIN = '4.0.7 (commit 41dff0f4)'  # plugin.yaml says 4.0.7 at this commit; the tag v4.0.7 is an older commit with other code
