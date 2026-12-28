@@ -640,7 +640,8 @@ for approval. A comment in my own file named this trap, and only the Linux cells
 | --- | --- | --- | --- | --- |
 | 0.1.0-beta.6 | only the unfinished agent | 3 | 3, 3, 3 | 19, 19, 19 |
 | 0.1.0-beta.6 | A and B, as before | 1 | 26 | 43 |
-| 0.1.0-beta.10 | only the unfinished agent | 2 | 3, 3 | 19, 19 |
+| 0.1.0-beta.10 | only the unfinished agent | 3 | 3, 3, 3 | 19, 19, 19 |
+| 0.1.0-beta.10 | A and B, as before | 1 | 28 | 45 |
 
 **Withdrawn.** The finding #1074. It is no longer in the table of my reports, in `tracker/FINDINGS.md`, or in the lists and
 counts of the site. Its data moved from `tracker/findings.jsonl` and `tracker/checks.jsonl`: the list of withdrawn findings is

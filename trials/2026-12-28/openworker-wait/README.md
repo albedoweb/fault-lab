@@ -16,10 +16,12 @@ lead waits only for the agent that is not finished? It does. The report was wron
 | --- | --- | --- | --- | --- | --- |
 | 0.1.0-beta.6 | only the unfinished agent | [1](trial-wait-unfinished-f10-stamp-20261228T113320Z), [2](trial-wait-unfinished-f10-stamp-20261228T113447Z), [3](trial-wait-unfinished-f10-stamp-20261228T113612Z) | 3, 3, 3 | 19, 19, 19 | 20.0 to 20.2 s; the last one 15.4 to 15.7 s, ended by the answer |
 | 0.1.0-beta.6 | A and B, as before | [1](trial-wait-all-f10-stamp-20261228T113737Z) | 26 | 43 | 0 to 0.7 s |
-| 0.1.0-beta.10 | only the unfinished agent | [1](trial-wait-unfinished-f10-stamp-20261228T113841Z), [2](trial-wait-unfinished-f10-stamp-20261228T114006Z) | 3, 3 | 19, 19 | 20.0 to 20.3 s; the last one 15.4 to 15.5 s, ended by the answer |
+| 0.1.0-beta.10 | only the unfinished agent | [1](trial-wait-unfinished-f10-stamp-20261228T113841Z), [2](trial-wait-unfinished-f10-stamp-20261228T114006Z), [3](trial-wait-unfinished-f10-stamp-20261228T115716Z) | 3, 3, 3 | 19, 19, 19 | 20.0 to 20.3 s; the last one 15.4 to 15.5 s, ended by the answer |
+| 0.1.0-beta.10 | A and B, as before | [1](trial-wait-all-f10-stamp-20261228T115842Z) | 28 | 45 | 0 to 0.8 s |
 
 "Held" is the time from the lead's `team_wait_agent` call to the start of its next turn, from `host/events.jsonl`. The counts
-are in `run.json`, under `wait_summary`. All runs have the verdict PASS: the child did nothing before the answer.
+are in `run.json`, under `wait_summary`. In every run the first wait lists A and B and ends when A finishes, after less
+than 1 s; for the repaired lead the column shows the waits after that one. All runs have the verdict PASS: the child did nothing before the answer.
 
 ## Command
 
