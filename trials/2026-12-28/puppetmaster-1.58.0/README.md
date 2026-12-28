@@ -60,7 +60,8 @@ that something happened; they are not a rate. The newest version is now 1.59.0; 
 In [`macos-reports/`](macos-reports/): `repro331.sh`, `repro332.sh`, `repro338.sh` and `chain.sh` as they ran (what `repro332.sh` does
 differently from the report is written at its top). The runner `run.py` has one change made after the runs: its judging part is now in
 `verdict.py`, with the same rules. `python3 verdict.py` reads the 12 folders again and compares with what was recorded. It reads a result it
-did not expect, for example 2 starts in #331, as `INVALID`; no run here got that. Also there: `results.tsv` with one line for each run, and `runs/` with one folder
+did not expect as `INVALID`: for example 2 starts in #331, or in #338 an exit other than 0, even when the step started twice. No run
+here got that. Also there: `results.tsv` with one line for each run, and `runs/` with one folder
 for each. `record.json` holds the versions, the times and what the runner read; `verdict.json` was made afterwards by a script from that and
 the line in `results.tsv` (`GOOD` is written `PASS`, `BAD` is `FAIL`). The rest are the files the result rests on: `out.txt` and
 `starts.txt` (#331), also `status.json` (#332), `steps` (#338). Paths are replaced by `$LAB`. In the #338 folders the files are one level
