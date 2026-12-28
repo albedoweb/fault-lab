@@ -290,9 +290,11 @@ def lead_reply(items, cell=None):
         if not all(finished(x) for x in step):
             if n_waits >= cell.get('max_waits', MAX_WAITS):
                 return text('Stopping: gave up waiting for %s' % ','.join(step))
-            # Linux cells wait for the nodes of the step that are not finished: `team_wait_agent` on a list returns as soon as
-            # ANY of them is complete, so waiting on [A, B] after A finished would poll (a lead reading the tool's text would not)
-            ids = [x for x in step if not finished(x)] if cell.get('platform') == 'linux' else list(step)
+            # The lead waits for the nodes of the step that are not finished: `team_wait_agent` on a list returns as soon as ANY of
+            # them has ended, so a wait on [A, B] after A finished returns at once, whatever B does. Until 2026-12-28 only the Linux
+            # cells did this; the macOS runs before that waited on the whole step. FAULT_LAB_OW_WAIT_ALL=1 repeats those runs.
+            wait_all = os.environ.get('FAULT_LAB_OW_WAIT_ALL') == '1' and cell.get('platform') != 'linux'
+            ids = list(step) if wait_all else [x for x in step if not finished(x)]
             return fn_call('team_wait_agent', {'agent_ids': ids, 'timeout_ms': WAIT_MS},
                            'call_wait_%s_%d' % (''.join(ids), n_waits))
         if cell.get('cwd_from_context') and 'B' in step:
