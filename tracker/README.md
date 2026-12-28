@@ -8,6 +8,7 @@ The table for reading is [`FINDINGS.md`](FINDINGS.md); `site/index.html` is the 
 |---|---|---|
 | `findings.jsonl` | one line per failure: system, promise with its quote, issue, releases that claim a fix; `platform` when the failure is about one platform, then only the checks there decide its status | by hand, when upstream says something new |
 | `checks.jsonl` | one line per failure, version, date and kind of run, with every run folder | lines are only added, never edited |
+| `reports_without_row.jsonl` | my public reports that have no row in the table yet; only the README of the repository shows them. One that gets a row leaves this file | by hand |
 | `releases.json` | newest release of each system | `python3 tracker/check_releases.py`, by hand |
 | `cells.json` | one entry per tested cell of both rounds, from the records and logs | `python3 tracker/cells.py` |
 | `documented.json` | tests whose bad outcome the system's own text describes: the quoted line, its place at the version tested, the harm. Shown on the card and in the table; changes no result and no count | by hand, checked by the tests |
@@ -17,7 +18,7 @@ The table for reading is [`FINDINGS.md`](FINDINGS.md); `site/index.html` is the 
 | `drawings.py`, `small.py` | the drawings of the problem pages; the small tiles of the home page | by hand |
 | `squares.py` | the squares of all tested cells on the home page, with their cards | by hand |
 | `look.py`, `look/` | menu, footer, styles, the two scripts of the home page, fonts with their licences; `MARK` in `look.py` chooses the look of a failure, `vermilion` or `tape` | by hand |
-| `FINDINGS.md`, `site/` | the table; the home page (tests, types of failure, systems with their findings), one page per problem and one per system; the site also has `robots.txt`, `sitemap.xml`, `CNAME` | `python3 tracker/build.py` |
+| `FINDINGS.md`, `site/`, the table in `../README.md` | the table; the home page (tests, types of failure, systems with their findings), one page per problem and one per system; the site also has `robots.txt`, `sitemap.xml`, `CNAME` | `python3 tracker/build.py` |
 | `site/problems/*/preview.png` | pictures for shared links | `python3 tracker/make_previews.py <chrome>`, after a change of a name or figure |
 
 A row with `article_url: null` shows "none yet". When the article is out, fill in the address; the link text is `article_label`.

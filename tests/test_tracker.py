@@ -97,6 +97,19 @@ class Data(unittest.TestCase):
             with open(path, 'rb') as f:
                 self.assertEqual(f.read(), text if isinstance(text, bytes) else text.encode('utf-8'), path)
 
+    def test_the_front_page_holds_every_report_of_mine_once(self):
+        text, rows = build.front(build.load()), build.load()
+        table = text.split(build.MARKS[0])[1].split(build.MARKS[1])[0]
+        waiting = build.read_lines('reports_without_row.jsonl')
+        mine = [r for r in rows if r['reported_by'] == 'us']
+        self.assertFalse({w['report_url'] for w in waiting} & {r['report_url'] for r in rows})
+        for r in mine + waiting:
+            self.assertEqual(table.count('](%s)' % r['report_url']), 1, r['report_url'])
+        self.assertEqual(table.count('\n| '), len(mine) + len(waiting) + 1)
+        self.assertIn('**still open on macOS**', table)
+        for w in waiting:
+            self.assertTrue(w['records'] is None or w['records'].startswith('https://') or os.path.isdir(os.path.join(REPO, w['records'])))
+
     def test_every_row_has_its_anchor(self):
         text = dict(pages.outputs(build.load()))['']
         for f in build.read_lines('findings.jsonl'):

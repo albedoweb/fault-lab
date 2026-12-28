@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""build.py: make tracker/FINDINGS.md, systems.json and the files of tracker/site from the data files.
+"""build.py: make tracker/FINDINGS.md, the table in README.md, systems.json and the files of tracker/site from the data files.
 
     python3 tracker/build.py            # write them
     python3 tracker/build.py --check    # exit 1 when a written file differs from the data
 
 Input: findings.jsonl, checks.jsonl (lines are only added), systems.jsonl, cells.json (from cells.py), releases.json (from
-check_releases.py), problems/. The look is in look/ and look.py, the pages are in pages.py. The status is worked out here and is written in no
+check_releases.py), reports_without_row.jsonl, problems/. The look is in look/ and look.py, the pages are in pages.py. The status is worked out here and is written in no
 data file. The same input gives the same bytes. Standard library only.
 """
 import datetime
@@ -26,6 +26,8 @@ BLOB = GITHUB + '/blob/harness/'
 MD = os.path.join(HERE, 'FINDINGS.md')
 SITE = os.path.join(HERE, 'site')
 PAGE = os.path.join(SITE, 'index.html')
+FRONT = os.path.join(REPO, 'README.md')
+MARKS = ('<!-- reports: written by tracker/build.py, do not edit by hand -->\n', '<!-- end of reports -->\n')
 HOST = 'faults.albedoweb.com'
 URL = 'https://%s/' % HOST
 
@@ -246,6 +248,40 @@ def markdown(rows):
     return '\n'.join(out) + '\n'
 
 
+def front(rows):
+    """The table of my reports in the README of the repository, between its two marks. Rows reported by others are only counted."""
+    mine = [r for r in rows if r['reported_by'] == 'us']
+    fixed = [r for r in mine if r['status'] == FIXED]
+    waiting = read_lines('reports_without_row.jsonl')
+    by_system = {s: sum(r['system'] == s for r in fixed) for s in {r['system'] for r in fixed}}
+    top = max(sorted(by_system), key=by_system.get)
+    out = ['**%d reports by me: %d fixed by the maintainers and checked again, %d open.** %d of the %d fixes are in one project, %s.'
+           % (len(mine) + len(waiting), len(fixed), len(mine) + len(waiting) - len(fixed), by_system[top], len(fixed), top), '',
+           '| System | What broke | Report | The maintainer\'s fix | My last check |', '|---|---|---|---|---|']
+    for r in sorted(mine, key=lambda r: r['status'] != FIXED):
+        last, release = r['last'], r['fixed_in'] or (r['claimed'][-1] if r['claimed'] else None)
+        word = '[%s](%s)' % (release['version'], release['url']) if release else 'none yet'
+        if r['status'] != FIXED and release:
+            word += ', ' + r['status'].lower()
+        still = sorted({c['platform'] for c in r['checks'] if c['elsewhere'] and c['failed'] and versions.key(c['version']) >= versions.key(last['version'])})
+        if still:
+            word += ' on %s; **still open on %s**' % (r['platform'], ' and '.join(still))
+        out.append('| %s | %s | [%s](%s) | %s | [%s: %s](tracker/FINDINGS.md#%s) |' % (
+            r['system'], md(r['what']), r['report'], r['report_url'], word, last['version'], result(last), r['id']))
+    for w in waiting:
+        out.append('| %s | %s | [%s](%s) | none yet | %s |' % (w['system'], md(w['what']), w['report'], w['report_url'],
+                   '[records](%s)' % w['records'] if w['records'] else 'records not published yet'))
+    out += ['', '"Passed" means that the failure did not come back in those few runs; it is not a rate. The reports without a last check were open on %s. '
+            '%d more failures in the [full table](tracker/FINDINGS.md) had been reported by others before me.'
+            % (day(min(w['state_read_on'] for w in waiting)), len(rows) - len(mine)), '']
+    with open(FRONT, encoding='utf-8') as f:
+        text = f.read()
+    if any(text.count(m) != 1 for m in MARKS):
+        raise ValueError('README.md needs each mark of the reports exactly once')
+    head, rest = text.split(MARKS[0])
+    return head + MARKS[0] + '\n'.join(out) + MARKS[1] + rest.split(MARKS[1])[1]
+
+
 def outputs(rows):
     """Every written file with its text, or its bytes for a font."""
     import look  # these modules import this one
@@ -255,7 +291,7 @@ def outputs(rows):
     made = pages.outputs(rows)
     sitemap = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                + ''.join('  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n' % (URL + path, changed) for path, _ in made) + '</urlset>\n')
-    out = [(systems.OUT, systems.text()), (MD, markdown(rows))]
+    out = [(systems.OUT, systems.text()), (MD, markdown(rows)), (FRONT, front(rows))]
     out += [(os.path.join(SITE, path, 'index.html'), text) for path, text in made]
     out += [(os.path.join(SITE, 'look', name), text) for name, text in look.files().items()]
     for name in [f[2] for f in look.FONTS] + look.LICENCES:
