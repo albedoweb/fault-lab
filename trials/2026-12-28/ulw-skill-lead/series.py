@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Queue the runs of RULE.md: per version one control, then F3, F4a, F4b three times each, one after another, each in a
-slot of the run queue. Stops a version when its control is not clean. The last line of the output is END.
+"""The runs of RULE.md: per version one control, then F3, F4a, F4b three times each, one after another. Stops a version
+when its control is not clean. The last line of the output is END. The whole series is one job in one slot of the run
+queue (a few minutes), so start it as: python3 <queue script> --slot python3 <this file>
 
-Environment (all optional): FL (scratch root of the lab), QUEUE (the queue script), and for the round 1 version
+Environment (all optional): FL (scratch root of the lab), and for the round 1 version
 HERMES_V023 (a folder with venv/ and src/ of Hermes Agent v0.23.0; that version is skipped without it).
 The lab folders are made before the start: <FL>/round2/ulw-skill-lead/<version>/hermes/home/installs and
 .../hermes-dag/plugin-src/omh."""
@@ -16,7 +17,6 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 FL = os.environ.get('FL') or os.path.expanduser('~/projects/fault-lab')
-QUEUE = os.environ.get('QUEUE') or os.path.join(FL, 'round2', 'run-lock', 'one_run.py')
 AUTO = os.path.join(FL, 'round2', 'lab-auto', 'installs')
 OWN = os.path.join(FL, 'round2', 'ulw-skill-lead')
 OUT = os.path.join(HERE, 'runs')
@@ -59,7 +59,7 @@ def one(v, fault):
         env['FAULT_LAB_OMH_SRC'] = v['omh_src']
     label = 'trial-ulwskill-%s' % v['name']
     before = set(os.listdir(os.path.join(root, 'runs')))
-    cmd = [sys.executable, QUEUE, '--slot', '/usr/bin/env', '-i'] + ['%s=%s' % kv for kv in env.items()] + [
+    cmd = ['/usr/bin/env', '-i'] + ['%s=%s' % kv for kv in env.items()] + [
         os.path.join(venv, 'python3'), os.path.join(REPO, 'adapters', 'hermes_dag', 'run_hd.py'),
         '--fault', fault, '--variant', 'skill', '--label', label]
     r = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True, timeout=3600)
@@ -90,6 +90,8 @@ def one(v, fault):
 
 
 def main():
+    if not os.environ.get('ONE_RUN_PLACE'):
+        sys.exit('start me through the run queue: one_run.py --slot python3 series.py')
     for v in VERSIONS:
         if not v['hermes'] or not os.path.isdir(os.path.join(OWN, v['name'], 'hermes-dag', 'plugin-src', 'omh')):
             print('SKIPPED %s: no lab install of its Hermes or plugin' % v['name'], flush=True)
