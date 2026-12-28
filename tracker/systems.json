@@ -2202,7 +2202,7 @@
         "handled": 3
        },
        "promise": null,
-       "note": "All child processes were stopped, but only after about 181 s. The limit of 180 s that Hermes has for its terminal tool ended the attempt, not the limit of 20 s.",
+       "note": "All child processes were stopped, but the attempt ended only after about 181 s, not at the limit of 20 s that I asked for. By my later rule these three runs read FAIL; the counted verdicts stay.",
        "version": "4.0.7 (commit 41dff0f4)",
        "platform": "macOS",
        "setting": "with a time limit of 20 s for the child agent (the default is no limit)",
@@ -3802,7 +3802,7 @@
         "not handled": 3
        },
        "promise": null,
-       "note": "The late write comes from a process that left the group of its worker.",
+       "note": "The late write comes from a process that left the group of its worker. My worker left the group on purpose, and my lead asked for the step again. By my later rule such a run is a construct and counts in no total; these counted runs stay as registered.",
        "version": "0.1.0-beta.6",
        "platform": "Linux",
        "setting": "the lead goes on without looking at the files",
@@ -4591,7 +4591,7 @@
     },
     {
      "fault": "F5a",
-     "name": "A worker returns garbage",
+     "name": "A worker prints garbage and exits with an error",
      "cells": [
       {
        "cell": "pc.f5a",
@@ -5745,7 +5745,7 @@
     },
     {
      "fault": "F5a",
-     "name": "A worker returns garbage",
+     "name": "A worker prints garbage and exits with an error",
      "cells": [
       {
        "cell": "pm.f5a",
@@ -6389,7 +6389,7 @@
      },
      "last_version": "v1.58.0",
      "last_date": "2026-12-28",
-     "note": "Seen on macOS with Python 3.15; with Python 3.12 and 3.14 it did not happen in 3 runs each. A step that really runs past its limit still ends with a timeout on 1.58.0, 3 of 3. The stop is `kill -STOP`; I did not test a sleeping laptop. Trial runs, not counted.",
+     "note": "Seen on macOS with Python 3.15; I also saw that with Python 3.12 and 3.14 it did not happen in 3 runs each; those runs are not published. A step that really runs past its limit still ends with a timeout on 1.58.0, 3 of 3. The stop is `kill -STOP`; I did not test a sleeping laptop. This series has no control without the stop. Trial runs, not counted.",
      "anchor": "/#puppetmaster-344"
     },
     {
@@ -6398,6 +6398,9 @@
      "what": "On Linux, a step hits its time limit, and a child process in its own session runs on.",
      "problem": "child-processes-live-on",
      "status": "Fixed, checked",
+     "open_on": [
+      "macOS"
+     ],
      "report": "#343",
      "report_url": "https://github.com/professorpalmer/Puppetmaster/issues/343",
      "reported_by": "us",
@@ -6410,7 +6413,7 @@
      },
      "last_version": "v1.58.0",
      "last_date": "2026-12-28",
-     "note": "Fixed on Linux, open on macOS: there a child that is one of Apple's own programs (`/bin/sleep`) still outlives the limit. Correction of December 28: my report said that on macOS the child is gone; that was true only for a Python child. The same cause made `setup --verify-first-run` end in a traceback on Linux. The changelog of 1.24.0 names checks for escaped child processes; I found no promise in the documentation. Trial runs, not counted.",
+     "note": "Fixed on Linux, open on macOS: there `/bin/sleep` still outlives the limit; I expect the same for other Apple programs. Correction of December 28: my report said that on macOS the child is gone; that was true only for a Python child. On Linux, `setup --verify-first-run` ended in a traceback in its `ps` call on 1.57.9, 1 run. The changelog of 1.24.0 names checks for escaped child processes; I found no promise in the documentation. Trial runs, not counted.",
      "anchor": "/#puppetmaster-343"
     },
     {
