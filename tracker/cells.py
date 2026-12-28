@@ -154,6 +154,9 @@ NOTES = {
     'mul.f2.plain': PLAIN,
     'pc.f2.plain': PLAIN,
     'hermes-dag:f7': 'In one of the three runs the coordinator did not continue, so the restart was not tested there. Three later runs were not handled either.',
+    'multica:f12b-check': ('Added Dec 28, 2026: this result rests on the second worker, which started while the first was still alive. The late write itself '
+                           'could do no harm here: my old worker wrote into a file in its own folder, not into the shared result. Whether Multica would keep a '
+                           'late write out of the shared result was not tested.'),
     'openworker-linux:f12b-stamp': 'The late write comes from a process that left the group of its worker. My worker left the group on purpose, '
                                    'and my lead asked for the step again. By my later rule such a run is a construct and counts in no total; '
                                    'these counted runs stay as registered.',
