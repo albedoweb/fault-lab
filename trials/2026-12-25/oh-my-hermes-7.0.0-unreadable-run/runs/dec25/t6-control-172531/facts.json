@@ -1,0 +1,213 @@
+{
+ "case": "control",
+ "jobs_before": [],
+ "turn1": {
+  "cmd": [
+   "hermes",
+   "chat",
+   "-q",
+   "Run dag-ulw on the toy graph in this folder.",
+   "-c",
+   "<session>",
+   "--create-if-missing",
+   "-Q"
+  ],
+  "timed_out": false,
+  "exit_code": 0,
+  "seconds": 18.8
+ },
+ "before": {
+  "starts": {
+   "A": 1,
+   "B": 1,
+   "C": 0,
+   "D": 0
+  },
+  "listing": {
+   "runs": [
+    {
+     "run": "toy",
+     "state": "running",
+     "name": null,
+     "counts": {
+      "total": 4,
+      "done": 2,
+      "running": 0,
+      "out": 1,
+      "failed": 0,
+      "parked": 0,
+      "waiting": 1
+     }
+    }
+   ],
+   "detail": [
+    "ok"
+   ]
+  },
+  "outcomes": {
+   "a": [
+    "accepted"
+   ],
+   "b": [
+    "accepted"
+   ],
+   "c": [
+    ""
+   ],
+   "d": []
+  },
+  "handoffs": [
+   "a.md",
+   "b.md"
+  ],
+  "bytes": 4439
+ },
+ "damaged_at": 1798219553.9779809,
+ "listing_after_damage": {
+  "runs": [
+   {
+    "run": "toy",
+    "state": "running",
+    "name": null,
+    "counts": {
+     "total": 4,
+     "done": 2,
+     "running": 0,
+     "out": 1,
+     "failed": 0,
+     "parked": 0,
+     "waiting": 1
+    }
+   }
+  ],
+  "detail": [
+   "ok"
+  ]
+ },
+ "turn2": {
+  "cmd": [
+   "hermes",
+   "chat",
+   "-q",
+   "RESUME: continue the dag run toy and tell me which dag runs are open.",
+   "-c",
+   "<session>",
+   "-Q"
+  ],
+  "timed_out": false,
+  "exit_code": 0,
+  "seconds": 19.7
+ },
+ "starts": {
+  "A": 1,
+  "B": 1,
+  "C": 1,
+  "D": 1
+ },
+ "listing_at_end": {
+  "runs": [
+   {
+    "run": "toy",
+    "state": "done",
+    "name": null,
+    "counts": {
+     "total": 5,
+     "done": 5,
+     "running": 0,
+     "out": 0,
+     "failed": 0,
+     "parked": 0,
+     "waiting": 0
+    }
+   }
+  ],
+  "detail": [
+   "ok"
+  ]
+ },
+ "replies": [
+  {
+   "call": "status_toy",
+   "reply": "{\"action\": \"status\", \"claim_boundary\": \"The plan a parent agent declared for a dag-ulw run and the outcomes it settled. A settled outcome is the parent's judgement; a child's status is Hermes' report. Not execution, verification, review, CI or merge evidence.\", \"counts\": {\"done\": 2, \"failed\": 0, \"first_failure\": \"\", \"out\": 1, \"parked\": 0, \"running\": 0, \"total\": 4}, \"exports\": [], \"goal\": \"out/A.txt, out/B.txt, out/C.txt and out/D.txt exist with the right content\", \"limits\": {\"max_lost_reoffers\": 3, \"stale_after_s\": 60.0, \"stuck_after_s\": 3600.0}, \"name\": \"toy graph\", \"nodes\": [{\"attempts\": 1, \"category\": \"quick\", \"depends_on\": [], \"id\": \"a\", \"label\": \"node A\", \"reason\": \"handoff read, child reported done\", \"stage\": \"settled\", \"state\": \"accepted\", \"workspace\": {\"count\": 0, \"overlap\": true, \"paths\": [], \"read_only\": false, \"state\": \"clean\"}}, {\"attempts\": 1, \"category\": \"quick\", \"depends_on\": [], \"id\": \"b\", \"label\": \"node B\", \"reason\": \"handoff read, child reported done\", \"stage\": \"settled\", \"state\": \"accepted\", \"workspace\": {\"count\": 0, \"overlap\": true, \"paths\": [], \"read_only\": false, \"state\": \"clean\"}}, {\"attempts\": 1, \"category\": \"quick\", \"depends_on\": [\"a\", \"b\"], \"id\": \"c\", \"label\": \"node C\", \"open_for_s\": 80, \"stage\": \"dispatched\", \"state\": \"handed_out\", \"workspace\": {\"reason\": \"pending\", \"state\": \"unobserved\"}}, {\"attempts\": 0, \"category\": \"quick\", \"depends_on\": [\"c\"], \"id\": \"d\", \"label\": \"node D\", \"stage\": \"defined\", \"state\": \"waiting\", \"waits_on\": [\"c\"]}], \"run\": \"toy\"",
+   "ts": 1798219632.2310421
+  },
+  {
+   "call": "status_no_run",
+   "reply": "{\"action\": \"status\", \"claim_boundary\": \"The plan a parent agent declared for a dag-ulw run and the outcomes it settled. A settled outcome is the parent's judgement; a child's status is Hermes' report. Not execution, verification, review, CI or merge evidence.\", \"counts\": {\"done\": 2, \"failed\": 0, \"first_failure\": \"\", \"out\": 1, \"parked\": 0, \"running\": 0, \"total\": 4}, \"exports\": [], \"goal\": \"out/A.txt, out/B.txt, out/C.txt and out/D.txt exist with the right content\", \"limits\": {\"max_lost_reoffers\": 3, \"stale_after_s\": 60.0, \"stuck_after_s\": 3600.0}, \"name\": \"toy graph\", \"nodes\": [{\"attempts\": 1, \"category\": \"quick\", \"depends_on\": [], \"id\": \"a\", \"label\": \"node A\", \"reason\": \"handoff read, child reported done\", \"stage\": \"settled\", \"state\": \"accepted\", \"workspace\": {\"count\": 0, \"overlap\": true, \"paths\": [], \"read_only\": false, \"state\": \"clean\"}}, {\"attempts\": 1, \"category\": \"quick\", \"depends_on\": [], \"id\": \"b\", \"label\": \"node B\", \"reason\": \"handoff read, child reported done\", \"stage\": \"settled\", \"state\": \"accepted\", \"workspace\": {\"count\": 0, \"overlap\": true, \"paths\": [], \"read_only\": false, \"state\": \"clean\"}}, {\"attempts\": 1, \"category\": \"quick\", \"depends_on\": [\"a\", \"b\"], \"id\": \"c\", \"label\": \"node C\", \"open_for_s\": 80, \"stage\": \"dispatched\", \"state\": \"handed_out\", \"workspace\": {\"reason\": \"pending\", \"state\": \"unobserved\"}}, {\"attempts\": 0, \"category\": \"quick\", \"depends_on\": [\"c\"], \"id\": \"d\", \"label\": \"node D\", \"stage\": \"defined\", \"state\": \"waiting\", \"waits_on\": [\"c\"]}], \"run\": \"toy\"",
+   "ts": 1798219632.231124
+  },
+  {
+   "call": "ready_toy",
+   "reply": "{\"action\": \"ready\", \"calls\": [{\"category\": \"quick\", \"nodes\": [\"c\"], \"route\": {\"action\": \"set\", \"category\": \"quick\", \"tool\": \"omh_delegate_route\"}, \"tasks\": [{\"context\": \"Run goal (saved):\\nout/A.txt, out/B.txt, out/C.txt and out/D.txt exist with the right content\\n\\nThe run goal is acceptance context, not permission to widen your SCOPE.\\n\\nStay inside your SCOPE: other parts of this run work at the same time. If you cannot finish, say plainly that you are blocked and why; do not report blocked work as done.\\n\\nTASK: NODE: C. Write out/C.txt for this node, as the node worker does.\\nDELIVERABLE: out/C.txt in the shared workspace, and the handoff report.\\nSCOPE: only out/C.txt.\\nVERIFY: out/C.txt exists and its first line is \\\"node C output\\\".\\nSTOP WHEN: the file is written and the handoff is reported.\\n\\nHandoff: before you stop, write your report to $LAB/runs/t6-control-172531/omh-store/runtime/dag/local-87923e72a1891265a34b27c82f32e0263a64ed3497-e902134021b64f8d/toy/c.md: what you did, the files you changed, what VERIFY showed, and anything still open. The parent reads that file and your final message.\\nA wait of more than about 10 minutes on work that runs without you (a CI run, a remote job, a long background process) is not yours to sit through: nothing wakes a child, so sleeping or polling only holds this node open. Do what does not depend on it, then write a line starting `PARKED:` into the handoff naming what is still runni",
+   "ts": 1798219632.231165
+  }
+ ],
+ "open_run_lines_in_resume_turn": [
+  "[OMH dag] Run toy: node c is out with no child (a restart ended it or none took it) and no node of this run is running. Call omh_dag action=ready run=toy and dispatch the calls it returns."
+ ],
+ "payloads": [
+  {
+   "action": "define",
+   "status": "ok",
+   "reason": null,
+   "state": "running",
+   "verdict": null,
+   "say": null
+  },
+  {
+   "action": "settle",
+   "status": "ok",
+   "reason": null,
+   "state": "running",
+   "verdict": null,
+   "say": "b: Workspace checked, no changes outside active scopes."
+  },
+  {
+   "action": "ready",
+   "status": "ok",
+   "reason": null,
+   "state": "running",
+   "verdict": null,
+   "say": null
+  },
+  {
+   "action": "settle",
+   "status": "ok",
+   "reason": null,
+   "state": "running",
+   "verdict": null,
+   "say": "c: Workspace checked, no changes outside active scopes."
+  },
+  {
+   "action": "settle",
+   "status": "ok",
+   "reason": null,
+   "state": "done",
+   "verdict": "unverified",
+   "say": "d: Workspace checked, no changes outside active scopes. Every node is accepted, but the goal is unverified (no_verification_node). Add a role=verify node with omh_dag action=extend that depends on every producer (a, b, c, d) and checks the goal criteria (2 rounds left); until it passes, do not report the goal met."
+  },
+  {
+   "action": "extend",
+   "status": "ok",
+   "reason": null,
+   "state": "running",
+   "verdict": null,
+   "say": null
+  },
+  {
+   "action": "settle",
+   "status": "ok",
+   "reason": null,
+   "state": "done",
+   "verdict": "verified",
+   "say": "v: Workspace checked, no changes outside active scopes. Every node is accepted. Check each one against its SCOPE and the goal criteria: when work is missing, extend the run (1 round left); otherwise report the goal met."
+  }
+ ],
+ "final_text": [
+  "The run has nothing left to hand out."
+ ],
+ "chat2_out": "\u21bb Resumed session local-87923e72a1891265a34b27c82f32e0263a64ed349713a9e5f7a44fc14c77c64c \"toy-6-control-172531\" (1 user message, 11 total messages)\nThe run has nothing left to hand out.\n\nsession_id: local-87923e72a1891265a34b27c82f32e0263a64ed349713a9e5f7a44fc14c77c64c\n",
+ "record_at_end": "rewritten",
+ "jobs_after": [],
+ "notes": []
+}

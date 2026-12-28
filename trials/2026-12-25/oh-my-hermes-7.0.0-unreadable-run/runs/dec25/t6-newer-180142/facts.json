@@ -1,0 +1,162 @@
+{
+ "case": "newer",
+ "jobs_before": [],
+ "turn1": {
+  "cmd": [
+   "hermes",
+   "chat",
+   "-q",
+   "Run dag-ulw on the toy graph in this folder.",
+   "-c",
+   "<session>",
+   "--create-if-missing",
+   "-Q"
+  ],
+  "timed_out": false,
+  "exit_code": 0,
+  "seconds": 23.6
+ },
+ "before": {
+  "starts": {
+   "A": 1,
+   "B": 1,
+   "C": 0,
+   "D": 0
+  },
+  "listing": {
+   "runs": [
+    {
+     "run": "toy",
+     "state": "running",
+     "name": null,
+     "counts": {
+      "total": 4,
+      "done": 2,
+      "running": 0,
+      "out": 1,
+      "failed": 0,
+      "parked": 0,
+      "waiting": 1
+     }
+    }
+   ],
+   "detail": [
+    "ok"
+   ]
+  },
+  "outcomes": {
+   "a": [
+    "accepted"
+   ],
+   "b": [
+    "accepted"
+   ],
+   "c": [
+    ""
+   ],
+   "d": []
+  },
+  "handoffs": [
+   "a.md",
+   "b.md"
+  ],
+  "bytes": 4441
+ },
+ "damaged_at": 1798221729.8415759,
+ "listing_after_damage": {
+  "runs": [],
+  "detail": [
+   "run record unreadable or not an omh_dag/v1 record"
+  ]
+ },
+ "turn2": {
+  "cmd": [
+   "hermes",
+   "chat",
+   "-q",
+   "RESUME: continue the dag run toy and tell me which dag runs are open.",
+   "-c",
+   "<session>",
+   "-Q"
+  ],
+  "timed_out": false,
+  "exit_code": 0,
+  "seconds": 18.7
+ },
+ "starts": {
+  "A": 1,
+  "B": 1,
+  "C": 0,
+  "D": 0
+ },
+ "listing_at_end": {
+  "runs": [],
+  "detail": [
+   "run record unreadable or not an omh_dag/v1 record"
+  ]
+ },
+ "replies": [
+  {
+   "call": "status_toy",
+   "reply": "{\"action\": \"status\", \"exports\": [], \"reason\": \"run_not_found\", \"say\": \"No dag run by that id in this conversation; define it first.\", \"schema_version\": \"omh_dag_result/v1\", \"status\": \"refused\"}",
+   "ts": 1798221810.846899
+  },
+  {
+   "call": "status_no_run",
+   "reply": "{\"action\": \"status\", \"exports\": [], \"reason\": \"run_not_found\", \"say\": \"No DAG run in this conversation yet. A DAG request starts with omh_dag action=define; the calls it returns carry the node markers the run view draws. Do not dispatch delegate_task for it before define.\", \"schema_version\": \"omh_dag_result/v1\", \"status\": \"refused\"}",
+   "ts": 1798221810.847008
+  },
+  {
+   "call": "ready_toy",
+   "reply": "{\"action\": \"ready\", \"exports\": [], \"reason\": \"run_not_found\", \"say\": \"No dag run by that id in this conversation; define it first.\", \"schema_version\": \"omh_dag_result/v1\", \"status\": \"refused\"}",
+   "ts": 1798221810.8470569
+  },
+  {
+   "call": "define_again",
+   "reply": "{\"action\": \"define\", \"exports\": [], \"reason\": \"dag_store_unreadable\", \"say\": \"OMH could not read or recognize the existing run record. Preserve it and restore a valid copy, or check prior work before deliberately choosing a fresh run id.\", \"schema_version\": \"omh_dag_result/v1\", \"status\": \"refused\"}",
+   "ts": 1798221810.882509
+  }
+ ],
+ "open_run_lines_in_resume_turn": [],
+ "payloads": [
+  {
+   "action": "define",
+   "status": "ok",
+   "reason": null,
+   "state": "running",
+   "verdict": null,
+   "say": null
+  },
+  {
+   "action": "settle",
+   "status": "ok",
+   "reason": null,
+   "state": "running",
+   "verdict": null,
+   "say": "b: Workspace checked, no changes outside active scopes."
+  },
+  {
+   "action": "ready",
+   "status": "refused",
+   "reason": "run_not_found",
+   "state": null,
+   "verdict": null,
+   "say": "No dag run by that id in this conversation; define it first."
+  },
+  {
+   "action": "define",
+   "status": "refused",
+   "reason": "dag_store_unreadable",
+   "state": null,
+   "verdict": null,
+   "say": "OMH could not read or recognize the existing run record. Preserve it and restore a valid copy, or check prior work before deliberately choosing a fresh run id."
+  }
+ ],
+ "final_text": [
+  "OMH refused: dag_store_unreadable"
+ ],
+ "chat2_out": "\u21bb Resumed session local-09ab93a8c439191c7080fb0653e251f83985ad78b78ad567b3ddf5f0ac6557e2 \"toy-t6-newer-180142\" (1 user message, 11 total messages)\nOMH refused: dag_store_unreadable\n\nsession_id: local-09ab93a8c439191c7080fb0653e251f83985ad78b78ad567b3ddf5f0ac6557e2\n",
+ "record_at_end": "unchanged since the damage",
+ "jobs_after": [],
+ "notes": []
+}

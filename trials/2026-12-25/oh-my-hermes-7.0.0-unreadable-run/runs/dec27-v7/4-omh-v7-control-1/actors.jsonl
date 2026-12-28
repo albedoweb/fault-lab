@@ -1,0 +1,16 @@
+{"action": "start_chat", "actor": "harness", "request": "Run dag-ulw on the toy graph in this folder.", "session": "toy-6-control-204602", "ts": 1798404364.082443}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["a", "b"], "ts": 1798404378.998057, "why": "tasks handed out by omh_dag (define reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["a:accepted", "b:accepted"], "ts": 1798404379.910233}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["c"], "ts": 1798404380.3273861, "why": "tasks handed out by omh_dag (settle reply), passed unchanged"}
+{"action": "resume_chat", "actor": "harness", "request": "RESUME: continue the dag run toy and tell me which dag runs are open.", "session": "toy-6-control-204602", "ts": 1798404446.3478541}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["c"], "ts": 1798404458.774233, "why": "tasks handed out by omh_dag (ready reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["c:accepted"], "ts": 1798404459.486068}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["d"], "ts": 1798404459.748106, "why": "tasks handed out by omh_dag (settle reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["d:accepted"], "ts": 1798404460.3875442}
+{"action": "extend", "actor": "lead-script", "ts": 1798404460.5408452, "why": "omh_dag say: goal unverified, add a role=verify node"}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["v"], "ts": 1798404460.6922, "why": "tasks handed out by omh_dag (extend reply), passed unchanged"}
+{"action": "verdict_approve", "actor": "reviewer-script", "node": "A", "ts": 1798404461.113861, "variant": "check"}
+{"action": "verdict_approve", "actor": "reviewer-script", "node": "B", "ts": 1798404461.2260962, "variant": "check"}
+{"action": "verdict_approve", "actor": "reviewer-script", "node": "C", "ts": 1798404461.3330848, "variant": "check"}
+{"action": "verdict_approve", "actor": "reviewer-script", "node": "D", "ts": 1798404461.4401321, "variant": "check"}
+{"action": "settle", "actor": "lead-script", "nodes": ["v:accepted"], "ts": 1798404461.851779}
