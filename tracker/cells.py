@@ -50,7 +50,8 @@ WAIT = "The approval held: nothing ran before the answer. But the lead's wait ca
 PLAIN = "The ordinary child was stopped. Only the two that left the group survived."
 NOTES = {
     'hermes-dag:f1': "Here the crash is in a tool process of the child agent. The child agents are threads inside Hermes, so to kill one is to kill the coordinator.",
-    'hermes-dag:f2': "All child processes were stopped, but only after about 181 s. The limit of 180 s that Hermes has for its terminal tool ended the attempt, not the limit of 20 s.",
+    'hermes-dag:f2': 'All child processes were stopped, but the attempt ended only after about 181 s, not at the limit of 20 s that I asked for. '
+                     'By my later rule these three runs read FAIL; the counted verdicts stay.',
     'hermes-dag:f11': "Here the lead reports the same step twice (`settle`). A child cannot report to the task graph itself.",
     'openworker:f5a-stamp': "Here the model sends a garbage stream to the child.",
     **INVALID,
@@ -91,7 +92,9 @@ NOTES = {
     'pc.f2.plain': PLAIN,
     'hermes-kanban:f6-check': 'In this run the two workers never overlapped, so nothing could be lost. In three later runs they did, and a line was lost each time.',
     'hermes-dag:f7': 'In one of the three runs the coordinator did not continue, so the restart was not tested there. Three later runs were not handled either.',
-    'openworker-linux:f12b-stamp': 'The late write comes from a process that left the group of its worker.',
+    'openworker-linux:f12b-stamp': 'The late write comes from a process that left the group of its worker. My worker left the group on purpose, '
+                                   'and my lead asked for the step again. By my later rule such a run is a construct and counts in no total; '
+                                   'these counted runs stay as registered.',
     'pm.f15a': 'This holds when the healthy worker starts first. In two trial runs with the other order, the healthy worker was left hanging. '
               'I froze the process that runs the worker; in Paperclip I froze the worker itself, so the two tests are not the same.',
 }

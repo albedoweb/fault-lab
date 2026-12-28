@@ -149,6 +149,30 @@ def cells_tested():
     return int(first.group(1)), sum(int(n) for n in found.groups())
 
 
+def still_open(row):
+    """The other platforms where a check still fails on the version checked last, or a newer one. Only a finding with
+    `platform` can have them: its status speaks about that platform only."""
+    top = versions.key(row['last']['version'])
+    return sorted({c['platform'] for c in row['checks'] if c['elsewhere'] and c['failed'] and versions.key(c['version']) >= top})
+
+
+def status_label(row):
+    """The status as a reader sees it."""
+    still = still_open(row)
+    if row['status'] == FIXED and still:
+        return 'Fixed on %s; still open on %s' % (row['platform'], ' and '.join(still))
+    return row['status']
+
+
+def checked_on(row):
+    """' on Linux' after the last result, when it must not be read as covering another platform: the failure is still open
+    elsewhere, or the last version was not run on the platform where the failure was first seen."""
+    if still_open(row):
+        return ' on %s' % row['platform']
+    last = {c['platform'] for c in row['checks'] if not c['elsewhere'] and c['version'] == row['last']['version']}
+    return '' if row['first']['platform'] in last else ' on %s' % ' and '.join(sorted(last))
+
+
 def result(check):
     total = check['ok'] + check['failed'] + check['inconclusive']
     word = 'passed %d of %d' % (check['ok'], total) if check['ok'] else 'failed %d of %d' % (check['failed'], total)
@@ -230,7 +254,7 @@ def markdown(rows):
            '|---|---|---|---|---|---|---|---|---|---|']
     for r in rows:
         last = r['last']
-        fixed = '**%s**' % r['status']
+        fixed = '**%s**' % status_label(r)
         release = r['fixed_in'] or (r['claimed'][-1] if r['claimed'] else None)
         if release:
             fixed += ', [%s](%s)' % (release['version'], release['url'])
@@ -240,7 +264,7 @@ def markdown(rows):
                  '[%s](%s), by %s' % (r['report'], r['report_url'], 'me' if r['reported_by'] == 'us' else 'others'), fixed,
                  '%s, %s%s' % (last['version'], day(last['date']), SHORT[last['kind']]),
                  '[%s](%s)%s' % (r['newest']['version'], r['newest']['url'], ', not checked' if r['stale'] else ''),
-                 '%s: %s' % (result(last), runs), '[%s](%s)' % (r['article_label'], r['article_url']) if r['article_url'] else 'none yet']
+                 '%s%s: %s' % (result(last), checked_on(r), runs), '[%s](%s)' % (r['article_label'], r['article_url']) if r['article_url'] else 'none yet']
         out.append('| ' + ' | '.join(cells) + ' |')
     out += ['', '## How to read it', '']
     out += ['- **%s:** %s' % rule for rule in RULES]
@@ -263,11 +287,11 @@ def front(rows):
         word = '[%s](%s)' % (release['version'], release['url']) if release else 'none yet'
         if r['status'] != FIXED and release:
             word += ', ' + r['status'].lower()
-        still = sorted({c['platform'] for c in r['checks'] if c['elsewhere'] and c['failed'] and versions.key(c['version']) >= versions.key(last['version'])})
+        still = still_open(r)
         if still:
             word += ' on %s; **still open on %s**' % (r['platform'], ' and '.join(still))
-        out.append('| %s | %s | [%s](%s) | %s | [%s: %s](tracker/FINDINGS.md#%s) |' % (
-            r['system'], md(r['what']), r['report'], r['report_url'], word, last['version'], result(last), r['id']))
+        out.append('| %s | %s | [%s](%s) | %s | [%s: %s%s](tracker/FINDINGS.md#%s) |' % (
+            r['system'], md(r['what']), r['report'], r['report_url'], word, last['version'], result(last), checked_on(r), r['id']))
     for w in waiting:
         out.append('| %s | %s | [%s](%s) | none yet | %s |' % (w['system'], md(w['what']), w['report'], w['report_url'],
                    '[records](%s)' % w['records'] if w['records'] else 'records not published yet'))

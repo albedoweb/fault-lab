@@ -7,7 +7,7 @@ import json
 import os
 import re
 
-from names import NAME, setting, split_version
+from names import NAME, OWN_NAME, setting, split_version
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FAMILIES = [
@@ -68,6 +68,10 @@ def documented():
     return out
 
 
+# A file that a cell's note points to, shown as a link after the note.
+NOTE_LINKS = {'hermes-dag:f2': 'results/reverdict_i4.md'}
+
+
 def load():
     """The cells in the order of the squares: the index of a cell is its number on every page."""
     with open(os.path.join(HERE, 'cells.json'), encoding='utf-8') as f:
@@ -92,6 +96,10 @@ def load():
             cell['pr'] = c['promise']
         if c['note']:
             cell['n'] = c['note']
+        if (c['system'], c['fault']) in OWN_NAME:
+            cell['fn'] = OWN_NAME[(c['system'], c['fault'])]
+        if c['cell'] in NOTE_LINKS:
+            cell['nl'] = NOTE_LINKS[c['cell']]
         if c['cell'] in docs:
             cell['d'] = docs[c['cell']]
         if c['later']:
@@ -111,7 +119,7 @@ def runs_phrase(x, oc):
 
 def square(i, c, base):
     label = '%s %s: %s. %s%s.%s' % (
-        SYSTEM_NAME[c['s']], c['v'], FAULT_NAME[c['f']], 'Control run. ' if c['x'] == 'control' else '', runs_phrase(c['cx'], c['c']),
+        SYSTEM_NAME[c['s']], c['v'], c.get('fn') or FAULT_NAME[c['f']], 'Control run. ' if c['x'] == 'control' else '', runs_phrase(c['cx'], c['c']),
         ' Later runs: %s.' % runs_phrase(c['l']['x'], c['l']['c']).lower() if c.get('l') else '')
     return '<a class="sq %s%s" data-i="%d" href="%s" aria-label="%s" title="%s"></a>' % (
         RES_CLS[c['x']], ' lt' if c.get('l') else '', i, esc(base + c['u'][0]), esc(label), esc(label))

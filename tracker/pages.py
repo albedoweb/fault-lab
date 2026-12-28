@@ -83,7 +83,7 @@ def tiles():
 def system_row(s, cells, rows, names):
     """One system: its name, its tests, its findings with a line each. The ids of the lines are old addresses: never change them."""
     found = ''.join('<li id="%s">%s<a href="%s">%s</a><a class="iss" href="%s" aria-label="Issue %s">%s</a></li>' % (
-        r['id'], look.status(r['status']), 'problems/%s/' % r['problem'] if r['problem'] else 'systems/%s/#%s' % (s['slug'], r['id']),
+        r['id'], look.status(r['status'], build.status_label(r)), 'problems/%s/' % r['problem'] if r['problem'] else 'systems/%s/#%s' % (s['slug'], r['id']),
         e(names[r['problem']] if r['problem'] else r['title']), e(r['report_url']), e(r['report']), e(r['report']))
         for r in rows if r['system'] == s['name'])
     part = ' <small>(%s)</small>' % PART[s['slug']] if s['slug'] in PART else ''
@@ -151,11 +151,11 @@ def home(rows):
 
 def case(r):
     first, last = r['first'], r['last']
-    text = '<b>%s</b>, %s. %s ' % (link('../../systems/%s/#%s' % (slug_of(r['system']), r['id']), r['system']), look.status(r['status']), code(r['what']))
+    text = '<b>%s</b>, %s. %s ' % (link('../../systems/%s/#%s' % (slug_of(r['system']), r['id']), r['system']), look.status(r['status'], build.status_label(r)), code(r['what']))
     text += 'Found in %s. ' % e(first['version'])
     if r['fixed_in']:
         text += 'Fixed in %s. ' % link(r['fixed_in']['url'], r['fixed_in']['version'])
-    text += 'Last checked on %s, %s: %s%s. ' % (e(last['version']), day(last['date']), e(build.result(last)), build.SHORT[last['kind']])
+    text += 'Last checked on %s, %s: %s%s. ' % (e(last['version']), day(last['date']), e(build.result(last) + build.checked_on(r)), build.SHORT[last['kind']])
     return '<p class="case">%sIssue %s, reported by %s.</p>' % (text, link(r['report_url'], r['report']), who(r))
 
 
@@ -197,7 +197,10 @@ def status_now(r):
     fixed, last = r['fixed_in'] and r['fixed_in']['version'], r['last']['version']
     if not fixed:
         return r['status'].lower()
-    return 'fixed and checked in %s' % last if fixed == last else 'fixed in %s, checked in %s' % (fixed, last)
+    if build.still_open(r):
+        return '%s (checked in %s)' % (build.status_label(r).replace('Fixed', 'fixed', 1), last)
+    where = build.checked_on(r)
+    return 'fixed and checked in %s%s' % (last, where) if fixed == last else 'fixed in %s, checked in %s%s' % (fixed, last, where)
 
 
 def cell_row(name, c, first, count, found):
@@ -207,7 +210,8 @@ def cell_row(name, c, first, count, found):
     if c['promise'] and c['result'] == 'not handled':
         result += '<small>%s</small>' % e(squares.PROMISE[c['promise']])
     if c['note']:
-        result += '<small>%s</small>' % code(c['note'])
+        link_to = squares.NOTE_LINKS.get(c['cell'])
+        result += '<small>%s%s</small>' % (code(c['note']), ' ' + link(build.FILES + link_to, link_to) if link_to else '')
     if c['reported']:
         r = found[c['reported']]
         result += '<small>Reported as <a href="#%s">%s</a>. Status now: %s.</small>' % (
@@ -253,7 +257,7 @@ def finding(r, names):
         ('<b>%s:</b> ' % e(c['platform']) if c['elsewhere'] else '') + happens(c) + ('<small>%s</small>' % code(c['note']) if c.get('note') else ''), runs_link([build.FILES + x['path'] for x in c['runs']])) for c in r['checks'])
     return ('<article class="finding" id="%s"><p class="fhead">%s <b>%s</b></p><dl>%s</dl><table class="vt"><caption>Versions checked</caption>'
             '<thead><tr>%s</tr></thead><tbody>%s</tbody></table></article>' % (
-                r['id'], look.status(r['status']), code(r['what']), ''.join('<dt>%s</dt><dd>%s</dd>' % f for f in facts),
+                r['id'], look.status(r['status'], build.status_label(r)), code(r['what']), ''.join('<dt>%s</dt><dd>%s</dd>' % f for f in facts),
                 ''.join('<th scope="col">%s</th>' % h for h in ('Date', 'Version', 'Kind of run', 'Result', 'Records')), rows))
 
 

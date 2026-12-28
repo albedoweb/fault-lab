@@ -588,3 +588,20 @@ failures changed.
   must come out as a result. Judges that are kept as they ran and fail this are listed there, each with a corrected one beside it
   (`*verdict_dec28.py`). The corrected reading of the old checker says FAIL for two round 1 runs that it read INCONCLUSIVE with two
   workers alive (`counted-hd-f12b`, `counted-owl-f12a`): both are forced constructs, outside every total. Stored words stay.
+
+## 2026-12-28: sentences that said more than my records
+
+After a second reading of the public text. No run, verdict or count changed.
+
+- #343: the site and `FINDINGS.md` said "Fixed, checked". It now says "Fixed on Linux; still open on macOS", with "passed 6 of 6 on
+  Linux". The last check of #332 also says "on Linux". The note on #343 no longer says that the traceback had the same cause as the
+  macOS case, and names only `/bin/sleep` as run.
+- #344: the runs with Python 3.12 and 3.14 are not published, and the series has no control without the stop. The note says so.
+- oh-my-hermes F2: the note says that the attempt did not end at the limit I asked for, that by my later rule the three runs read
+  FAIL ([`results/reverdict_i4.md`](results/reverdict_i4.md)), and no longer names Hermes's 180 s limit as the cause.
+- OpenWorker late write on Linux: the note says that my worker left its group on purpose, my lead asked again, and that by my later
+  rule this is a construct.
+- "A worker returns garbage" for Puppetmaster and Paperclip is now "A worker prints garbage and exits with an error".
+- Claude Code, two sub-agents create one file: added "with newer model names; one agent does the same". Codex: added the condition
+  (the script still runs, first 30 s by default). Gas City: "Restarts went past the default limit; from the code, `max_restarts` is
+  never applied."

@@ -89,6 +89,10 @@ EXTRA = {
 }
 
 
+# For these two the F5a worker prints garbage and returns a non-zero exit code, and their adapter sees a failed process.
+OWN_NAME = {(s, 'F5a'): 'A worker prints garbage and exits with an error' for s in ('puppetmaster', 'paperclip')}
+
+
 def setting(cell):
     """The setting of one cell in plain words, or None for the normal setup."""
     option = cell['option']

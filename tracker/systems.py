@@ -13,7 +13,7 @@ import re
 import sys
 
 import build
-from names import FAULTS, setting, split_version
+from names import FAULTS, OWN_NAME, setting, split_version
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
@@ -103,7 +103,7 @@ def system(s, cells, rows, quotes):
     for f, name in FAULTS:
         got = [c for c in mine if c['fault'] == f]
         if got:
-            faults.append({'fault': f, 'name': name, 'cells': [cell(c, rows) for c in got]})
+            faults.append({'fault': f, 'name': OWN_NAME.get((s['slug'], f), name), 'cells': [cell(c, rows) for c in got]})
         elif f in EXPLAINED:
             reason = s['not_run'].get(f) or (ADDED_TEXT if f in ADDED else None)
             if reason is None:
@@ -113,7 +113,7 @@ def system(s, cells, rows, quotes):
                 missing[-1]['names'].append(name)
             else:
                 missing.append({'faults': [f], 'names': [name], 'why': reason})
-    findings = [{'id': r['id'], 'faults': r['fault'].split(', ') if r['fault'] else [], 'what': r['what'], 'problem': r['problem'], 'status': r['status'],
+    findings = [{'id': r['id'], 'faults': r['fault'].split(', ') if r['fault'] else [], 'what': r['what'], 'problem': r['problem'], 'status': r['status'], **({'open_on': build.still_open(r)} if build.still_open(r) else {}),
                  'report': r['report'], 'report_url': r['report_url'], 'reported_by': r['reported_by'], 'reported_at': r['reported_at'],
                  'promise': r['promise'], 'fixed_in': r['fixed_in'], 'last_version': r['last']['version'], 'last_date': r['last']['date'],
                  'note': r['note'], 'anchor': '/#' + r['id']} for r in rows]

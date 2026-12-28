@@ -418,6 +418,35 @@ class Status(unittest.TestCase):
             build.assess(finding(), [check('1.0', 3, 0)])
 
 
+class OtherPlatform(unittest.TestCase):
+    """A finding shown as fixed names every platform where a check on the same or a newer version still fails."""
+
+    def test_fixed_rows_name_the_platform_that_still_fails(self):
+        rows = build.load()
+        out = {path: text for path, text in build.outputs(rows) if isinstance(text, str)}
+        front = out[os.path.join(build.SITE, '', 'index.html')]
+        checks = build.read_lines('checks.jsonl')
+        seen = 0
+        for r in (r for r in rows if r['status'] == build.FIXED):
+            mine = [c for c in checks if c['finding'] == r['id']]
+            passed = max((c for c in mine if build.holds(c)), key=lambda c: versions.key(c['version']))
+            still = {c['platform'] for c in mine if c['failed'] and c['platform'] != passed['platform']
+                     and versions.key(c['version']) >= versions.key(passed['version'])}
+            if not still:
+                continue
+            seen += 1
+            places = {
+                'front page': re.search(r'<li id="%s">.*?</li>' % r['id'], front, re.S).group(0),
+                'FINDINGS.md': next(x for x in out[build.MD].splitlines() if 'id="%s"' % r['id'] in x),
+                'README.md': next(x for x in out[build.FRONT].splitlines() if '#%s)' % r['id'] in x),
+            }
+            for place, row in places.items():
+                for platform in still:
+                    self.assertRegex(row, r'(?i)still open on [^.;<|*]*%s' % platform, '%s, %s' % (r['id'], place))
+                self.assertIn('on %s' % passed['platform'], row, '%s, %s' % (r['id'], place))
+        self.assertTrue(seen, 'no such finding left: #343 should be one')
+
+
 class Releases(unittest.TestCase):
     def test_a_finding_about_one_platform_is_judged_there(self):
         """#343: fixed on Linux, still there on macOS. The macOS runs neither reopen it nor close it."""
