@@ -6410,7 +6410,7 @@
      },
      "last_version": "v1.58.0",
      "last_date": "2026-12-28",
-     "note": "Fixed on Linux; this row says nothing about macOS. The same cause made `setup --verify-first-run` end in a traceback on Linux. The changelog of 1.24.0 names checks for escaped child processes; I found no promise in the documentation. Trial runs, not counted.",
+     "note": "Fixed on Linux, open on macOS: there a child that is one of Apple's own programs (`/bin/sleep`) still outlives the limit, 3 of 3 with 1.57.9 and 3 of 3 with 1.58.0. This corrects my report (December 28), which said that on macOS the child is gone; that was true only for a Python child. The same cause made `setup --verify-first-run` end in a traceback on Linux. The changelog of 1.24.0 names checks for escaped child processes; I found no promise in the documentation. Trial runs, not counted.",
      "anchor": "/#puppetmaster-343"
     },
     {
