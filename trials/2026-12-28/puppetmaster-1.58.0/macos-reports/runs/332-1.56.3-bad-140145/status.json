@@ -1,0 +1,93 @@
+{
+  "job": {
+    "goal": "orphan repro",
+    "label": null,
+    "id": "job_c1a03ac1bb7f",
+    "status": "failed",
+    "created_at": "2026-12-28T14:01:46+00:00",
+    "completed_at": "2026-12-28T14:01:49+00:00",
+    "launch_key": null,
+    "launch_fingerprint": null,
+    "cost_receipt": null,
+    "budget_policy": null,
+    "origin": null,
+    "project_id": null,
+    "session_id": null
+  },
+  "tasks": [
+    {
+      "job_id": "job_c1a03ac1bb7f",
+      "role": "B",
+      "instruction": "long command",
+      "id": "task_7faf42a6fae9",
+      "status": "running",
+      "adapter": "shell",
+      "payload": {
+        "command": [
+          "sh",
+          "-c",
+          "echo $$ > $LAB/mac3/runs/332-1.56.3-bad-140145/cmd.pid; echo $PPID > $LAB/mac3/runs/332-1.56.3-bad-140145/worker.pid; exec sleep 600"
+        ]
+      },
+      "depends_on": [],
+      "attempts": 1,
+      "lease_owner": "worker-B-54162",
+      "lease_expires_at": "2026-12-28T14:01:53+00:00",
+      "lease_id": "lease_8880955ea23f",
+      "created_at": "2026-12-28T14:01:46+00:00",
+      "updated_at": "2026-12-28T14:01:48+00:00",
+      "completed_at": null,
+      "claimed_at": "2026-12-28T14:01:46+00:00",
+      "working_seconds": 0.0,
+      "generation": 1
+    }
+  ],
+  "task_counts": {
+    "running": 1
+  },
+  "artifact_count": 0,
+  "stale_task_ids": [
+    "task_7faf42a6fae9"
+  ],
+  "outcome": {
+    "quality": "empty",
+    "trustworthy": false,
+    "reasons": [
+      "no artifacts were produced"
+    ],
+    "artifact_count": 0,
+    "baseline_diff_present": false,
+    "worker_diff_present": false,
+    "patch_artifact_emitted": false,
+    "commit_present": false
+  },
+  "frontier": {
+    "queued": 0,
+    "running": 1,
+    "blocked": 0,
+    "enqueued_from_parent": 0,
+    "gists": {
+      "total": 0,
+      "admitted": 0,
+      "pending": 0,
+      "rejected": 0
+    }
+  },
+  "delivery": {
+    "verdict": "blocked",
+    "successful": false,
+    "status": "failed",
+    "quality": "empty",
+    "stale_task_ids": [
+      "task_7faf42a6fae9"
+    ],
+    "incomplete_tasks": true,
+    "required_artifacts": false
+  },
+  "progress": {
+    "last_substantive_artifact_at": null,
+    "last_liveness_at": "2026-12-28T14:01:48+00:00",
+    "last_substantive_artifact_age_seconds": null,
+    "last_liveness_age_seconds": 36.52336
+  }
+}

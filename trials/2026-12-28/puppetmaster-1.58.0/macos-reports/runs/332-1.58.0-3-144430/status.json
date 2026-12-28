@@ -1,0 +1,89 @@
+{
+  "job": {
+    "goal": "orphan repro",
+    "label": null,
+    "id": "job_ca2eb1cbbaa3",
+    "status": "failed",
+    "created_at": "2026-12-28T14:44:30+00:00",
+    "completed_at": "2026-12-28T14:44:33+00:00",
+    "launch_key": null,
+    "launch_fingerprint": null,
+    "cost_receipt": null,
+    "budget_policy": null,
+    "origin": null,
+    "project_id": null,
+    "session_id": null
+  },
+  "tasks": [
+    {
+      "job_id": "job_ca2eb1cbbaa3",
+      "role": "B",
+      "instruction": "long command",
+      "id": "task_f5ac8ec1485d",
+      "status": "failed",
+      "adapter": "shell",
+      "payload": {
+        "command": [
+          "sh",
+          "-c",
+          "echo $$ > $LAB/mac3/runs/332-1.58.0-3-144430/cmd.pid; echo $PPID > $LAB/mac3/runs/332-1.58.0-3-144430/worker.pid; exec sleep 600"
+        ]
+      },
+      "depends_on": [],
+      "attempts": 1,
+      "lease_owner": null,
+      "lease_expires_at": null,
+      "lease_id": null,
+      "created_at": "2026-12-28T14:44:30+00:00",
+      "updated_at": "2026-12-28T14:44:33+00:00",
+      "completed_at": null,
+      "claimed_at": null,
+      "working_seconds": 2.0,
+      "generation": 1
+    }
+  ],
+  "task_counts": {
+    "failed": 1
+  },
+  "artifact_count": 0,
+  "stale_task_ids": [],
+  "outcome": {
+    "quality": "empty",
+    "trustworthy": false,
+    "reasons": [
+      "no artifacts were produced"
+    ],
+    "artifact_count": 0,
+    "baseline_diff_present": false,
+    "worker_diff_present": false,
+    "patch_artifact_emitted": false,
+    "commit_present": false
+  },
+  "frontier": {
+    "queued": 0,
+    "running": 0,
+    "blocked": 0,
+    "enqueued_from_parent": 0,
+    "gists": {
+      "total": 0,
+      "admitted": 0,
+      "pending": 0,
+      "rejected": 0
+    }
+  },
+  "delivery": {
+    "verdict": "blocked",
+    "successful": false,
+    "status": "failed",
+    "quality": "empty",
+    "stale_task_ids": [],
+    "incomplete_tasks": true,
+    "required_artifacts": false
+  },
+  "progress": {
+    "last_substantive_artifact_at": null,
+    "last_liveness_at": "2026-12-28T14:44:32+00:00",
+    "last_substantive_artifact_age_seconds": null,
+    "last_liveness_age_seconds": 37.02273
+  }
+}

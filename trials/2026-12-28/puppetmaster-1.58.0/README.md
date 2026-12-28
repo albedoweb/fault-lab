@@ -44,3 +44,25 @@ Paths are replaced by `$LAB`. Left out: databases, work folders, installs.
 **Added December 28, 2026.** The #332 records here (`kill/`, and the log they quote) do not hold the pid of the killed worker, and the script did
 not look afterwards whether that pid was gone. `kill.sh` stays here as it ran; the script for later versions writes both. No record and no result
 changed.
+
+## Reports #331, #332 and #338 again, on macOS
+
+**Trial runs, not counted.** On December 28 (UTC) I ran the scripts of three earlier reports again with 1.58.0: 3 runs each, and 1 control
+each on a version that has the fault. macOS 26.7, Python 3.15.2. Other runs were going on beside every one of these 12. A few runs show
+that something happened; they are not a rate. The newest version is now 1.59.0; these runs are on 1.58.0.
+
+| Report | What is asked | Old version, 1 run | 1.58.0, 3 runs |
+|---|---|---|---|
+| [#331](https://github.com/professorpalmer/Puppetmaster/issues/331) | Is a failing step with `retry(2)` started again? | 1.56.3: started once; the run ended with exit 2 | started 3 times, 3 of 3; exit 2 |
+| [#332](https://github.com/professorpalmer/Puppetmaster/issues/332) | After its worker is killed, is the command gone 38 s later? | 1.56.3: alive, also after `recover`; the step saved as running (read before `recover`) | gone, 3 of 3, also after `recover`; the step saved as failed |
+| [#338](https://github.com/professorpalmer/Puppetmaster/issues/338) | The job is stopped for 25 s while a 5 s step runs. Does the step start a second time? | 1.57.5: started twice; exit 0 | started once, 3 of 3; exit 0 |
+
+In [`macos-reports/`](macos-reports/): `repro331.sh`, `repro332.sh`, `repro338.sh` and `chain.sh` as they ran (what `repro332.sh` does
+differently from the report is written at its top). The runner `run.py` has one change made after the runs: its judging part is now in
+`verdict.py`, with the same rules. `python3 verdict.py` reads the 12 folders again and compares with what was recorded. It reads a result it
+did not expect, for example 2 starts in #331, as `INVALID`; no run here got that. Also there: `results.tsv` with one line for each run, and `runs/` with one folder
+for each. `record.json` holds the versions, the times and what the runner read; `verdict.json` was made afterwards by a script from that and
+the line in `results.tsv` (`GOOD` is written `PASS`, `BAD` is `FAIL`). The rest are the files the result rests on: `out.txt` and
+`starts.txt` (#331), also `status.json` (#332), `steps` (#338). Paths are replaced by `$LAB`. In the #338 folders the files are one level
+higher than in the run, and `out` is named `run-out.txt`. Left out: databases and the rest of the saved state, home and temporary folders,
+work folders, installs, the log of the queue, and the command lines of the other runs (`record.json` keeps their number).

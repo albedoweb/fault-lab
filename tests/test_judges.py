@@ -245,6 +245,24 @@ def repeated(m):
     return 'NOT_THE_SAME' if code == 1 and 'Not the same' in text.getvalue() else None
 
 
+RECHECK = 'trials/2026-12-28/puppetmaster-1.58.0/macos-reports/verdict.py'
+
+
+def retried_never(m):
+    return m.judge('331', 'exit of run: 2\nstarts: 1\n', '', '')[0]
+
+
+def command_runs_on(m):
+    out = 'worker killed: yes\ncommand at 38 s: alive\nexit of run: 2\ncommand after recover: alive\n'
+    return m.judge('332', out, '{"tasks": [{"status": "running"}]}', '')[0]
+
+
+def step_started_twice(m):
+    step = 'start 1\nend, exit 0\n'
+    out = '--- before the job is continued:\n%sexit of run: 0\n--- at the end:\n%s%s' % (step, step, step)
+    return m.judge('338', out, '', '')[0]
+
+
 NO_RETRY, SILENT, NEVER, DEAD = ('paid once, never retried', 'the second command does nothing after the first died',
                                  'no step ever runs', 'the old worker was stopped before the step went on')
 # script -> [(the made-up result, how to get the word the script gives it)]
@@ -269,6 +287,8 @@ CASES = {
     'records/build.py': [('a run passes', records_read)],
     'tracker/build.py': [('the fix holds', status_of_finding)],
     'repeat_case.py': [('the old version does not fail', repeated)],
+    RECHECK: [('the new version never retries', retried_never), ('the command runs on', command_runs_on),
+              ('the step starts twice', step_started_twice)],
 }
 
 # kept as they ran: script -> (the cases it fails by design, why, the corrected judge beside it)
