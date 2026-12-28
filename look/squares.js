@@ -28,7 +28,7 @@
     D.forEach(function(c,i){
       var key, name, pos;
       if(by==='system'){ key=c.s; name=sysName(c.s); pos=name.toLowerCase(); }
-      else if(by==='result'){ key=c.x; name=c.x==='control'?'Control runs, nothing broken':RES[c.x].name; pos=RES[c.x].pos; }
+      else if(by==='result'){ key=c.x; name=c.x==='control'?'Control runs, nothing broken':c.x==='mine'?'My mistakes, not counted':RES[c.x].name; pos=RES[c.x].pos; }
       else if(by==='round'){ key='r'+c.r; name='Round '+c.r; pos=c.r; }
       else { key=c.g; name=FAM[c.g].name; pos=FAM[c.g].pos; }
       var g=groups[key]; if(!g){ g=groups[key]={key:key,name:name,pos:pos,items:[]}; order.push(g); }
@@ -136,7 +136,7 @@
   function showTip(i){
     if(open===i&&card.parentNode){ hideTip(); return; }
     var c=D[i], r=els[i].getBoundingClientRect(), b=root.getBoundingClientRect();
-    tip.textContent=(c.fn||META.fault[c.f]||c.f)+' \u00b7 '+sysName(c.s)+' \u00b7 '+(c.x==='control'?'control run':RES[c.x].name.toLowerCase());
+    tip.textContent=(c.fn||META.fault[c.f]||c.f)+' \u00b7 '+sysName(c.s)+' \u00b7 '+({control:'control run',extra:'extra test',mine:'my mistake',later:'later trial'}[c.x]||RES[c.x].name.toLowerCase());
     root.appendChild(tip);
     var w=tip.offsetWidth;
     tip.style.left=Math.max(0,Math.min(b.width-w,r.left-b.left+r.width/2-w/2))+'px';
