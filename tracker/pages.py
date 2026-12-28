@@ -124,10 +124,10 @@ def harnesses():
         for program, (mark, answer) in zip(data['programs'], row['answers'], strict=True))) for row in data['rows'])
     return ('<div class="sq-block"><table class="hx"><thead><tr><td></td>%s</tr></thead><tbody>%s</tbody></table></div>'
             '<p class="terms1"><b>How to read it.</b> Most of these answers break no written promise. A scripted worker takes the place of the model, '
-            'so the table does not say what a real model would do next. OpenCode runs as two processes, a background server and a client: where no word '
+            'so the table does not say what a real model would do next. “Killed” means <code>kill -9</code>; after a normal stop signal (SIGTERM) Pi gave the finished output in 3 of 3 runs and Gemini CLI in 7 of 9. OpenCode runs as two processes, a background server and a client: where no word '
             'says otherwise, its server was killed; in the other four, the program itself. “Goes on” means that the command did its work and wrote its file; '
-            'in Codex, Gemini CLI and Pi it then got SIGPIPE on its last print. In Codex the finished output is held back only while the script still runs, by '
-            'default about the first 10 seconds: %s, reported by me. '
+            'in Codex, Gemini CLI and Pi it then got SIGPIPE on its last print. In Codex, in its default mode, the finished output is held back only while the script still runs, with '
+            'my two parallel commands and default settings about the first 10 seconds: %s, reported by me. '
             'Several others were known before. %s.</p>' % (
                 head, body, link('https://github.com/openai/codex/issues/70754', '#70754'),
                 link(build.FILES + 'coding-harnesses', 'All answers, known issues and limits')))
@@ -185,6 +185,8 @@ def case(r):
     if r['fixed_in']:
         text += 'Fixed in %s. ' % link(r['fixed_in']['url'], r['fixed_in']['version'])
     text += 'Last checked on %s, %s: %s%s. ' % (e(last['version']), day(last['date']), e(build.result(last) + build.checked_on(r)), build.SHORT[last['kind']])
+    if r.get('case_note'):
+        text += code(r['case_note']) + ' '
     return '<p class="case">%sIssue %s, reported by %s.</p>' % (text, link(r['report_url'], r['report']), who(r))
 
 

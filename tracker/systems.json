@@ -19,6 +19,14 @@
    "setup": "Hermes runs its own worker and reviewer agents, and a script takes the place of the model. The board looks for new work every second (the default is 60 seconds).",
    "versions": [
     {
+     "version": "v1.1.2",
+     "with": null,
+     "platform": "macOS",
+     "kind": "trial",
+     "from": "2026-12-28",
+     "to": "2026-12-28"
+    },
+    {
      "version": "v1.1.1",
      "with": null,
      "platform": "macOS",
@@ -635,7 +643,7 @@
         "no result": 1
        },
        "promise": null,
-       "note": "The normal setup does not let this happen. One run forced it from outside; it is not a result.",
+       "note": "I reclaimed the card with Hermes’s own command while a detached old worker was still alive. The old worker then overwrote the file. The detaching was my construction, so this is not a counted result.",
        "version": "v0.23.0",
        "platform": "macOS",
        "setting": "my scripted reviewer checks the files",
@@ -890,9 +898,9 @@
      "reported_at": "2026-08-03T16:56:04Z",
      "promise": "not promised",
      "fixed_in": null,
-     "last_version": "v1.1.1",
-     "last_date": "2026-12-25",
-     "note": "Kanban board with a time limit set (off by default). Only processes that left the group of their command survive; a plain child was gone. The issue describes a narrower case; my data is in a comment there.",
+     "last_version": "v1.1.2",
+     "last_date": "2026-12-28",
+     "note": "Kanban board with a time limit set (off by default). Processes that had left the group of their command lived on; a plain child was gone. On v1.1.2 a command that the agent had started in the background lived on too; Hermes does this on purpose. The issue describes a narrower case; my data is in a comment there.",
      "anchor": "/#hermes-77862"
     }
    ],
@@ -1420,7 +1428,7 @@
         "handled": 1
        },
        "promise": null,
-       "note": null,
+       "note": "Both issues used one project directory. The second task started after the first had ended, so the two writes never overlapped.",
        "version": "v0.11.1",
        "platform": "macOS",
        "setting": "my scripted reviewer checks the files",
@@ -1925,7 +1933,7 @@
      },
      "last_version": "v0.18.0",
      "last_date": "2026-12-28",
-     "note": "The documentation promises that the run is picked up again, not that the old agent is gone. The fix acts when the daemon starts again; until then the old agent works on.",
+     "note": "At v0.11.1 the documentation promised that the run is picked up again, not that the old agent is gone; at v0.17.1 it adds that the daemon looks for leftover groups when it starts. The fix acts when the daemon starts again; until then the old agent works on.",
      "anchor": "/#multica-12944"
     },
     {
@@ -2218,7 +2226,7 @@
         "handled": 3
        },
        "promise": null,
-       "note": "All child processes were stopped. The attempt ended after about 181 s, at the command limit of 180 s that Hermes has by default. The 20 s that I set bound the inactivity of a child agent, not a running command. Corrected on Dec 28, 2026.",
+       "note": "All child processes were stopped. The attempt ended after about 181 s, at the command limit of 180 s that Hermes has by default. The 20 s that I set (the documented floor is 30 s) are for the inactivity of a child agent, not for a running command. Corrected on Dec 28, 2026.",
        "version": "4.0.7 (commit 41dff0f4)",
        "platform": "macOS",
        "setting": "with a limit of 20 s on the inactivity of a child agent (the default is no limit)",
@@ -2608,7 +2616,7 @@
         "no result": 1
        },
        "promise": null,
-       "note": "In one of the three runs the coordinator did not continue, so the restart was not tested there. Three later runs were not handled either.",
+       "note": "In one of the three runs the coordinator did not continue, so the restart was not tested there.",
        "version": "4.0.7 (commit 41dff0f4)",
        "platform": "macOS",
        "setting": null,
@@ -2974,7 +2982,7 @@
      "faults": [
       "F7"
      ],
-     "what": "After the gateway crashes and restarts, a step that was already finished runs a second time.",
+     "what": "After the gateway crashes and restarts, a finished step that the lead had not yet accepted runs a second time.",
      "problem": "finished-work-runs-again",
      "status": "Fixed, checked",
      "report": "#3732",
@@ -3187,7 +3195,7 @@
         "not handled": 3
        },
        "promise": null,
-       "note": null,
+       "note": "The child programs were still alive about 17 s after the limit. They ended when my run shut the engine down.",
        "version": "0.1.0-beta.6",
        "platform": "Linux",
        "setting": "the lead goes on without looking at the files; with a time limit of 20 s for the command (the default is 60 s)",
@@ -3513,7 +3521,7 @@
         "stopped": 1
        },
        "promise": null,
-       "note": null,
+       "note": "My scripted lead merged both commits, met a git conflict and stopped.",
        "version": "0.1.0-beta.6",
        "platform": "macOS",
        "setting": "the lead checks the files after each step; workspace set to \"worktree\"",
@@ -3573,7 +3581,7 @@
         "stopped": 1
        },
        "promise": null,
-       "note": null,
+       "note": "My scripted lead merged both commits, met a git conflict and stopped.",
        "version": "0.1.0-beta.6",
        "platform": "macOS",
        "setting": "the lead goes on without looking at the files; workspace set to \"worktree\"",
@@ -3881,7 +3889,7 @@
         "no result": 1
        },
        "promise": null,
-       "note": "A child has no call to report that it is done, so it cannot report late. One forced run ended without a result.",
+       "note": "A child has no call to report that it is done, so it cannot report late. In the one run that I forced, two attempts of the same task were alive at once.",
        "version": "0.1.0-beta.6",
        "platform": "Linux",
        "setting": "the lead goes on without looking at the files",
@@ -3955,7 +3963,7 @@
         "not handled": 1
        },
        "promise": null,
-       "note": null,
+       "note": "In this run OpenWorker marked the first task as failed (its own cleanup timed out), so my lead stopped before it could check the files.",
        "version": "0.1.0-beta.6",
        "platform": "macOS",
        "setting": "the lead checks the files after each step; through OpenWorker's own file tools",
@@ -4081,7 +4089,7 @@
         "handled": 1
        },
        "promise": null,
-       "note": null,
+       "note": "The write was refused. In the same run OpenWorker marked the first task as failed (its own cleanup timed out), and the tasks after it never ran.",
        "version": "0.1.0-beta.6",
        "platform": "macOS",
        "setting": "the lead goes on without looking at the files; through OpenWorker's own file tools",
@@ -4933,7 +4941,7 @@
         "not handled": 1
        },
        "promise": "not promised",
-       "note": null,
+       "note": "My own construction, marked so in the frozen plan: my scripted worker moved itself into a session of its own, out of reach of the stop at the time limit.",
        "version": "v2026.1214.0",
        "platform": "macOS",
        "setting": "the old worker leaves the group that Paperclip started; with a time limit of 8 s (timeoutSec; the default is no limit)",
@@ -4981,7 +4989,7 @@
         "not handled": 1
        },
        "promise": "not promised",
-       "note": null,
+       "note": "My own construction, marked so in the frozen plan: my scripted worker moved itself into a session of its own, out of reach of the stop at the time limit.",
        "version": "v2026.1214.0",
        "platform": "macOS",
        "setting": "the old worker leaves the group that Paperclip started; with a time limit of 8 s (timeoutSec; the default is no limit)",
@@ -5401,7 +5409,7 @@
     {
      "id": "paperclip-27243",
      "faults": [],
-     "what": "A command ends without an error but leaves a program in the background. The run stays `running` until that program ends, or ends as `timed_out`.",
+     "what": "With the `process` adapter, a command ends without an error but leaves a background program that holds its output. The run stays `running` until that program ends, or ends as `timed_out`.",
      "problem": null,
      "status": "Open",
      "report": "#27243",
@@ -5432,7 +5440,7 @@
      "fixed_in": null,
      "last_version": "v2026.1221.0",
      "last_date": "2026-12-24",
-     "note": "With `timeoutSec` set to 20 s (off by default). After a normal shutdown (SIGTERM) nothing ran on.",
+     "note": "With `timeoutSec` set to 20 s (off by default), with agents of the type `process`; I did not test the other types. After a normal shutdown (SIGTERM) nothing ran on.",
      "anchor": "/#paperclip-11978"
     }
    ],
@@ -6475,7 +6483,7 @@
     {
      "id": "puppetmaster-344",
      "faults": [],
-     "what": "The job is stopped for a while and continued. A command that had finished during the stop is recorded as failed (timeout).",
+     "what": "With Python 3.15 on macOS, the job is stopped for longer than a step's time limit and continued. A command that had finished during the stop is recorded as failed (timeout).",
      "problem": null,
      "status": "Fixed, checked",
      "report": "#344",
@@ -6490,7 +6498,7 @@
      },
      "last_version": "v1.59.0",
      "last_date": "2026-12-28",
-     "note": "Seen on macOS with Python 3.15; I also saw that with Python 3.12 and 3.14 it did not happen in 3 runs each; those runs are not published. A step that really runs past its limit still ends with a timeout on 1.58.0, 3 of 3. The stop is `kill -STOP`; I did not test a sleeping laptop. This series has no control without the stop. Trial runs, not counted.",
+     "note": "Seen on macOS with Python 3.15; I also saw that with Python 3.12 and 3.14 it did not happen in 3 runs each; those runs are not published. A step that really runs past its limit still ends with exit 2 on 1.58.0, 3 of 3; the log shows the timeout once. The stop is `kill -STOP`; I did not test a sleeping laptop. This series has no control without the stop. Trial runs, not counted.",
      "anchor": "/#puppetmaster-344"
     },
     {
@@ -6517,7 +6525,7 @@
     {
      "id": "puppetmaster-338",
      "faults": [],
-     "what": "The job is stopped for some seconds and continued. A step that had already finished runs a second time.",
+     "what": "The job is stopped for some seconds and continued. A step not yet recorded as done can run a second time, even after its command succeeded.",
      "problem": "finished-work-runs-again",
      "status": "Fixed, checked",
      "report": "#338",
@@ -6555,7 +6563,7 @@
      },
      "last_version": "v1.58.0",
      "last_date": "2026-12-28",
-     "note": "The first fix worked only when no other step was waiting for the same workspace.",
+     "note": "After the first fix the command was stopped in time only when no other step was waiting for the same workspace; I saw this on 1.57.2 and did not run 1.57.1.",
      "anchor": "/#puppetmaster-332"
     },
     {
@@ -6564,7 +6572,7 @@
       "F18",
       "F19"
      ],
-     "what": "A step set to be retried after a failure is never retried.",
+     "what": "A step set to be retried after a failure (`on_fail: retry(2)`, a `run` job) is never retried.",
      "problem": "retry-never-happens",
      "status": "Fixed, checked",
      "report": "#331",
@@ -6579,7 +6587,7 @@
      },
      "last_version": "v1.58.0",
      "last_date": "2026-12-28",
-     "note": "With `on_fail: retry(2)` in a `run` job. The quote gives an upper bound; I read it as a promise that a retry happens. I ran v1.57.2 and v1.57.3, not v1.57.1.",
+     "note": "With `on_fail: retry(2)` in a `run` job. The quote gives an upper bound; I read it as a promise that a retry happens. I ran v1.57.2 and later versions, not v1.57.1.",
      "anchor": "/#puppetmaster-331"
     }
    ],

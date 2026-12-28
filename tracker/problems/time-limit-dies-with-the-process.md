@@ -1,6 +1,6 @@
 ## What you see
 
-A command of an agent has a time limit of 30 seconds. An hour later it is still running.
+A command of an agent has a time limit of 20 seconds. Fifteen minutes later it is still running.
 
 Between the two, the process that started the command died: it crashed, the machine ran out of memory, or somebody ran `kill -9`. The task may stay "in progress" for good, and the tasks behind it never start. The status can also be wrong: in Paperclip a command finished long after its limit and marked its task as done, and about 20 seconds later the server marked the same run as failed.
 
@@ -41,7 +41,7 @@ How it works, as its author describes it:
 - A supervisor checks all workers twice a second.
 - When a worker is dead, the supervisor reads the record and stops the command.
 
-The start time is there because the operating system uses old process ids again. The supervisor also has to collect dead workers all the time: a dead process that nobody has collected looks alive. Version 1.57.2 missed that, and in my test a command with a 30-second limit ran for 270 seconds.
+The start time is there because the operating system uses old process ids again. The supervisor also has to collect dead workers all the time: a dead process that nobody has collected looks alive. Version 1.57.2 missed that while another step was waiting for the same folder: in my test a command with a 30-second limit ran for 270 seconds.
 
 One small gap stays, and the documentation names it: a worker killed after it starts a command and before it writes the record leaves that command running.
 

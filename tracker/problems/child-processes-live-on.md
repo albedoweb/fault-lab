@@ -12,10 +12,10 @@ A system usually stops a worker in one of two ways: it signals one process, or i
 
 But a child can leave. A background server or a tool that turns itself into a daemon often starts its own group or its own session. A signal to the old group does not reach it.
 
-In my tests of Hermes Agent and Multica a plain child was always stopped. Only the children that had left the group lived on.
+In my tests of Hermes Agent and Multica a plain child of the stopped command was always stopped. Children that had left its group lived on (on Multica, in versions before 0.17.2). On Hermes Agent 1.1.2 a command that the agent had started in the background lived on too, in 3 of 3 runs; its source code does this on purpose.
 
-On Hermes Agent the dispatcher signals one process, not a group. The agent then ends itself, and the command it had started, which
-has a group of its own, is ended too. Which part of Hermes ends that group, my records do not show. In such a system a test with a plain child passes and shows you nothing.
+On Hermes Agent the dispatcher signals one process, not a group. The agent then ends itself, and the command it was waiting for, which
+has a group of its own, is ended too. On 1.1.2 my records show what ends that command: `process_supervisor.sh`, a small script that Hermes starts beside each agent. In such a system a test with a plain child passes and shows you nothing.
 
 ## Check your own system
 
@@ -48,7 +48,7 @@ How it works, as its authors describe it:
 - At the time limit the system looks for all processes of the run: by the group, by the mark and, on macOS, by who started whom.
 - It stops them first and starts the next attempt after that.
 
-The authors name a limit too: a child that leaves the group and also clears its environment can still escape.
+The authors name two limits too. A child that leaves the group and also clears its environment can still escape. On macOS, so can a program of the system itself, if its parent ends before Multica has listed it.
 
 **My advice, not tested by me:** on Linux, run every attempt in its own cgroup, for example as a systemd unit. A child cannot leave it by starting a new session, and you can stop the whole group at once.
 

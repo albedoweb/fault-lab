@@ -38,6 +38,12 @@ def recorded_verdicts():
 def own_verdict(folder):
     """The rounds write `oracle`, the trial.* runs `verdict`; the runs of trials/stall_pm.py only count the starts of the one step."""
     path = os.path.join(folder, 'verdict.json')
+    report = os.path.join(folder, 'report.txt')
+    if not os.path.exists(path) and os.path.exists(report):  # hermes-1.1.2-children: which children were alive after the limit
+        with open(report, encoding='utf-8') as f:
+            children = [line.split() for line in f if ' child ' in line and ' pid ' in line]
+        assert children, report
+        return 'FAIL' if any(words[-1] == 'alive' for words in children) else 'PASS'
     if not os.path.exists(path):
         with open(os.path.join(folder, 'result.json'), encoding='utf-8') as f:
             return 'FAIL' if json.load(f)['starts'] > 1 else 'PASS'

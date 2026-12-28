@@ -12,7 +12,7 @@ Expected on 0.180.0: in the first form the session file has the finished command
 `aborted` for the whole script. In the control the model is sent the output, `DONE-A` included.
 
 Bounds: tried on macOS (arm64) only, with a scripted model; no real model was used. The kill has to come before the
-`exec` script yields (30 s by default here): after that the output has already been recorded as a result. This script
+`exec` script yields (30 s as this script sets it; about 10 s with default settings and two parallel commands): after that the output has already been recorded as a result. This script
 kills about 5 s after the commands start. Ctrl-C (SIGINT) is a different path and is not reproduced here.
 
 The scratch config turns off Codex's approvals and sandbox for the two commands in `fake.py`. Read both files first.

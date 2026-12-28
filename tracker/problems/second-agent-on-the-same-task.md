@@ -46,11 +46,11 @@ How it works, as its authors describe it:
 
 - The coordinator writes a record of every agent it starts: its process group and the start time.
 - After a restart it first reads the records and stops the agents that are left.
-- Only then does it start the tasks again.
+- Only then does it start the tasks again. If it cannot stop an old agent, or cannot prove that a process is that agent, it writes this to its log and starts anyway.
 
 This does not undo anything. Until the restart the old agent works on, and what it did stays. A very short gap remains too: an agent that has started but has no record yet.
 
-**My advice:** give each attempt its own token, and refuse messages that come with an old one. Then a late "done" from the first agent cannot change the task. I saw Multica refuse such a message with "This task token was rejected and is no longer usable". It protects the status of the task, not the files.
+**My advice:** give each attempt its own token, and refuse messages that come with an old one. Then a late "done" from the first agent cannot change the task. I saw Multica 0.14.1 refuse such a message with "This task token was rejected and is no longer usable"; 0.11.1 had accepted it. It protects the status of the task, not the files.
 
 **And also:** give each attempt its own copy of the files, for example a git worktree. Then an old agent cannot write over the work of the new one.
 

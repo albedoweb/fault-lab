@@ -82,10 +82,12 @@ BAD_FILE = (' C and D had already been built from B’s bad file when the check 
 CALLBACK = ('Corrected on Dec 28, 2026: the access went through a function of my app that checks no paths. OpenWorker\'s guide puts '
             'that check on the app: “Each file handler must constrain both source and destination, reject traversal/absolute paths '
             'and handle symlinks.”')
+OWN_SESSION = ('My own construction, marked so in the frozen plan: my scripted worker moved itself into a session of its own, out of reach of the '
+               'stop at the time limit.')
 NOTES = {
     'hermes-dag:f1': "Here the crash is in a tool process of the child agent. The child agents are threads inside Hermes, so to kill one is to kill the coordinator.",
     'hermes-dag:f2': 'All child processes were stopped. The attempt ended after about 181 s, at the command limit of 180 s that Hermes '
-                     'has by default. The 20 s that I set bound the inactivity of a child agent, not a running command. Corrected on '
+                     'has by default. The 20 s that I set (the documented floor is 30 s) are for the inactivity of a child agent, not for a running command. Corrected on '
                      'Dec 28, 2026.',
     'hermes-dag:f3': SKILL_BEFORE + 'oh-my-hermes claimed no “done”: its run stopped as unverified.',
     'hermes-dag:f3-skill': SKILL_HEAD + 'C was started on B’s “done” before B’s file existed, and that breaks the rule of no early '
@@ -111,7 +113,7 @@ NOTES = {
     'hermes-dag:f11': "Here the lead reports the same step twice (`settle`). A child cannot report to the task graph itself.",
     'openworker:f5a-stamp': "Here the model sends a garbage stream to the child.",
     **INVALID,
-    'openworker-linux:f12a-stamp': "A child has no call to report that it is done, so it cannot report late. One forced run ended without a result.",
+    'openworker-linux:f12a-stamp': "A child has no call to report that it is done, so it cannot report late. In the one run that I forced, two attempts of the same task were alive at once.",
     'pm.f1': "The crash was seen at once and the task was marked as failed. It was not given to another worker and not tried again.",
     'pm.f2': "The documentation did not promise this for shell steps.",
     'pm.f2.plain': "The ordinary child survived too, not only the two that left the group.",
@@ -136,8 +138,18 @@ NOTES = {
     'pc.f17': LOST,
     'pc.f12a.group': "The old worker was stopped at the time limit, before it could report late. A late report was not tested.",
     'pc.f12b.group': "The old worker was stopped at the time limit, before it could write late. A late write was not tested.",
+    'openworker-linux:f2-stamp': 'The child programs were still alive about 17 s after the limit. They ended when my run shut the engine down.',
+    'openworker:f6-check-ws-worktree': 'My scripted lead merged both commits, met a git conflict and stopped.',
+    'openworker:f6-stamp-ws-worktree': 'My scripted lead merged both commits, met a git conflict and stopped.',
+    'openworker:f13a-check-fp': 'In this run OpenWorker marked the first task as failed (its own cleanup timed out), so my lead stopped before it could check the files.',
+    'openworker:f13b-stamp-fp': 'The write was refused. In the same run OpenWorker marked the first task as failed (its own cleanup timed out), and the tasks after it never ran.',
+    'multica:f6-check': 'Both issues used one project directory. The second task started after the first had ended, so the two writes never overlapped.',
+    'hermes-kanban:f12b-check': 'I reclaimed the card with Hermes’s own command while a detached old worker was still alive. The old worker then overwrote '
+                                'the file. The detaching was my construction, so this is not a counted result.',
     'mul.f12a': "The old agent never reported late in these runs. A late report was not tested.",
     'mul.f12b': "The old agent never wrote late in these runs. A late write was not tested.",
+    'pc.f12a': OWN_SESSION,
+    'pc.f12b': OWN_SESSION,
     'pc.f16': SERVER,
     'pc.f16.limit': SERVER,
     'pc.f16.graceful': SERVER,
@@ -153,7 +165,7 @@ NOTES = {
     'hk.f2.plain': PLAIN,
     'mul.f2.plain': PLAIN,
     'pc.f2.plain': PLAIN,
-    'hermes-dag:f7': 'In one of the three runs the coordinator did not continue, so the restart was not tested there. Three later runs were not handled either.',
+    'hermes-dag:f7': 'In one of the three runs the coordinator did not continue, so the restart was not tested there.',
     'multica:f12b-check': ('Added Dec 28, 2026: this result rests on the second worker, which started while the first was still alive. The late write itself '
                            'could do no harm here: my old worker wrote into a file in its own folder, not into the shared result. Whether Multica would keep a '
                            'late write out of the shared result was not tested.'),

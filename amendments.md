@@ -789,3 +789,64 @@ An audit of my fault scripts found three places where the record did not show th
 If the script cannot see its own process in the process list, it cannot tell whether another one is gone: such a run is unusable too.
 
 The kill itself is the same: same signal, same moment. No record, no verdict and no cell changed.
+
+## December 28, 2026: the front page and the 11 findings read against the raw records
+
+Two readers who had not written these texts read each sentence of the front page, of the 11 findings and of their pages against the raw records:
+358 entries. Two statements were wrong, 17 needed other words, 22 could not be checked from the files here (release dates, texts on GitHub). No verdict and no result changed, and no total on the front page. A third reader then read the corrected
+sentences themselves: 40, of which 9 needed other words once more.
+
+**Two causes for most.** A sentence left out a condition of its runs, or later runs showed more and the sentence stayed.
+
+**Wrong:**
+
+- **Hermes Agent, #77862.** The page said that only processes that left the group of their command live on after the time limit. On 1.1.2 a command that the
+  agent had started in the background lived on too, 3 of 3 trial runs of December 28. The source code of Hermes does this on purpose. The three runs are now
+  a line of their own under the finding, and "last checked" names v1.1.2. The page also said that my records do not show who ends the group of the agent's
+  command. For 1.1.2 they do: `process_supervisor.sh`, a script that Hermes starts beside each agent.
+
+**Said too much, or left out a condition:**
+
+- **Multica, #12944.** The fixed version also starts anyway, with a line in its log, if it cannot stop the old agent or cannot prove that a process is that
+  agent. A late message of the old agent was refused on 0.14.1, but 0.11.1 had accepted it. The documentation of 0.17.1 promises the check for leftover groups; that of
+  0.11.1, the version I tested first, did not.
+- **Paperclip, #11978.** Tested with agents of the type `process` only.
+- **Puppetmaster, #332.** "The first fix worked only when no other step was waiting": seen on 1.57.2. I did not run 1.57.1; my entry for #331 says so too now.
+- **Puppetmaster, #338.** A step not yet recorded as done can run a second time, whether its command has ended or is still running. A step recorded as done did not.
+- **Puppetmaster, #343.** The maintainer names a gap that stays on macOS. I did not test it.
+- **Puppetmaster, #344.** The stop was longer than the step's time limit (40 s, limit 20 s), and it was seen with Python 3.15 on macOS only.
+- **Paperclip F12a and F12b.** The two cards now say that this is my own construction, as the frozen plan does.
+- **Coding harnesses.** "Killed" means `kill -9`. After SIGTERM Pi gave the finished output in 3 of 3 runs and Gemini CLI in 7 of 9. That one agent alone replaces
+  a file in the same way was said for Claude Code only; it holds for Codex and Gemini CLI (one run each) and OpenCode (3 runs) too. The sentence about Codex is about its default mode.
+- **The script for Codex.** Its README said that a command returns after 30 s by default. 30 s is what my script asks for; with default settings and two parallel commands it was about 10 s.
+  The report on GitHub had it right.
+
+**The README, the page of the coding harnesses and their table** were read by another reader: 160 statements, 7 wrong, 9 in need of other words, 25 not checkable
+from the files here. The wrong ones:
+
+- **Gas City, #10273.** The README said that `max_restarts` is never applied. In the code it does limit two other things: retries of the city's own start and, if
+  turned on, the breaker for named sessions. What I found is that it does not limit the restarts of a pool agent that keeps crashing. The report on GitHub says it correctly.
+- **The verdict and the system's own status.** The README said that the verdict does not rest on the status the system records. It does for some checks: "nothing is
+  recorded as done that is not done" cannot be judged without it.
+- **"Every run is public."** A few side checks are not: #344 on Python 3.12 and 3.14, and six kills of Codex with its default settings.
+- **The 28 runs left out of the December 25 trials.** The README still said that they did not fail, which this file had already corrected: 2 read FAIL and 4 were unusable.
+- **Two pointers.** `REPRODUCE.md` covers the round 1 cells of Multica, Hermes and OpenWorker, not all cases. The trial runs are in all of `trials/`, not in one folder with two open reports.
+
+Conditions were added to #331 (the one setting I ran), #3732 (only a step not yet accepted), #27243 (the `process` adapter, a program that holds the output), #4286 (two commands),
+#70754 (the 10 seconds are from my two parallel commands), and to the answer of Gemini CLI in the table: the second writer reads "overwrote", but not whose text it was.
+
+**The pages of the systems** were read by two more readers, 196 groups of sentences: 160 hold, 4 were wrong (three of them about Hermes #77862, named above), 14 needed other words, 18 cannot be checked from
+the files here. The fourth: the page said that #344 "still ends with a timeout" on Puppetmaster 1.58.0; the job failed in 3 of 3 runs, but with a timeout only once. Added to the cards:
+
+- **OpenWorker.** The child programs left after a time limit ended when my run shut the engine down. In two runs its own cleanup timed out and the first task was marked
+  failed, so my lead checked nothing, or the later tasks never ran. "Stopped" with two worktrees means that my lead met a git conflict and stopped.
+- **Paperclip, #27243.** In 3 of the 6 runs with a time limit of 60 s the run ended only after about 180 s.
+- **Multica, two tasks that write one file.** Handled, but the second task started after the first had ended, so the two writes never overlapped.
+- **oh-my-hermes.** The 20 s limit is below the documented floor of 30 s and is for a silent child agent, not for a running command. "Three later runs were not
+  handled either" was said on one card about the same three runs; that sentence is gone.
+
+**Our open reports on GitHub** were read in the same way: 140 statements, none wrong. For 11 of them, in the two reports on memory systems, the reader found no
+raw record. For nine the records have been found since; two checks without a log are being run again.
+
+**So that it does not happen again.** `tracker/readings.py` keeps, for each finding, each problem page and the table of the coding harnesses, the fingerprint of the words that were read and who read
+them. If one of these changes, or `trials/` or `rechecks/` gets a new run folder, the tests fail until somebody has looked. It cannot tell whether the reading was good.
