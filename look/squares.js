@@ -127,6 +127,7 @@
     if(c.cx==='not-handled'&&c.g==='access') h+='<em>Here “not handled” means that nothing stopped the call.</em>';
     h+=runLinks(c.u,'Run')+'</p>';
     if(c.l) h+='<p class="c-res"><i class="sq-sw '+RES[c.l.x].cls+'"></i><b>Run again later: '+esc(runsPhrase(c.l.x,c.l.c).toLowerCase())+'</b><em>Not added to the first runs; the square keeps the counted result.</em>'+runLinks(c.l.u,'Later run')+'</p>';
+    if(c.d) h+='<p class="c-doc"><b>Documented by the system.</b> Its own text says: “'+esc(c.d.q)+'” <a href="'+esc(c.d.u)+'">'+esc(c.d.at)+'</a>. '+esc(c.d.h)+'</p>';
     if(c.n) h+='<p class="c-note">'+esc(c.n)+'</p>';
     return h;
   }
@@ -143,6 +144,7 @@
   function hideTip(){ if(tip.parentNode) tip.parentNode.removeChild(tip); }
   box.addEventListener('mouseout',function(e){ if(sqOf(e.target)) hideTip(); });
   box.addEventListener('focusout',function(e){ if(sqOf(e.target)) hideTip(); });
+  function bar(){ var m=document.querySelector('.mbar'); return m?m.getBoundingClientRect().bottom+8:60; } // the fixed menu
   function place(){
     if(open<0) return;
     var r=els[open].getBoundingClientRect();
@@ -151,7 +153,7 @@
     var b=root.getBoundingClientRect(), w=card.offsetWidth, hgt=card.offsetHeight;
     var left=Math.max(0,Math.min(b.width-w,r.left-b.left+r.width/2-w/2));
     var top=r.bottom-b.top+7;
-    if(r.bottom+7+hgt>window.innerHeight&&r.top-7-hgt>60) top=r.top-b.top-7-hgt; // 60: the fixed menu
+    if(r.bottom+7+hgt>window.innerHeight&&r.top-7-hgt>bar()) top=r.top-b.top-7-hgt;
     card.style.left=left+'px'; card.style.top=top+'px';
   }
   function showCard(i){
