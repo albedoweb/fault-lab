@@ -56,6 +56,9 @@ EMAIL_OK = re.compile(r'(?i)(noreply|no-reply|@example\.(com|org|net|invalid)|\.
 
 IPV4 = re.compile(r'(?<![\d.])(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?![\d.])')
 
+# only in these records, explained in their README: addresses inside Docker's own bridge network, and a version of Java
+KNOWN_ADDRESSES = {'pairs/payment-twice-conductor/': re.compile(r'172\.18\.0\.\d{1,3}|25\.0\.5\.1')}
+
 IGNORE = 'check-clean: ignore'
 TEXT_SKIP_SUFFIX = ('.png', '.jpg', '.gif', '.ico', '.pyc', '.sqlite', '.db', '.zip', '.gz')
 
@@ -116,7 +119,8 @@ def scan_text(path, text, names, hosts):
             if not EMAIL_OK.search(m.group(0)):
                 yield n, 'email', m.group(0)
         for m in IPV4.finditer(line):
-            if not ip_ok(*m.groups()):
+            known = any(path.startswith(d) and rx.fullmatch(m.group(0)) for d, rx in KNOWN_ADDRESSES.items())
+            if not known and not ip_ok(*m.groups()):
                 yield n, 'ip_address', m.group(0)
         for rx in BANNED:
             if rx.search(line):

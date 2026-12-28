@@ -78,6 +78,13 @@ class RepositoryTests(unittest.TestCase):
         names, hosts = cc.own_names()
         self.assertTrue(all(isinstance(n, str) for n in names | hosts))
 
+    def test_known_addresses_only_in_their_records(self):
+        hit = lambda path, text: [f[1] for f in cc.scan_text(path, text, set(), set())]
+        inside, docker = 'pairs/payment-twice-conductor/counted/x/bank.log', '.'.join(('172', '18', '0', '4'))
+        self.assertEqual(hit(inside, docker), [])
+        self.assertEqual(hit('tracker/x.md', docker), ['ip_address'])
+        self.assertEqual(hit(inside, '.'.join(('172', '19', '0', '4'))), ['ip_address'])
+
     def test_the_repository_is_clean(self):
         """Every tracked file and every untracked file git does not ignore, scanned with this machine's login and host
         name (and the words in CHECK_CLEAN_WORDS). On a finding the message names file and line, never the value."""
