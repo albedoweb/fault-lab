@@ -28,7 +28,7 @@ The memory of agents under the same kind of faults is in its own repository: [me
 | Gas City | The setting `max_restarts` never takes effect. | [#10273](https://github.com/gastownhall/gascity/issues/10273) | none yet | records not published yet |
 | Codex CLI | After a kill and `codex exec resume`, the model does not get the recorded result of a command that had finished. | [#70754](https://github.com/openai/codex/issues/70754) | none yet | [records](coding-harnesses/codex) |
 
-"Passed" means that the failure did not come back in those few runs; it is not a rate. The reports without a last check were open on Dec 28, 2026. 3 more failures in the [full table](tracker/FINDINGS.md) had been reported by others before me.
+"Passed" means that the failure did not come back in those few runs; it is not a rate. The reports without a last check were open on Dec 28, 2026. The site counts 12 findings: the 9 here with a last check, and 3 that others had reported before me ([full table](tracker/FINDINGS.md)). The other 5 reports here are not on it.
 <!-- end of reports -->
 
 One fix was not enough at first: I ran [#332](https://github.com/professorpalmer/Puppetmaster/issues/332#issuecomment-8042416900) again,

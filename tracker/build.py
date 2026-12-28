@@ -272,8 +272,9 @@ def front(rows):
         out.append('| %s | %s | [%s](%s) | none yet | %s |' % (w['system'], md(w['what']), w['report'], w['report_url'],
                    '[records](%s)' % w['records'] if w['records'] else 'records not published yet'))
     out += ['', '"Passed" means that the failure did not come back in those few runs; it is not a rate. The reports without a last check were open on %s. '
-            '%d more failures in the [full table](tracker/FINDINGS.md) had been reported by others before me.'
-            % (day(min(w['state_read_on'] for w in waiting)), len(rows) - len(mine)), '']
+            'The site counts %d findings: the %d here with a last check, and %d that others had reported before me ([full table](tracker/FINDINGS.md)). '
+            'The other %d reports here are not on it.'
+            % (day(min(w['state_read_on'] for w in waiting)), len(rows), len(mine), len(rows) - len(mine), len(waiting)), '']
     with open(FRONT, encoding='utf-8') as f:
         text = f.read()
     if any(text.count(m) != 1 for m in MARKS):
