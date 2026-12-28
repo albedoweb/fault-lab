@@ -528,7 +528,8 @@ runs say nothing about whether OpenWorker goes on after a crash.
 
 Their files are not changed. `verdict.json`, `records/round1.jsonl` and the matrix in `results/RESULTS.md` still say
 REFUSED_OK, now with a footnote. The trial runs of December 5 (`runs/trial-ow-linux-f7-*`) used the same host app and are
-invalid for this question too.
+invalid for this question too. The note to `ow-f7-1` in `claims/openworker.json` tells of a first probe where the run
+"stalled". That file is part of the frozen plan and is not edited; the probe did not give the key either.
 
 **Seven new runs, December 28.** The reading rule was written before them: if the lead is never woken without the key and
 is woken with it, 3 of 3 each, the missing step is mine; a mixed result gives counts and no reading. These are trials, not
