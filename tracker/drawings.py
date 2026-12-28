@@ -347,27 +347,6 @@ def child_fix(form):
     return [f]
 
 
-def wait_problem(form):
-    f = Fig(form, ["Lead agent", "Child agent"], [0.7, 1.15, 1.5, 2.6],
-            [("Child agent", "waits for a yes from a person"), ("Lead agent", "asks to wait for the child, up to 20 s"),
-             ("Answer at once", "\u201cwaiting\u201d, nothing has changed"), ("Lead asks again", "one more model call, 28 times in my test")], top=22)
-    x1, x2, y = f.X(1.15), f.X(3.75), f.Y(0)
-    f.add('<path class="ghost" d="M%g %gC%g %g %g %g %g %g"/>' % (x1, y - 7, x1 + (x2 - x1) * .2, y - 40, x2 - (x2 - x1) * .2, y - 40, x2, y - 7))
-    f.add('<text x="%g" y="%g" text-anchor="middle">up to 20 s</text>' % ((x1 + x2) / 2 + (x2 - x1) * .2, y - 36 + (0 if f.wide else 0)))
-    f.seg(0, 0.15, 3.9, end="arrow")
-    n = 10
-    w = (f.X(3.7) - f.X(1.2)) / n
-    for j in range(n):
-        xa = f.X(1.2) + j * w
-        f.add('<path class="thin" d="M%g %gq%g 20 %g 0"/>' % (xa, y + 6, w / 2, w))
-        f.add('<circle class="fdot" cx="%g" cy="%g" r="3.8"/>' % (xa + w, y))
-    f.seg(1, 0.15, 0.6)
-    yb = f.Y(1)
-    f.add('<path class="cap" d="M%g %gv15M%g %gv15" style="stroke-width:2.2"/>' % (f.X(0.7) - 3.5, yb - 7.5, f.X(0.7) + 3.5, yb - 7.5))
-    f.ghost(1, 0.82, 3.9)
-    return [f]
-
-
 def finished_problem(form):
     f = Fig(form, ["Coordinator", "Step A", "Result of A"], E4,
             [("Step A", "is finished, its result is on disk"), ("Coordinator", "is killed before the lead accepts the result"),
@@ -473,7 +452,6 @@ def retry_fix(form):
 DRAWINGS = [
     ("time-limit-dies-with-the-process", time_problem, time_fix),
     ("child-processes-live-on", child_problem, child_fix),
-    ("wait-returns-at-once", wait_problem, None),
     ("finished-work-runs-again", finished_problem, finished_fix),
     ("second-agent-on-the-same-task", second_problem, second_fix),
     ("retry-never-happens", retry_problem, retry_fix),

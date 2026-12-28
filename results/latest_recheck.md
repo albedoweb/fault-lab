@@ -105,6 +105,8 @@ For the plugin side only the release notes could be read (below).
 | F6 workspace omitted | FAIL | FAIL (`line-from-B` lost) | still present |
 | F10 stamp, approvals always (model calls while a child waits for approval) | PASS 3/3; 40, 46, 41 model calls, of them 27, 33, 28 `team_wait_agent` polls, in 10.6 to 21 s | PASS 1/1; 87 model calls, 74 `team_wait_agent` polls, in 9.6 s | still present: the lead polls `team_wait_agent` without bound while the child waits; the count depends on timing and load (single run, a faster loop here), it is not a measured change |
 
+Correction, December 28, 2026: the F10 row is wrong about the polls. My scripted lead also waited for a child that had already finished, so each wait ended at once. This says nothing about OpenWorker. See [`amendments.md`](../amendments.md#2026-12-28-openworker-1074-my-mistake).
+
 Not rechecked (Linux server cells, out of scope here): `openworker:none-stamp-linux`, F1, F2, F7 (docs and none recovery),
 F12a, F12b.
 

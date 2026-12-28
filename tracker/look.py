@@ -68,7 +68,7 @@ def menu(path):
         home, button, home, items, button))
 
 
-def page(path, title, description, body, styles='page.css', scripts='', image=None):
+def page(path, title, description, body, styles='page.css', scripts='', image=None, noindex=False):
     """One whole page. `body` is everything between the menu and the visit counter."""
     url = build.URL + path
     full = title if not path else '%s · %s' % (title, SITE_NAME)
@@ -78,6 +78,8 @@ def page(path, title, description, body, styles='page.css', scripts='', image=No
            '<link rel="canonical" href="%s">' % url, '<meta property="og:type" content="%s">' % ('article' if image else 'website'),
            '<meta property="og:site_name" content="Albedo Lab">', '<meta property="og:url" content="%s">' % url,
            '<meta property="og:title" content="%s">' % e(full), '<meta property="og:description" content="%s">' % e(description)]
+    if noindex:
+        out.append('<meta name="robots" content="noindex">')
     if image:
         out += ['<meta property="og:image" content="%s">' % (url + image), '<meta property="og:image:width" content="1200">',
                 '<meta property="og:image:height" content="630">', '<meta property="og:image:alt" content="%s">' % e(title)]

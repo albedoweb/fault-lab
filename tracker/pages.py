@@ -66,6 +66,27 @@ def happens(c):
     return text + (', no result in %d' % c['inconclusive'] if c['inconclusive'] else '')
 
 
+# ---- Withdrawn -------------------------------------------------------------------------------------------------------
+
+def correction(w):
+    return link(build.BLOB + w['correction'], 'Correction')
+
+
+def withdrawn_note(system, kind):
+    """The line that stands where the findings of a system stood. Its id is the old address of the finding."""
+    return ''.join('<p class="%s" id="%s">My report %s from these tests is withdrawn: %s. %s</p>' % (
+        kind, w['id'], link(w['report_url'], w['report']), e(w['why']), correction(w))
+        for w in build.withdrawn() if w['system'] == system)
+
+
+def gone_page(w):
+    path = 'problems/%s/' % w['slug']
+    body = '\n'.join(['<main class="wrap">', '<div class="text">', '<h1>This page was wrong</h1>',
+                      '<p>%s</p>' % e(' '.join(w['page'])), '<p>%s</p>' % link(build.BLOB + w['correction'], 'Read the correction'),
+                      '</div>', '</main>', look.footer(path)])
+    return look.page(path, 'This page was wrong', 'A finding that I withdrew: the mistake was in my test.', body, noindex=True)
+
+
 # ---- Home ------------------------------------------------------------------------------------------------------------
 
 def key():
@@ -87,8 +108,9 @@ def system_row(s, cells, rows, names):
         e(names[r['problem']] if r['problem'] else r['title']), e(r['report_url']), e(r['report']), e(r['report']))
         for r in rows if r['system'] == s['name'])
     part = ' <small>(%s)</small>' % PART[s['slug']] if s['slug'] in PART else ''
+    under = ('<ul class="fl">%s</ul>' % found if found else '') + withdrawn_note(s['name'], 'bnote')
     return '<section class="srow"><h3><a href="systems/%s/">%s</a>%s</h3>%s%s</section>' % (
-        s['slug'], e(s['name']), part, squares.small_strip(cells, of_system(s), build.FILES), '<ul class="fl">%s</ul>' % found if found else '<p class="bnote">No public report from these tests.</p>')
+        s['slug'], e(s['name']), part, squares.small_strip(cells, of_system(s), build.FILES), under or '<p class="bnote">No public report from these tests.</p>')
 
 
 def harnesses():
@@ -119,6 +141,9 @@ def home(rows):
     counts = ''.join('<li>%s<span><b>%d</b> %s</span></li>' % (small.mark(m), k, w) for m, k, w in counts)
     cells = squares.load()
     markup, scripts = look.squares_block(cells)
+    gone = build.withdrawn()
+    gone_line = '' if not gone else '<li class="note"><span>Withdrawn: %d. %s</span></li>' % (len(gone), ' '.join(
+        '%s, %s: %s. %s.' % (e(w['system']), e(w['what']), e(w['why']), correction(w)) for w in gone))
     names = {p['slug']: p['name'] for p in build.problems()}
     listed = sorted(build.read_lines('systems.jsonl'), key=lambda s: s['name'].lower())
     median = build.median_hours(rows)
@@ -131,7 +156,7 @@ def home(rows):
     body = '\n'.join([
         '<header class="top wrap">',
         '<h1>Faults in <span class="nw">AI agents:</span> <span class="l2">found, fixed, checked</span></h1>',
-        '<p class="lede">%s</p>' % e(LEDE), '<ul class="counts">%s</ul>' % counts, '</header>', '<main class="wrap">',
+        '<p class="lede">%s</p>' % e(LEDE), '<ul class="counts">%s</ul>' % (counts + gone_line), '</header>', '<main class="wrap">',
         '<section class="blk" id="tests" aria-labelledby="h-tests">', heading('tests'), markup, '</section>',
         '<div id="problems"><section class="blk" id="types" aria-labelledby="h-types">', heading('types', key()), tiles(), '</section></div>',
         '<div id="table"><section class="blk" id="systems" aria-labelledby="h-systems">',
@@ -297,7 +322,9 @@ def system_page(s, setup_note, rows):
             out.append('<div class="fam"><h3>%s <span>%d</span></h3>%s</div>' % (e(name), n, squares.strip(cells, lambda c, g=fid: mine(c) and c['g'] == g, build.FILES)))
     out += ['</div>', old_worker({k for k, name in squares.SYSTEM_NAME.items() if name == s['name']}), tests_table(s, rows), '</section>', '<section class="part"><h2>Findings</h2>']
     found = [r for r in rows if r['system'] == s['name']]
-    out += [KINDS] + [finding(r, names) for r in found] if found else ['<p class="none">No public report from these tests.</p>']
+    note = withdrawn_note(s['name'], 'none')
+    out += [KINDS] + [finding(r, names) for r in found] if found else [] if note else ['<p class="none">No public report from these tests.</p>']
+    out += [note]
     out += ['</section>', '<section class="part"><h2>What the docs say</h2>',
             '<p class="sub">The sentences I tested against. Some are promises, some only describe a setting or say what is not covered.</p>', '<ul class="promises">']
     for p in s['promises']:
@@ -317,4 +344,5 @@ def outputs(rows):
     out = [('', home(rows))]
     out += [('problems/%s/' % p['slug'], problem(p, rows)) for p in build.problems()]
     out += [('systems/%s/' % s['slug'], system_page(s, data['setup_note'], rows)) for s in data['systems']]
+    out += [('problems/%s/' % w['slug'], gone_page(w)) for w in build.withdrawn()]
     return out

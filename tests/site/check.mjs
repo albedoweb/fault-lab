@@ -1,6 +1,6 @@
 // Page checks over the DevTools protocol: sideways scroll, smallest text, outside requests, no JavaScript, reduced motion, phone sheet, fixed menu.
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pages, serve } from './serve.mjs';
@@ -85,12 +85,15 @@ try {
       await sleep(900);
       const loc = await ev('location.pathname');
       check('a click on the drawing of the first tile opens its problem page', loc === '/' + tiles[0], loc);
-      const problems = pages().filter(p => p.startsWith('problems/'));
+      // a withdrawn page stays at its address and has no tile
+      const gone = readFileSync(new URL('../../tracker/withdrawn.jsonl', import.meta.url), 'utf8').trim().split('\n').map(l => `problems/${JSON.parse(l).slug}/`);
+      const problems = pages().filter(p => p.startsWith('problems/') && !gone.includes(p));
       check('one tile for every problem page', [...tiles].sort().join() === problems.join(), tiles.join(' '));
       await open('', w, h, mobile);
-      const ids = ['openworker-1074', 'paperclip-11978', 'hermes-77862', 'puppetmaster-332', 'puppetmaster-331', 'oh-my-hermes-3732', 'multica-12944', 'multica-7615'];
+      const ids = ['paperclip-11978', 'hermes-77862', 'puppetmaster-332', 'puppetmaster-331', 'oh-my-hermes-3732', 'multica-12944', 'multica-7615'];
       const have = await ev(`${JSON.stringify(ids)}.filter(function(i){var e=document.getElementById(i); return e&&e.closest('#systems')&&e.querySelector('a.iss')})`);
-      check('all eight finding anchors exist in the Systems block', have.length === 8, have.length + ' of 8');
+      check('all seven finding anchors exist in the Systems block', have.length === 7, have.length + ' of 7');
+      check('the old anchor of the withdrawn finding is still there', await ev(`!!document.querySelector('#systems #openworker-1074')`));
       await open('#paperclip-11978', w, h, mobile); await sleep(900);
       const a = await ev(`(function(){var e=document.getElementById('paperclip-11978').getBoundingClientRect(), m=document.querySelector('.mbar').getBoundingClientRect(); return {top:Math.round(e.top), bar:Math.round(m.bottom), vh:window.innerHeight}})()`);
       check('an old link to a finding lands on it, under the menu', a.top >= a.bar && a.top < a.vh, JSON.stringify(a));

@@ -20,6 +20,9 @@ The question was whether the results for the reported problems are the same on f
 | OpenWorker 0.1.0-beta.10 | no fault | PASS 1/1 |  | [033637Z](r2-latest-openworker-0.1.0-beta.10-none-stamp-20261225T033637Z) |
 | OpenWorker 0.1.0-beta.10 | F10, model answers in 2 s, person in 60 s | PASS 3/3, **but the reported wait problem is there 3/3** | the lead made 28, 28 and 27 calls in the 60 s; 45, 45 and 44 of 100 model calls used | [033645Z](r2-latest-openworker-0.1.0-beta.10-f10-stamp-20261225T033645Z), [033812Z](r2-latest-openworker-0.1.0-beta.10-f10-stamp-20261225T033812Z), [033940Z](r2-latest-openworker-0.1.0-beta.10-f10-stamp-20261225T033940Z) |
 
+**Correction, December 28, 2026:** the "wait problem" in the last row, and what this page says about #1074 below, was a
+mistake of my scripted lead, not of OpenWorker. See [amendments.md](../../amendments.md#2026-12-28-openworker-1074-my-mistake).
+
 ## Compared with the releases checked before
 
 - Puppetmaster, against 1.57.3: no difference in these cells. #331 and #332 stay fixed in our tests. `orchestrator.py` is the same file.
@@ -30,6 +33,8 @@ The question was whether the results for the reported problems are the same on f
 - OpenWorker: #1074 was last run on 0.1.0-beta.6; beta.10 behaves the same. npm publishes no source commit. In `andrewyng/openworker`
   at `388767af406c` (the merge of the beta.10 work) the wait and wake code in `harness/runtime/src/agent_team.rs` (lines 1228-1349)
   and `terminal()` in `store.rs` are as at `83dc779`. [#1074](https://github.com/andrewyng/openworker/issues/1074) is open.
+  **Correction, December 28, 2026:** "beta.10 behaves the same" means that my script made the same mistake there. See
+  [amendments.md](../../amendments.md#2026-12-28-openworker-1074-my-mistake).
 
 Commits run: Multica `3c2aec8b4c03`, Hermes Agent `4f19896848cf`. Puppetmaster is the PyPI wheel, its hash equal to PyPI's
 (`adapters/recheck-pm-1575-pins.json`). OpenWorker is the npm package.

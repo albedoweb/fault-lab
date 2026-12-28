@@ -98,18 +98,6 @@ def t2(d):
     return tile(d, 112, "A worker reaches its time limit and is stopped. A child process it had started is not stopped and keeps running.", "t2", o)
 
 
-def t3(d):
-    o = d.text(14, 24, "lead")
-    o += d.line(18, 300, 38, end="arrow")
-    o += "".join('<path class="thinbad" d="M%g 44q10 18 20 0"/>' % x for x in range(100, 280, 20))
-    o += "".join('<circle class="fdot" cx="%g" cy="38" r="3.6"/>' % x for x in range(120, 300, 20))
-    o += d.text(14, 72, "child")
-    o += d.line(18, 52, 84) + '<path class="cap" d="M62 77v14M69 77v14" style="stroke-width:2"/>'
-    o += '<path class="ghost" d="M82 84H300"/>' + d.text(150, 76, "waits for a person")
-    return tile(d, 112, "A child pauses and waits for a person. The lead's wait returns at once, again and again, "
-                "and every return costs a model call.", "t3", o)
-
-
 def t4(d):
     o = d.past(178, 34, 92)
     o += d.line(18, 62, 56) + d.capm(62, 56) + '<path class="thin" d="M34 42l4 4 7-8" style="stroke-width:1.6"/>'
@@ -163,7 +151,6 @@ D1 = D()
 SMALL = {
     'time-limit-dies-with-the-process': t1,
     'child-processes-live-on': t2,
-    'wait-returns-at-once': t3,
     'finished-work-runs-again': t4,
     'second-agent-on-the-same-task': t5,
     'retry-never-happens': t6,

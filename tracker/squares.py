@@ -69,7 +69,8 @@ def documented():
 
 
 # A file that a cell's note points to, shown as a link after the note.
-NOTE_LINKS = {'hermes-dag:f2': 'results/reverdict_i4.md'}
+NOTE_LINKS = {'hermes-dag:f2': 'results/reverdict_i4.md', 'openworker:f10-check': 'amendments.md',
+              'openworker:f10-stamp': 'amendments.md', 'openworker:f10-stamp-ap-only': 'amendments.md'}
 
 
 def load():

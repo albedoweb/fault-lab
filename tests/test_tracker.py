@@ -19,7 +19,7 @@ import squares  # noqa: E402
 import systems  # noqa: E402
 import versions  # noqa: E402
 
-CLASSES = ('Processes that live too long', 'Waiting and noticing', 'State after a restart', 'Two workers, one task',
+CLASSES = ('Processes that live too long', 'State after a restart', 'Two workers, one task',
            'Promises that do nothing')
 SECTIONS = ['What you see', 'Why it happens', 'Check your own system', 'How to fix it', 'Where I saw it', 'Read more']
 
@@ -331,7 +331,23 @@ class Pages(unittest.TestCase):
 
     def test_every_page_is_in_the_sitemap(self):
         listed = re.findall(r'<loc>([^<]+)</loc>', self.files['sitemap.xml'])
-        self.assertEqual(sorted(listed), sorted(build.URL + name[:-len('index.html')] for name in self.pages))
+        gone = {os.path.join('problems', w['slug'], 'index.html') for w in build.withdrawn()}
+        self.assertEqual(sorted(listed), sorted(build.URL + name[:-len('index.html')] for name in set(self.pages) - gone))
+
+    def test_a_withdrawn_finding_is_in_no_list_and_keeps_its_address(self):
+        home, rows = self.pages['index.html'], build.load()
+        for w in build.withdrawn():
+            self.assertNotIn(w['id'], [r['id'] for r in rows])
+            self.assertNotIn(w['slug'], [p['slug'] for p in build.problems()])
+            self.assertNotIn('problems/%s/' % w['slug'], home)
+            gone = self.pages[os.path.join('problems', w['slug'], 'index.html')]
+            self.assertIn('<meta name="robots" content="noindex">', gone)
+            self.assertIn('This page was wrong', gone)
+            self.assertIn(build.BLOB + w['correction'], gone)
+            self.assertIn('Withdrawn: %d.' % len(build.withdrawn()), home)
+            with open(os.path.join(REPO, 'amendments.md'), encoding='utf-8') as f:
+                heads = [re.sub(r'[^a-z0-9 -]', '', h.lower()).replace(' ', '-') for h in re.findall(r'^## (.+)$', f.read(), re.M)]
+            self.assertIn(w['correction'].split('#')[1], heads)
 
     def test_a_placeholder_stops_the_build(self):
         with self.assertRaises(ValueError):

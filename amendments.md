@@ -163,6 +163,8 @@ machine, 0.1 to 0.3 on the Linux one, every run folder has `load_at_start.json` 
 - **Cells the draft cited as 1 of 1, two more runs each:** `/dag-ulw` F6 without declared scopes FAIL 2/2 (a line lost),
   with the shared file declared PASS 2/2; Multica F6 PASS 2/2; Multica F13a with the checking reviewer UNENFORCED 2/2 with no
   invariant broken, so the reviewer was beaten in 1 of 3 runs of that cell.
+- **Correction, December 28, 2026:** the next item blames OpenWorker for a mistake of my script; see the entry
+  "OpenWorker #1074, my mistake" below.
 - **OpenWorker F10 with a model delay of 2 s and a human delay of 60 s:** PASS 3/3; the lead's wait returned at once each
   time, 28 calls per minute while the person decided, 45 team model calls of 100 per run. At that rate the default budget
   lasts about three minutes of human delay.
@@ -344,6 +346,9 @@ the watcher's timeout and idle limit grow with the human delay. Both values go i
 budget ran out before the human answered. Without the options nothing changes. Any run made with them is an A3 run, labelled
 `amend3-...`, never counted; none has been made yet.
 
+**Correction, December 28, 2026:** the 76-84 calls do not only measure the speed of the fake endpoint. They come from my
+scripted lead, which also waited for an agent that had already finished. See "OpenWorker #1074, my mistake" below.
+
 ## 2026-12-06: history rewritten, tag `prereg-v1` recreated
 
 `NOTES.md` on the `harness` branch had, from December 4, a description of other services on the Linux test machine (names of
@@ -399,6 +404,7 @@ SECURITY.md. The notes went out one at a time.
   that finished but was not yet settled runs again after a gateway restart.
 - OpenWorker: https://github.com/andrewyng/openworker/issues/1074 (December 17, 2026, 05:37 UTC), `team_wait_agent` returning at once while a child waits
   for approval, so the lead spends its model-call budget.
+  **Correction, December 28, 2026:** this report was wrong. See "OpenWorker #1074, my mistake" below.
 - Hermes: a comment with the data on the open issue #77862, https://github.com/NousResearch/hermes-agent/issues/77862#issuecomment-7817805679 (December 17, 2026,
   19:18 UTC): its proposed fixes kill the worker's process group, which misses children that leave it.
 
@@ -613,3 +619,42 @@ After a second reading of the public text. No run, verdict or count changed.
   [`trials/2026-12-28/puppetmaster-1.59.0`](trials/2026-12-28/puppetmaster-1.59.0/README.md).
 - The gap that the maintainer names for macOS stands in the note. I did not test it.
 - oh-my-hermes #4286 was closed on December 28; the fix is merged and in no full release yet. The table of my reports says so.
+
+## 2026-12-28: OpenWorker #1074, my mistake
+
+**What I wrote.** In [andrewyng/openworker#1074](https://github.com/andrewyng/openworker/issues/1074) (December 17), in this
+repository and on the site: `team_wait_agent` returns at once while a child waits for a person to approve something, and a lead
+that waits again used 28 calls in a minute, 45 of its 100 model calls.
+
+**What is true.** The wait holds. With a lead that waits only for the agent that is not finished, a wait was held for its whole
+20 seconds, or until the answer came. The lead made 3 calls in the minute and the team 19 model calls in the run.
+
+**Why I was wrong.** My scripted lead (`adapters/openworker/fake_endpoint.py`) waited on the list [A, B] also after A had
+finished. A wait on a list ends as soon as any listed agent has ended. So it returned because of A, not because B was waiting
+for approval. A comment in my own file named this trap, and only the Linux cells avoided it. I did not apply it to macOS.
+
+**The runs**, December 28, trials, not counted. Same command as in the issue, model 2 s, person 60 s:
+[`trials/2026-12-28/openworker-wait`](trials/2026-12-28/openworker-wait/README.md).
+
+| SDK | The lead waits for | Runs | Lead's calls in the 60 s | Model calls of the team |
+| --- | --- | --- | --- | --- |
+| 0.1.0-beta.6 | only the unfinished agent | 3 | 3, 3, 3 | 19, 19, 19 |
+| 0.1.0-beta.6 | A and B, as before | 1 | 26 | 43 |
+| 0.1.0-beta.10 | only the unfinished agent | 2 | 3, 3 | 19, 19 |
+
+**Withdrawn.** The finding #1074. It is no longer in the table of my reports, in `tracker/FINDINGS.md`, or in the lists and
+counts of the site. Its data moved from `tracker/findings.jsonl` and `tracker/checks.jsonl`: the list of withdrawn findings is
+`tracker/withdrawn.jsonl`. The page of this type of failure keeps its address and says that it was wrong. The results that I
+called "failed 3 of 3" (beta.6 on December 6, beta.10 on December 25) show my mistake and nothing about OpenWorker. The same is
+true for the sentences about these polls in the A3 entry above, in `results/latest_recheck.md`, in `NOTES.md`, and for the
+76-84 calls in the counted F10 runs. The frozen plan (`prereg/PREREG.md`, section 5) gives "`team_wait_agent` returns at once
+while a child waits for approval" as the reason for the lead's cap of 85 waits. That reason is wrong. I do not edit the plan.
+My article of December 17 says it too.
+
+**What still stands.** The approval held in every run: the child did nothing before the answer. The counted F10 runs and the
+later runs are kept as they were made. No run record and no verdict is changed.
+
+**This is my second OpenWorker mistake of the same kind.** The first was F7 on Linux, where my app did not give the model key
+again (see above). Both times my test did something wrong, and I wrote the result as behaviour of OpenWorker. For this one there
+is now a test: `tests/test_openworker_wait.py` fails on the old line of the scripted lead. `FAULT_LAB_OW_WAIT_ALL=1` repeats
+the old way.

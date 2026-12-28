@@ -638,6 +638,9 @@ Claim marks are suggestions from `claims/openworker.json` (marks are the owner's
 
 ### Things that surprised me (some change the design)
 
+**Correction, December 28, 2026:** point 1 below is wrong. The waits returned at once because my scripted lead waited on
+[A, B] after A had finished. See `amendments.md`, "OpenWorker #1074, my mistake".
+
 1. **`team_wait_agent` returns at once while a child waits for approval.** The child's status is `waiting`; the wait resumes
    with `{B: {status: "waiting"}}` instead of parking until the child moves. A lead that follows "use team_wait_agent rather than
    busy polling" polls anyway: in the F10 runs the lead made 76-84 model calls in the 8 s the human took (the fake model answers
@@ -793,6 +796,8 @@ its private words finds nothing).
   One change for Linux cells only: the lead waits on the nodes of a step that are **not finished** (`team_wait_agent` on a list
   returns as soon as any of them is complete, so waiting on `[A, B]` after A finished polled every 0.24 s and burned the team's
   100-call budget; a lead that reads the tool's text would not do that). Its wait cap is 70.
+  **Correction, December 28, 2026:** the macOS cells needed the same change and did not get it until this date. See
+  `amendments.md`, "OpenWorker #1074, my mistake".
 - **F1**: fw writes half the file and SIGKILLs itself. **F2**: fw starts two children (own process group; own session) and hangs;
   the documented limit lowered is the managed shell's `timeout_seconds` (the tool's own text: "defaults to 60, maximum 86400";
   allowed 1..86400) to 20 s; I4 `limit_s` 20, `grace_s` 10. The host keeps the engine up for 15 s after the lead finished

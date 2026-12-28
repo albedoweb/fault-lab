@@ -218,6 +218,8 @@ Round-1 data: `records/round1.jsonl` (counted runs, platform macOS). Round 1 use
 
 Baselines on the new versions all HANDLED. Round-1 issues reported to the maintainers: Multica #12944 (retry while the first agent is still alive after a daemon crash), oh-my-hermes #3732 (finished but unsettled node runs again after a gateway restart), OpenWorker #1074 (`team_wait_agent` returns at once while a child waits), Hermes #77862 (comment with data: fixes that kill the process group miss children that leave it). Round-2 results have not been sent. The Multica round-1 rows have a version note (some amendment runs were on a lab build, `round2/multica-version-correction.md`); the counted v0.11.1 rows above are not affected.
 
+Correction, December 28, 2026: OpenWorker #1074 was wrong; the mistake was in my scripted lead, and the finding is withdrawn. See [`amendments.md`](../amendments.md#2026-12-28-openworker-1074-my-mistake).
+
 ## 5. Full table, by system
 
 Columns: **Role** main / option / supplementary / baseline. **Setup** is the registered setup; a non-default main setup is named. **Result** is the outcome word and count. **Promised?** as explained at the top. **Newer version**: none of these has been retested on a newer release; the pins are the newest releases of Dec 21, 2026 (Puppetmaster and Paperclip: the pins of the plan). **Report**: no issue has been filed for round-2 results.

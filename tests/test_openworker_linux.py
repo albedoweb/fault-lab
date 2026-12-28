@@ -260,7 +260,7 @@ class LeadTests(unittest.TestCase):
         r = fe.lead_reply(items, self.cell)
         self.assertEqual((r['name'], r['args']['agent_ids']), ('team_wait_agent', ['B']))
         mac = dict(self.cell, platform='macos')
-        self.assertEqual(fe.lead_reply(items, mac)['args']['agent_ids'], ['A', 'B'])    # macOS cells unchanged
+        self.assertEqual(fe.lead_reply(items, mac)['args']['agent_ids'], ['B'])    # the same since 2026-12-28
 
     def test_failed_b_is_re_asked_once_with_a_board_mention_not_a_stop(self):
         failed = {'A': {'status': 'completed', 'final_output': 'node A finished'},

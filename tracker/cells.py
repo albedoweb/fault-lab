@@ -46,7 +46,8 @@ TURN = "Here the child ends its turn with plain text and no tool call. OpenWorke
 # openworker:f5b-stamp and ow.f5b: `final_text` of B in status.json of each run
 NOTHING = ' In these runs the worker had done nothing and ended with the words “node B finished”.'
 TWICE = "Here the lead starts the same child twice. A child has no call to report that it is done."
-WAIT = "The approval held: nothing ran before the answer. But the lead's wait call returns at once while the child waits (issue #1074)."
+WAIT = ("The approval held: nothing ran before the answer. An earlier note here said that the lead's wait call returns at once. "
+        'That was my mistake and no fault of OpenWorker: corrected on Dec 28, 2026.')
 PLAIN = "The ordinary child was stopped. Only the two that left the group survived."
 NOTES = {
     'hermes-dag:f1': "Here the crash is in a tool process of the child agent. The child agents are threads inside Hermes, so to kill one is to kill the coordinator.",

@@ -4,7 +4,7 @@
     python3 tracker/build.py            # write them
     python3 tracker/build.py --check    # exit 1 when a written file differs from the data
 
-Input: findings.jsonl, checks.jsonl (lines are only added), systems.jsonl, cells.json (from cells.py), releases.json (from
+Input: findings.jsonl, checks.jsonl (lines are only added; a finding that I withdraw leaves both for withdrawn.jsonl), systems.jsonl, cells.json (from cells.py), releases.json (from
 check_releases.py), reports_without_row.jsonl, problems/. The look is in look/ and look.py, the pages are in pages.py. The status is worked out here and is written in no
 data file. The same input gives the same bytes. Standard library only.
 """
@@ -240,6 +240,11 @@ def problems():
     return found
 
 
+def withdrawn():
+    """Findings of mine that were wrong. They are in no table and no count; the pages say that they were withdrawn."""
+    return read_lines('withdrawn.jsonl')
+
+
 # ---- Markdown -------------------------------------------------------------------------------------------------------
 
 def md(text):
@@ -269,6 +274,9 @@ def markdown(rows):
     out += ['', '## How to read it', '']
     out += ['- **%s:** %s' % rule for rule in RULES]
     out += ['', 'All checks, also on older versions: [`checks.jsonl`](checks.jsonl).']
+    out += ['', '## Withdrawn', '']
+    out += ['- <a id="%s"></a>%s, [%s](%s): %s. Withdrawn: %s. [Correction](../%s).' % (
+        w['id'], w['system'], w['report'], w['report_url'], w['what'], w['why'], w['correction']) for w in withdrawn()]
     return '\n'.join(out) + '\n'
 
 
@@ -315,10 +323,11 @@ def outputs(rows):
     import look  # these modules import this one
     import pages
     import systems
-    changed = max([looked_up(rows)[:10]] + [c['date'] for r in rows for c in r['checks']])
+    changed = max([looked_up(rows)[:10]] + [c['date'] for r in rows for c in r['checks']] + [w['date'] for w in withdrawn()])
     made = pages.outputs(rows)
+    gone = {'problems/%s/' % w['slug'] for w in withdrawn()}  # kept at their address, in no list
     sitemap = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-               + ''.join('  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n' % (URL + path, changed) for path, _ in made) + '</urlset>\n')
+               + ''.join('  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n' % (URL + path, changed) for path, _ in made if path not in gone) + '</urlset>\n')
     out = [(systems.OUT, systems.text()), (MD, markdown(rows)), (FRONT, front(rows))]
     out += [(os.path.join(SITE, path, 'index.html'), text) for path, text in made]
     out += [(os.path.join(SITE, 'look', name), text) for name, text in look.files().items()]

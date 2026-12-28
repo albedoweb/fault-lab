@@ -82,6 +82,8 @@ Tested: `@openworkerai/harness-sdk` 0.1.0-beta.6 from npm (`main` was `83dc779`)
    ```
    `--ow-model-delay` slows each fake model reply; `--ow-human-delay` is when the host answers the approval
    (default 8 s). The team's counters are in `host/team.json`, the waits in `host/events.jsonl`.
+   Since December 28, 2026 the scripted lead waits only for the agents that are not finished. To repeat earlier macOS
+   runs as they were, set `FAULT_LAB_OW_WAIT_ALL=1` (`amendments.md`, "OpenWorker #1074, my mistake").
 
 The Linux cells (`--ow-platform linux`, the managed shell) and the sandbox-on cells need more setup; see `NOTES.md`.
 

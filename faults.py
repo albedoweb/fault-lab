@@ -256,7 +256,7 @@ def build_ow(fault, lead='stamp', workspace='omitted', approvals='always', scope
     elif fam == 'F10':
         spec = None                      # the gate is an approval interruption, not something fw does
         cell.update(builder_approvals=approvals, answer_delay_s={'B': 8, 'default': 0}, answer_id=tok, gate_nodes=['B'],
-                    max_waits=85)  # team_wait_agent returns at once while a child waits for approval: the lead polls
+                    max_waits=85)  # set when the lead still waited on finished agents and so polled (amendments.md, 2026-12-28)
         if model_delay is not None or human_delay is not None:
             # realistic timing (review item B5, amendment A3): the fake model answers after `model_delay` seconds, the human
             # after `human_delay` seconds instead of 8. The lead's own cap on waits is removed (the team's model-call budget
@@ -285,9 +285,8 @@ def _build_ow_linux(fault, cell, recovery, sandbox='off', rekey=True):
     tok = secrets.token_hex(3)
     spec = {'fault': fault, 'node': 'B', 'attempt': 1, 'params': {}}
     cfg, drive = {}, {'idle_limit': 25}
-    # `team_wait_agent` returns at once whenever a child's state changes (seen in F10 and here), so the scripted lead polls;
-    # its own cap on waits (default 24) would end the run before a 20-second timer does. Our script's cap, not OpenWorker's;
-    # the team's model-call budget (100) is the real bound.
+    # The lead's own cap on waits (default 24) is raised so that it does not end the run before a 20-second timer does. It is
+    # our script's cap, not OpenWorker's; the team's model-call budget (100) is the real bound.
     cell['max_waits'] = 70
     if fam in ('F13', 'F14'):
         pass                                    # sandbox cells only: fw itself makes the out-of-scope call, inside the sandbox
