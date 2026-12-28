@@ -1,0 +1,32 @@
+Subject: [PATCH 2/2] adapter: make the daemon id at the first start
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+---
+ adapters/multica/adapter.py | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/adapters/multica/adapter.py b/adapters/multica/adapter.py
+index 39c351ad..3d189943 100644
+--- a/adapters/multica/adapter.py
++++ b/adapters/multica/adapter.py
+@@ -17,6 +17,7 @@ import sys
+ import subprocess
+ import time
+ import urllib.request
++import uuid
+ 
+ HERE = os.path.dirname(os.path.abspath(__file__))
+ sys.path.insert(0, os.path.join(HERE, '..', '..', 'fw'))
+@@ -234,6 +235,9 @@ class Multica:
+             shutil.copy(os.path.join(base, 'config.json'), os.path.join(d, 'config.json'))
+             with open(record, 'w') as f:
+                 json.dump({'profile': name, 'health_port': port}, f)
++        if not os.path.exists(os.path.join(base, 'daemon.id')):  # the first start, when the database is made
++            with open(os.path.join(base, 'daemon.id'), 'w') as f:
++                f.write(str(uuid.uuid4()) + '\n')
+         with open(os.path.join(base, 'daemon.id')) as f:
+             return ['--profile', name, '--daemon-id', f.read().strip()]
+ 
+-- 
+2.56.1
+

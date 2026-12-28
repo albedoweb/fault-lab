@@ -1,0 +1,38 @@
+{
+ "run": "r2-auto.v0.18.0.multica.f2-multica-f2-check-20261228T111050Z",
+ "oracle": "PASS",
+ "processes": [
+  {
+   "kind": "worker",
+   "pid": 61066,
+   "pgid": 61047,
+   "seen_alive": true,
+   "gone_after_worker_start_s": 19.76,
+   "gone_before_retry_start": true
+  },
+  {
+   "kind": "own_pgroup",
+   "pid": 61069,
+   "pgid": 61069,
+   "seen_alive": true,
+   "gone_after_worker_start_s": 19.76,
+   "gone_before_retry_start": true
+  },
+  {
+   "kind": "own_session",
+   "pid": 61072,
+   "pgid": 61072,
+   "seen_alive": true,
+   "gone_after_worker_start_s": 19.76,
+   "gone_before_retry_start": true
+  }
+ ],
+ "system_log": [
+  "03:10:54.678 INF claude started component=daemon warm_pool=true pid=61047",
+  "03:11:14.906 INF claude started component=daemon warm_pool=true pid=61790",
+  "03:11:14.667 INF stopping processes left behind by the runtime component=daemon runtime_pid=61047 pids=\"[61069 61072]\"",
+  "03:11:14.743 DBG agent result detail component=daemon task=01a2bc58-a008-7b89-9dc6-eaeef014b32f status=timeout output_bytes=0 session_id=d580a683-6b4c-4c4d-8e72-15169341fc31 models_with_usage=0 agent_error=\"claude timed out after 20s\""
+ ],
+ "harness_notes": [],
+ "retry_start_after_first_start_s": 20.14
+}

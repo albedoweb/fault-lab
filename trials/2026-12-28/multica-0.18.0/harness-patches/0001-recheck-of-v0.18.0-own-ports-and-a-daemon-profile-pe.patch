@@ -1,0 +1,74 @@
+Subject: [PATCH 1/2] recheck of v0.18.0: own ports and a daemon profile per
+ run
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+---
+ adapters/multica/adapter.py | 26 +++++++++++++++++++++++++-
+ recheck/installs.py         |  2 +-
+ 2 files changed, 26 insertions(+), 2 deletions(-)
+
+diff --git a/adapters/multica/adapter.py b/adapters/multica/adapter.py
+index 35451e89..39c351ad 100644
+--- a/adapters/multica/adapter.py
++++ b/adapters/multica/adapter.py
+@@ -198,6 +198,7 @@ class Multica:
+         wsroot = os.path.join(self.run_dir, 'mul-workspaces')
+         os.makedirs(wsroot, exist_ok=True)
+         dlog = open(os.path.join(self.run_dir, 'daemon.log'), 'w')
++        profile_flags = self._own_profile()
+         de = self._cli_env({
+             'MULTICA_CLAUDE_PATH': os.path.join(HERE, 'claude'),
+             'FW_RUN_DIR': self.run_dir, 'FW_WORKSPACE': self.workspace, 'FW_MULTICA_CLI': self.cli,
+@@ -207,12 +208,35 @@ class Multica:
+             self.start_fake_model()
+             de.update(self.real_claude_env())
+         d = subprocess.Popen([self.cli, 'daemon', 'start', '--foreground', '--no-auto-update', '--no-auto-reload',
+-                              '--workspaces-root', wsroot, '--poll-interval', '2s'] + self.daemon_flags,
++                              '--workspaces-root', wsroot, '--poll-interval', '2s'] + profile_flags + self.daemon_flags,
+                              env=de, stdout=dlog, stderr=dlog, start_new_session=True)
+         self.procs.append({'name': 'daemon', 'pid': d.pid, 'pgid': d.pid})
+         self._daemon = d
+         self._wait(lambda: self._runtime_online(), 30, 'runtime online')
+ 
++    def _own_profile(self):
++        """A daemon profile of this run, so that its health port (19515 + sum of the name's bytes % 1000) is free and no
++        other run's. The config and the daemon id are those of the lab's default profile; a daemon restart reuses it."""
++        record = os.path.join(self.run_dir, 'daemon_profile.json')
++        base = os.path.join(self.home, '.multica')
++        if os.path.exists(record):
++            with open(record) as f:
++                name = json.load(f)['profile']
++        else:
++            while True:
++                name = 'fl' + ''.join(secrets.choice('abcdefghijklmnopqrstuvwxyz') for _ in range(6))
++                port = 19515 + sum(name.encode()) % 1000
++                r = subprocess.run(['lsof', '-nP', '-iTCP:%d' % port, '-sTCP:LISTEN'], capture_output=True, text=True)
++                if not r.stdout.strip():
++                    break
++            d = os.path.join(base, 'profiles', name)
++            os.makedirs(d)
++            shutil.copy(os.path.join(base, 'config.json'), os.path.join(d, 'config.json'))
++            with open(record, 'w') as f:
++                json.dump({'profile': name, 'health_port': port}, f)
++        with open(os.path.join(base, 'daemon.id')) as f:
++            return ['--profile', name, '--daemon-id', f.read().strip()]
++
+     def real_claude_env(self):
+         """Environment that points the real binary at the fake endpoint: loopback base URL, a dummy key (never a real one),
+         its own config folder in the run folder, and no telemetry, update or other non-essential traffic."""
+diff --git a/recheck/installs.py b/recheck/installs.py
+index 4db41fea..3d7dc1d4 100644
+--- a/recheck/installs.py
++++ b/recheck/installs.py
+@@ -14,7 +14,7 @@ REPOS = {'Multica': 'https://github.com/multica-ai/multica',
+          'Hermes Agent': 'https://github.com/NousResearch/hermes-agent',
+          'oh-my-hermes': 'https://github.com/rlaope/oh-my-hermes'}
+ PG_PACKAGE = '@embedded-postgres/darwin-arm64@17.12.0-beta.19'
+-PORTS = {'multica': '18580', 'pg': '15932', 'multica_fake': '18572', 'hermes': '19171', 'hermes_dag': '19172',
++PORTS = {'multica': '18680', 'pg': '16032', 'multica_fake': '18672', 'hermes': '19171', 'hermes_dag': '19172',
+          'openworker': '19151', 'paperclip': '18610', 'paperclip_pg': '18629'}
+ 
+ 
+-- 
+2.56.1
+
