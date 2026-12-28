@@ -1,6 +1,7 @@
 """pages.py: the HTML of every page of the site. The words and numbers come from the data files, the look from look/ and the drawings."""
 import html
 import json
+import os
 import re
 
 import build
@@ -256,6 +257,24 @@ def finding(r, names):
                 ''.join('<th scope="col">%s</th>' % h for h in ('Date', 'Version', 'Kind of run', 'Result', 'Records')), rows))
 
 
+def old_worker(mine_cells):
+    """One paragraph with the counts of `system_stopped` in cells.json; empty for a system without such cells."""
+    with open(os.path.join(build.HERE, 'cells.json'), encoding='utf-8') as f:
+        cells = [c for c in json.load(f) if 'system_stopped' in c and c['system'] in mine_cells]
+    total = sum(len(c['runs']) for c in cells)
+    if not total:
+        return ''
+    n = sum(c['system_stopped'] for c in cells)
+    head = '<div class="text"><p class="kinds"><b>Old worker that could come back late</b> (added Dec 28, 2026): '
+    if n:
+        text = ('the system stopped it itself in %d of %d runs, at the time limit I had set. That is a pass of the system. The '
+                'squares of these tests still read “No result”, because a late report or write was never tried.' % (n, total))
+    else:
+        text = ('in %d runs without a result, the records do not show that the system stopped the old worker. They are not '
+                'counted as passes.' % total)
+    return head + text + '</p></div>'
+
+
 def system_page(s, setup_note, rows):
     path = 'systems/%s/' % s['slug']
     cells = squares.load()
@@ -272,7 +291,7 @@ def system_page(s, setup_note, rows):
         n = sum(1 for c in cells if mine(c) and c['g'] == fid)
         if n:
             out.append('<div class="fam"><h3>%s <span>%d</span></h3>%s</div>' % (e(name), n, squares.strip(cells, lambda c, g=fid: mine(c) and c['g'] == g, build.FILES)))
-    out += ['</div>', tests_table(s, rows), '</section>', '<section class="part"><h2>Findings</h2>']
+    out += ['</div>', old_worker({k for k, name in squares.SYSTEM_NAME.items() if name == s['name']}), tests_table(s, rows), '</section>', '<section class="part"><h2>Findings</h2>']
     found = [r for r in rows if r['system'] == s['name']]
     out += [KINDS] + [finding(r, names) for r in found] if found else ['<p class="none">No public report from these tests.</p>']
     out += ['</section>', '<section class="part"><h2>What the docs say</h2>',

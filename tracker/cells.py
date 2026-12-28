@@ -97,6 +97,9 @@ NOTES = {
 }
 
 
+SYSTEM_NAMES = {'paperclip': 'Paperclip', 'multica': 'Multica'}
+
+
 def lines(*path):
     with open(os.path.join(REPO, *path)) as f:
         return [json.loads(x) for x in f if x.strip()]
@@ -114,6 +117,27 @@ def published_round2():
             promise = re.match(r'\*\*(broken|not promised|opt-in)\*\*', c[5])
             out[m.group(1)] = (c[2], c[4].replace('*', ''), promise.group(1) if promise else None)
     return out
+
+
+def stopped_by_system(records):
+    """Runs of an "old worker comes back late" test in which the system's own run record says that the system ended the
+    first attempt of B, and my harness sent no kill. A record that only marks a run as failed does not show that."""
+    n = 0
+    for r in records:
+        folder = os.path.join(REPO, r['evidence'])
+        with open(os.path.join(folder, 'status.json')) as f:
+            first = json.load(f)['runs']['B']
+        first = min(first, key=lambda run: run.get('createdAt') or run.get('created_at') or '')
+        mine = [x for x in lines(r['evidence'], 'ledger.jsonl') if x.get('event') in ('coordinator_stop', 'supervisor_killed')]
+        n += first.get('status') == 'timed_out' and not mine
+    return n
+
+
+# the note of such a cell goes on with what the records show (added Dec 28, 2026)
+STOPPED_IT = (' Added Dec 28, 2026: in %d of %d runs the record of %s shows that it stopped the old worker itself, at the time '
+              'limit I had set: a pass of %s.')
+NOT_SHOWN = (' Added Dec 28, 2026: the records of these %d runs do not show that %s stopped the old worker, so they stay '
+             'without a result.')
 
 
 def entry(rnd, cell, role, records, verdicts, promise=None):
@@ -162,7 +186,12 @@ def cells():
     for cell, recs in groups.items():
         role, _, promise = published[cell]
         role = {'baseline': 'control', 'supplementary': 'extra'}.get(role, role)
-        out.append(entry(2, cell, role, recs, [r['verdict'] for r in recs], promise))
+        e = entry(2, cell, role, recs, [r['verdict'] for r in recs], promise)
+        if e['fault'] in ('F12a', 'F12b') and e['result'] == 'no result':
+            n, total, name = stopped_by_system(recs), len(recs), SYSTEM_NAMES[e['system']]
+            e['system_stopped'] = n
+            e['note'] += STOPPED_IT % (n, total, name, name) if n else NOT_SHOWN % (total, name)
+        out.append(e)
     return out
 
 

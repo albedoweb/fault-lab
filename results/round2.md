@@ -173,6 +173,10 @@ The runner accepts a registered INCONCLUSIVE only if the run folder shows the re
 
 For the two Multica cells the PREREG wording is "old agent stopped before the late call; rejection not tested"; see note 5 (no daemon log in the folders). Not exercised means the question (does a late call get rejected) was not asked, not that the system passed it. The comparison with round 1 (two live workers, I3) is in section 4.6.
 
+**Added December 28, 2026. Who stopped the old worker in these 12 runs.** No verdict and no table above is changed.
+- `pc.f12a.group`, `pc.f12b.group`, 6 runs: Paperclip stopped it. Its own record of B's first run reads `timed_out`, "Timed out after 8s", signal SIGTERM (`status.json`), and my harness sent no signal (`ledger.jsonl`). That is a pass of Paperclip, 6 of 6, with the time limit I had set (`timeoutSec` 8; by default there is none). The late call or write was never tried, so these stay NOT EXERCISED for that question.
+- `mul.f12a`, `mul.f12b`, 6 runs: not shown. I killed the daemon's process group; the old worker was in another one. It wrote no end line and made no late call, but no record says what stopped it. Multica's record marks the run `failed`, `runtime_recovery`, which does not show a stop. These stay NOT EXERCISED, and are not counted as passes.
+
 ### 4.5 Paperclip F7 and F17: the run says `failed`, the issue says `done`
 
 | Cell | Run | B run record (Paperclip) | B issue | A, C, D runs | Claim at the end |
