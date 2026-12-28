@@ -9,18 +9,21 @@ import table, verdict
 COUNTED = pathlib.Path(__file__).resolve().parent.parent / 'counted'
 WORDS = ['kept', 'broken', 'no_retry', 'no_end', 'unexplained', 'not_usable', 'not_checkable']
 END = ('COMPLETED', 'FAILED', 'TIMED_OUT', 'TERMINATED')
-REPORTED = ('COMPLETED', 'FAILED', 'FAILED_WITH_TERMINAL_ERROR')  # states that a worker's own report gives a task
 
 
 def kill_not_landed(k):
-    """'' or why the kill did not land as planned. Reads nothing that the system did after the kill."""
+    """'' or why the kill did not land as planned. Nothing that Conductor does after the kill can make a run unusable."""
     if not (k and 'state' in k and 'server_after' in k):
         return 'no kill'
     before, after = k['server_before']['tasks'], k['server_after']['tasks']
     answered = [r for r in k['bank_before']['requests'] if r['what'] == 'seen']
-    if not (answered and len(before) == 1 and before[0]['status'] == 'IN_PROGRESS'
-            and after and after[0]['status'] not in REPORTED):
+    if not (answered and len(before) == 1 and before[0]['status'] == 'IN_PROGRESS'):  # both read before the kill
         return 'the kill was not between the answer and the report'
+    # server_after is used for one thing: did the worker's report get in before it died? Then the planned fault (a kill
+    # between the payment and the report) did not land. Only the worker can know the charge id the bank gave it, so a
+    # task that carries it was reported by the worker. A state or a task that Conductor makes by itself does not count.
+    if any((t.get('outputData') or {}).get('chargeId') for t in after if t.get('taskId') == before[0].get('taskId')):
+        return 'the report got in before the kill: the planned fault did not land'
     if verdict.dead_caller(k):
         return verdict.dead_caller(k)
     if not (k['state']['ExitCode'] == 137 and not k['state']['OOMKilled']):

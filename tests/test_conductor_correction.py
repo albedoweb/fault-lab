@@ -100,8 +100,26 @@ class Correction(unittest.TestCase):
         after = rec['kill']['server_after']['tasks']
         after[0]['status'] = 'TIMED_OUT'
         self.assertEqual(new.judge(rec)[0], 'no_retry')
-        after[0]['status'] = 'COMPLETED'  # the report got in before the kill
+        for state in ('COMPLETED', 'FAILED', 'CANCELED', 'SKIPPED'):
+            after[0]['status'] = state
+            self.assertEqual(new.judge(rec)[0], 'no_retry', state)
+        del after[:]  # Conductor shows no task at all: still counted
+        self.assertEqual(new.judge(rec)[0], 'no_retry')
+
+    def test_a_report_that_got_in_means_the_fault_did_not_land(self):
+        rec = record('doc-kill-1')
+        after = rec['kill']['server_after']['tasks'][0]
+        after['status'], after['outputData'] = 'COMPLETED', {'chargeId': 'ch_1', 'status': 'charged'}
         self.assertEqual(new.judge(rec)[0], 'not_usable')
+
+    def test_conductor_kept_it_and_did_not_retry_is_counted(self):
+        rec = no_retry(record('doc-kill-1'))
+        rec['workflow']['status'] = 'COMPLETED'
+        rec['workflow']['tasks'][0]['status'] = 'COMPLETED'
+        rec['kill']['server_after']['tasks'][0]['status'] = 'COMPLETED'
+        row, counts = printed('doc-kill-1', rec)
+        self.assertRegex(row, r'-> no_retry .*payments: 1')
+        self.assertIn('no_retry 1,', counts)
 
 
 if __name__ == '__main__':

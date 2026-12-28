@@ -4,7 +4,7 @@ Designer, December 27, 2026. Everything in this document is a trial; the counted
 
 ## The sentence
 > In N of N usable runs a worker built from the `charge_payment` worker example on the Best Practices page of Conductor's documentation (v3.34.12, key = workflow id + task id, the task id handed in by `${CPEWF_TASK_ID}`, the settings that page recommends for an API call; workflow schema version 2)
-> was killed after our toy bank had taken the payment and before the worker reported it. Conductor gave the task out again, as it promises, and the bank recorded [two payments | one payment] for one order.
+> was killed after our toy bank had taken the payment and before the worker reported it. Conductor gave the task out again, as it promises [true by construction of our rule, added Dec 28], and the bank recorded [two payments | one payment] for one order.
 > With the only change that the key is workflow id + task reference name, the bank recorded [one payment | two payments] in N of N usable runs (each arm has its own N). Without a kill both keys paid once.
 > Two other pages of the same version say that the key must survive a retry, and another example in the documentation uses such a key.
 > The bank remembers a key and returns the first payment when the key comes again; we checked this at the start and at the end of every run. One Mac, bank, server and worker each in its own container, one worker program at a time, written by us, no real payment.
