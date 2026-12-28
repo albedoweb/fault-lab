@@ -29,7 +29,7 @@ What the faults are:
   children that had left the worker's process group ran on beside the retry; the worker itself and the plain child were stopped.
   `child_stop.json` in each F2 folder says which process ended when.
 - **`pm.f16`:** the worker's runtime is killed and its shell command stays. The command was still alive at the end of the watch
-  (271, 271 and 34 s), past its 30 s limit.
+  (270, 270 and 32 s after B started), past its 30 s limit.
 - **`pm.f19.retry`:** `retry(2)` promises more attempts after a failure. B was started once, three starts were expected.
 - **`pc.f16.limit`, `pc.f17.limit`:** the server is killed (SIGKILL) and started again while B runs with a 20 s limit. In F16 B
   hangs and was still alive after 1000, 459 and 459 s; in F17 it finishes by itself after 75 s (37 s allowed, with grace).

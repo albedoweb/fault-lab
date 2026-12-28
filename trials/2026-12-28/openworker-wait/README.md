@@ -21,7 +21,7 @@ lead waits only for the agent that is not finished? It does. The report was wron
 
 "Held" is the time from the lead's `team_wait_agent` call to the start of its next turn, from `host/events.jsonl`. The counts
 are in `run.json`, under `wait_summary`. In every run the first wait lists A and B and ends when A finishes, after less
-than 1 s; for the repaired lead the column shows the waits after that one. All runs have the verdict PASS: the child did nothing before the answer.
+than 1 s; for the repaired lead the column shows the three waits for B; the later waits for C and D took 2.5 to 2.8 s. All runs have the verdict PASS: the child did nothing before the answer.
 
 ## Command
 

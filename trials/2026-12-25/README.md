@@ -18,8 +18,9 @@ Newest releases on that day. A few runs show that something happened; they are n
   supervisor's check for stale leases (every 22 s for a shell step) falls due during the stop. So a short stop often does nothing.
   Running a step again after its lease ran out can be called the design; the point is that the worker was alive and its work was done.
   The stop is `SIGSTOP`. It is not a laptop sleep and not a container pause, and nothing is claimed about those.
-- **Paperclip.** Only the `process` adapter. Not shown for `claude_local` or any other adapter. The steps after this one were not
-  held up in the first check, because the worker marks its own issue as done; what is wrong is the state of the run.
+- **Paperclip.** Only the `process` adapter. Not shown for `claude_local` or any other adapter. The steps after this one did not
+  wait for B's background program to end, because the worker marks its own issue as done; in one run of the first check D started only
+  after 35 s, and I do not know why. What is wrong is the state of the run.
 - In the first check the background program was in a session of its own, so the time limit did not stop it: the run ended after about
   182 s, still as `timed_out`. In the second check it was in the worker's process group and was killed at 60 s.
 
@@ -31,7 +32,7 @@ A second worker got the claim and tried to break it: [`SECOND-CHECK.md`](SECOND-
 - "15 s is safe" was wrong. It was the moment of the stop; 8 s is enough at another moment.
 - For Paperclip an ordinary `nohup ... &` is enough; no separate session is needed.
 
-It made four more kinds of run that are not in the table. `groupwake`: the tester woke the agent a second time while the first run was
+It made more kinds of run. `groupwake` is one of the three `nohup` runs of the table; `nodone` and the failed driver start are not in the table. In `groupwake` the tester woke the agent a second time while the first run was
 open; the second start of B there is the tester's. `nodone`, one run and one control: the worker does not mark its issue as done. The
 worker is started several times in the control too, so those repeats are not evidence of this failure. `run-085055` is a failed start of the
 driver.

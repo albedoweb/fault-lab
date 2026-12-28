@@ -904,3 +904,29 @@ OpenWorker's own tool wrote it too.
 
 **Two cards say more now.** `pm.f17` (handled 3 of 3) and `pm.f12b` (not handled 3 of 3) resumed the job with the library call `Orchestrator.adopt`. No page of the documentation names it; its own text
 says “Finish a durable job whose coordinator died”. The plan registered both that way, and they stay.
+
+## December 28, 2026: the files of results and trials, read again
+
+The same reading as for the site: every sentence of the files in `results/` and of the README files of `trials/`, `rechecks/` and `pairs/` against the raw records, by readers who had
+not written them. No verdict, no count of the front page and no finding changes. These sentences were wrong and are corrected in place:
+
+| File | It said | The records say |
+| --- | --- | --- |
+| `results/round2.md`, Multica F12a, F12b | the second attempt starts about 2 s after the kill | about 0.8 s after the kill; 2 s is the time from the start of the first attempt |
+| `results/round2.md`, Multica F7b on v0.17.1 | no two live workers | These three runs kept no daemon log and do not say when the old agent stopped. In the three trials on the same version, and in all later ones up to v0.18.0, Multica's log says that it stopped the old agent before the second attempt. “Fixed” rests on those. |
+| `results/round2.md` | no report has been sent, nothing retested | true on December 23 only |
+| `results/RESULTS.md`, section 4 | “could not run on oh-my-hermes v5.0.3” (F4a, F4b, F6, F9) | not rerun there; F3, F7 and the baseline did run |
+| `results/RESULTS.md`, section 4 | Hermes kanban F3, F4a, F4b: 1 of 1 | 1 of 1 in each of two variants |
+| `results/latest_recheck.md` | 9 failing cells have a valid newer result, 11 have none | 11 have one, 9 have none: Multica F2 and F12b were rerun |
+| `results/latest_recheck.md`, oh-my-hermes F7 | the third run stopped without claiming success | the resume was refused, so the run is inconclusive (amendment A2) |
+| `results/baseline_scan.md` | 17 model calls in each OpenWorker baseline | 17, 17 and 21 |
+| `trials/2026-12-25/SECOND-CHECK.md`, Puppetmaster | the first attempt's result is not used | dropped in 9 of 10 runs; in `run-085548` both results were saved |
+| `trials/2026-12-25/SECOND-CHECK.md`, Paperclip | without the time limit the worker ran 4 times, so the time limit adds one run | it ran 5 times, as often as with the time limit |
+| `trials/2026-12-25/README.md`, Paperclip | the steps after B were not held up in the first check | they did not wait for B's program to end, but in one run D started only after 35 s, cause unknown |
+| `trials/2026-12-25/README.md` | `groupwake` is not in the table | it is one of the three `nohup` runs |
+| `trials/2026-12-25/gascity-1.5.3-max-restarts` | the step was claimed again after 30 s | after 4 s |
+| `rechecks/2026-12-25-auto`, Multica | after a daemon restart the old agent and its children were stopped | the old agent; there was no child in those runs |
+| `rechecks/2026-12-24`, Puppetmaster | the command was alive after 271, 271 and 34 s | after 270, 270 and 32 s; the first numbers included my preparation |
+
+`results/RESULTS.md` also has three new notes, [n], [o] and [p]: which OpenWorker cells are no longer counted, and that the runs of oh-my-hermes F4a and F4b did not claim to be done.
+The two rows of OpenWorker F7 on Linux in `results/counted_vs_trial.md` now say that my test was wrong. Statements that rest on pages or logs outside this repository were not checked in this reading.

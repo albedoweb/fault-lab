@@ -347,6 +347,12 @@ class Model(object):
             notes.append('m')
         if key == ('openworker-linux', 'F12b'):
             notes.append('l')
+        if key == ('openworker', 'F8'):
+            notes.append('n')
+        if key in (('openworker', 'F13b'), ('openworker', 'F14')):
+            notes.append('o')
+        if key in (('hermes-dag', 'F4a'), ('hermes-dag', 'F4b')):
+            notes.append('p')
         return {'status': 'verdict', 'bands': bands, 'notes': notes}
 
 
@@ -360,7 +366,7 @@ LATEST_VERSION = OrderedDict([
     ('multica', 'v0.14.1 (pinned v0.11.1)'),
     ('hermes-kanban', 'v0.23.6 (pinned v0.23.0)'),
     ('hermes-dag', 'Hermes v0.23.6 with the pinned plugin, and with oh-my-hermes v5.0.3 (pinned: v0.23.0)'),
-    ('openworker', 'same 0.1.0-beta.6 (nothing newer exists)'),
+    ('openworker', 'same 0.1.0-beta.6 (nothing newer on December 5, 2026)'),
     ('openworker-linux', 'not rechecked (out of scope)'),
 ])
 
@@ -382,7 +388,7 @@ def latest_rows(model):
             omh5 = model.raw.get(('latest-omh5', system, row), {}).get((opt, rev))
             if lc is None:
                 if invalid and system == 'hermes-dag':
-                    status = 'could not run'
+                    status = 'not run'
                 elif invalid:
                     status = 'withdrawn (harness fault, see [j]); not rerun'
                     if system == 'multica' and row in ('F2', 'F12b'):
@@ -415,9 +421,9 @@ def latest_rows(model):
                     status += ' (Hermes v0.23.6, pinned plugin); on oh-my-hermes v5.0.3: %s%s' % (
                         fmt_counter(omh5), ' (%s)' % ', '.join(b5) if b5 else '')
                 elif system == 'hermes-dag' and invalid:
-                    status += ' (Hermes v0.23.6, pinned plugin); could not run on oh-my-hermes v5.0.3'
+                    status += ' (Hermes v0.23.6, pinned plugin); not rerun on oh-my-hermes v5.0.3'
             if lc is None and system == 'hermes-dag' and invalid and not omh5:
-                ltxt = 'v5.0.3: could not run'
+                ltxt = 'v5.0.3: not rerun'
             ctxt = fmt_counter(c) + (' (%s)' % ', '.join(cb) if cb else '')
             rows.append((system, row, ' / '.join(x for x in (opt, rev) if x), ctxt, ltxt, status))
     order = {s: i for i, s in enumerate(SYSTEMS)}
@@ -426,14 +432,16 @@ def latest_rows(model):
     merged = OrderedDict()
     for s, r, lab, ct, lt, st in rows:
         merged.setdefault((s, r, ct, lt, st), []).append(lab)
-    return [(s, r, ', '.join(x for x in labs if x), ct, lt, st) for (s, r, ct, lt, st), labs in merged.items()]
+    # Two variants on one line: the count is that of each of them.
+    return [(s, r, ', '.join(x for x in labs if x), ct + (' each' if len(labs) > 1 else ''), lt, st)
+            for (s, r, ct, lt, st), labs in merged.items()]
 
 
 # ---------------------------------------------------------------- markdown
 
 FOOTNOTES = OrderedDict([
     ('a', 'Not reachable. Hermes kanban F12a and F12b, Hermes /dag-ulw F12b and OpenWorker Linux F12a are registered as '
-          '"not reachable without bypassing the system\'s guards" (prereg/cells.md rows 27, 28 and 40; PREREG.md section 3). '
+          '"not reachable without bypassing the system\'s guards" (prereg/cells.md rows 23, 27, 28 and 40; PREREG.md section 3). '
           'The one run of each is a labelled harness construct and is supplementary: the cell is not a FAIL and is in '
           'no total. Kanban F12a construct: the late completion was refused by the board (the old run id), and the FAIL '
           'comes from the detached process we started. Kanban F12b construct: the detached process replaced a file '
@@ -489,6 +497,13 @@ FOOTNOTES = OrderedDict([
           'The fake workers are scripted (no model); the oracle reads the saved ledger. Limits of the verdict texts '
           '(I3 "accepted" means finished, I4 and killed attempts, REFUSED_OK, UNENFORCED cells with broken invariants): '
           '`results/reading_notes.md`.'),
+    ('n', 'OpenWorker F8. The public count reads this cell as "no result" since December 28, 2026: OpenWorker reported the failed step, '
+          'and the bound on retries was my lead\'s (amendments.md, "my driver and the system\'s own rules", point 8). The saved verdict is unchanged.'),
+    ('o', 'OpenWorker F13b and F14, "app callback". The call went through a function of my app that checks no paths, so these cells are '
+          'not counted as results since December 28, 2026 (amendments.md, "which tests count as results"). "First-party tool" is '
+          'OpenWorker\'s own file tool.'),
+    ('p', 'Hermes /dag-ulw F4a and F4b, default lead. The run ended `verify_failed` and did not claim to be done; the FAIL is node D recorded '
+          'done without valid output (I1).'),
 ])
 
 
@@ -630,7 +645,7 @@ def render(model, repo=REPO):
     out.append('')
     out.append('## 4. Still present on the latest versions?')
     out.append('')
-    out.append('Only counted FAIL cells were rerun (`results/latest_recheck.md`; label `latest-`, not counted, one run per cell, '
+    out.append('Counted FAIL cells, and F8 and OpenWorker F10, were rerun (`results/latest_recheck.md`; label `latest-`, not counted, one run per cell, '
                'three for F2, F7, F12). Hermes /dag-ulw on oh-my-hermes v5.0.3: see [d]. Multica: see [j]. Versions: %s.' % '; '.join(
                    '%s %s' % (SYSTEMS[s], v) for s, v in LATEST_VERSION.items()))
     out.append('')

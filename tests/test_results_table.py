@@ -129,15 +129,15 @@ class LatestInvalid(unittest.TestCase):
         self.assertNotIn(('latest', 'hermes-dag', 'F3'), m.raw)
         rows = bt.latest_rows(m)
         self.assertEqual(len(rows), 1)
-        self.assertIn('could not run', rows[0][5])
-        self.assertEqual(rows[0][4], 'v5.0.3: could not run')
+        self.assertEqual(rows[0][5], 'not run')
+        self.assertEqual(rows[0][4], 'v5.0.3: not rerun')
 
     def test_pinomh_runs_are_valid(self):
         m = model_of({'counted-hd-f3': 'FAIL', 'latest-hermes-dag-f3': 'PASS', 'latest-hermes-dag-pinomh-f3': 'FAIL'})
         rows = bt.latest_rows(m)
         self.assertEqual(len(rows), 1)
         self.assertTrue(rows[0][5].startswith('still present'))
-        self.assertIn('could not run on oh-my-hermes v5.0.3', rows[0][5])
+        self.assertIn('not rerun on oh-my-hermes v5.0.3', rows[0][5])
 
     def test_not_rechecked_and_not_reproduced(self):
         m = model_of({'counted-multica-f2-check': 'FAIL', 'counted-multica-f12a-check': 'FAIL',

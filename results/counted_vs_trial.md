@@ -175,8 +175,8 @@ FAIL that the registration does not count as the cell's result (D1). Of the 2 DI
 | `openworker:f12a-stamp-linux` | INCONCLUSIVE | INCONCLUSIVE (`trial-ow-linux-f12a-stamp-20261205T030323Z`) | MATCH | Registered "not reachable"; INCONCLUSIVE is that result. |
 | `openworker:f12b-stamp-linux` | FAIL 3/3 | FAIL (`trial-ow-linux-f12b-stamp-20261205T030232Z`); all trials: FAIL 3 | MATCH |  |
 | `openworker:f2-stamp-linux` | FAIL 3/3 | FAIL (`trial-ow-linux-f2-stamp-20261205T030021Z`); all trials: FAIL 3 | MATCH |  |
-| `openworker:f7-stamp-linux-docs` | REFUSED_OK 3/3 | REFUSED_OK (`trial-ow-linux-f7-stamp-20261205T030850Z`); all trials: REFUSED_OK 3 | MATCH |  |
-| `openworker:f7-stamp-linux-none` | REFUSED_OK | REFUSED_OK (`trial-ow-linux-f7-stamp-rec-none-20261205T031121Z`) | MATCH |  |
+| `openworker:f7-stamp-linux-docs` | REFUSED_OK 3/3 | REFUSED_OK (`trial-ow-linux-f7-stamp-20261205T030850Z`); all trials: REFUSED_OK 3 | MATCH | Invalid: my app did not give the key back after the restart (`amendments.md`, December 28, 2026). |
+| `openworker:f7-stamp-linux-none` | REFUSED_OK | REFUSED_OK (`trial-ow-linux-f7-stamp-rec-none-20261205T031121Z`) | MATCH | Invalid: my app did not give the key back after the restart (`amendments.md`, December 28, 2026). |
 
 ## Explanations
 

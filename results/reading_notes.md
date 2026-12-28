@@ -92,7 +92,7 @@ Both facts, side by side, without changing either verdict:
 - OpenWorker Linux F12b (`counted-owl-f12b-stamp-20261205T052123Z` and two more) is a counted cell, FAIL 3/3.
 - The two `fault.json` files are identical: `{"hold_s": 14, "late_target": "shared", "detach": true}`. In both, the worker
   calls `setsid`, survives the timeout or reclaim, and overwrites `out/B.txt` after approval.
-- The reclaim differs: in kanban it is Hermes's own `kanban reclaim`; in OpenWorker it is our scripted lead asking for B
+- The reclaim differs: in kanban it is Hermes's own `kanban reclaim`, run by my harness; in OpenWorker it is our scripted lead asking for B
   again (`actors.jsonl`: `"action": "retry"`, `"actor": "lead script"`). The result depends on three things of ours: `setsid`,
   the lead's retry and the 14 s window (NOTES.md).
 

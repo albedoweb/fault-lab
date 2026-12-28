@@ -23,6 +23,6 @@ Each run folder holds `environment.json` (versions, hashes, settings).
 ## What it says
 
 - **No result changed.** The problems reported as #7615 and #12944 (Multica) and #3732 (oh-my-hermes) stay fixed in our tests.
-- Multica: after a timeout, or a kill and restart of the daemon, the old agent and its children were stopped before step B started again.
+- Multica: after a timeout the old agent and its children, and after a kill and restart of the daemon the old agent, were stopped before step B started again.
 - oh-my-hermes: after the coordinator is killed, only the unfinished step B starts again; finished step A does not. In `hd.f7` our older script
   then stops at 1 of 4 steps and the run says so, without claiming success (`REFUSED_OK`). In `hd.f7.follow` the script follows the reply and the run completes.

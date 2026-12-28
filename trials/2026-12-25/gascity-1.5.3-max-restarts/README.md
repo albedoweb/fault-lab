@@ -52,7 +52,7 @@ that was already older than 25 s took the step and died at once.
 ## What Gas City said
 
 - The step is `in_progress` in the last copy of the bead store in all three runs. In `die2` it was not so all the time: at 23:59:03 UTC Gas City
-  had set it back to `open`, and 30 s later it was claimed again.
+  had set it back to `open`, and 4 s later it was claimed again.
 - `die2` has one event `session.stranded`: a pool session "terminated without clean drain; 1 in-progress work bead(s) stranded",
   and the bead it names is B. It also has one `execution.step_stalled`, about the workflow root, which the other worker held.
 - The supervisor output has lines like "cleaning dead runtime session" (`supervisor.excerpt.log`).

@@ -55,7 +55,7 @@ Reading the table:
 - `status.json` is what the adapter chose to save. A failure the adapter does not read (for example a log line, or a
   retry that the system hides in a field not saved) would not appear. The scan found nothing, not "nothing happened".
 - OpenWorker's record has no per-task retry counter; a retry would show only as `outcome_unknown` or an error, or in
-  `team.model_calls` (17 in both counted macOS and Linux baselines, the same number in each, which is consistent but not a proof).
+  `team.model_calls` (17 in the macOS and Linux `stamp` baselines, 21 in the macOS `check` one, which is consistent but not a proof).
 - For Hermes kanban, `runs.<node>` is Hermes's own run table: two rows per node in the `check` and `stamp` variants (the
   worker's `review_requested`, then the reviewer's `completed`), one in `direct`. The scan treats that as normal.
 - The scan did not look at the system logs (`*.log` files are not in the run folders).

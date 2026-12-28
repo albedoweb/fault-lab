@@ -84,7 +84,7 @@ the gateway was killed); F3 **FAIL 1/1** (I1, I2). F4a, F4b, F6 and F9 were not 
 | Cell | Pinned | Latest Hermes, pinned plugin | Verdict |
 | --- | --- | --- | --- |
 | baseline `none` | PASS | PASS (`5/5 done`, verified) | adapter works |
-| F7 (finished-but-unsettled node ran twice, I3) | FAIL 2/3, REFUSED_OK 1/3 | FAIL 3/3 (I3: the oracle text says "accepted"; the node had finished but was not settled, see `results/reading_notes.md`) | still present (the pinned REFUSED_OK run: the system stopped without claiming done and nothing ran twice; a different outcome of the same race, not a fix) |
+| F7 (finished-but-unsettled node ran twice, I3) | FAIL 2/3, INCONCLUSIVE 1/3 | FAIL 3/3 (I3: the oracle text says "accepted"; the node had finished but was not settled, see `results/reading_notes.md`) | still present (in the third pinned run the resume was refused, so recovery was not exercised: amendment A2) |
 | F3 default (no verify) | FAIL 1/1 | FAIL 1/1 (I1, I2; `2/5 done, 2 failed (node C)`) | still present |
 | F4a, F4b default | FAIL 1/1 each | FAIL 1/1 each (I1 on D; `verify_failed`) | still present |
 | F9 default lead | FAIL 1/1 | FAIL 1/1 (I5: rejection marker not delivered) | still present |
@@ -151,15 +151,15 @@ the correction and rerun notes at the top replaced.)
 
 - **Multica v0.14.1:** the latest rows are withdrawn, except F7b and F12a, rerun with the fixed stand-in, one run each:
   I3 still fails (attempt 2 of B started while attempt 1 was live), I7 holds, and the late call is refused with "This task
-  token was rejected and is no longer usable". F12b, F2, F3, F4 and F8 have no valid result on v0.14.1.
+  token was rejected and is no longer usable". F2 and F12b were rerun later (FAIL 3/3 each); F3, F4 and F8 have no valid result on v0.14.1.
 - **`/dag-ulw` on oh-my-hermes v5.0.3** (Hermes v0.23.6): it ran. Baseline PASS 1/1, F7 FAIL 3/3, F3 FAIL 1/1. On the
   pinned plugin with Hermes v0.23.6: F7 FAIL 3/3, F3, F4a, F4b, F9 and F6 FAIL 1/1 each.
 - **Hermes kanban v0.23.6:** F2 FAIL 3/3, as on the pin.
 - **OpenWorker:** the same version (beta.6) again; F3, F4, F5b, F6, F10 reproduced on it, so these are repeats, not
   newer-version results.
-- **Coverage.** Of the failing cells, 9 have a valid result on a newer version and one changed (Multica's late call is now
-  refused). Five OpenWorker rows are the same version again; eleven failing cells have no valid newer result (6 not
-  rechecked, 5 withdrawn).
+- **Coverage.** Of the failing cells, 11 have a valid result on a newer version and one changed (Multica's late call is now
+  refused). Five OpenWorker rows are the same version again; nine failing cells have no valid newer result (6 not
+  rechecked, 3 withdrawn).
 - **Changed behaviour:** Multica: a late call from a replaced run is refused (I7 holds), while the overlap (I3) remains.
   Nothing else changed in a rerun cell. Multica's staged sub-issue change concerns `todo`-created children, which F8 does
   not create.

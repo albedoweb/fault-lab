@@ -55,8 +55,8 @@ write lock; the worker's background renewal is "opportunistic").
 **The command had finished.** With a group stop the command (its own session) keeps running and its effect was there
 before the wake in every group run. It exits 0, and then runs again.
 
-**What the user sees.** `run` prints nothing about it and ends `complete`, exit 0. The first attempt's result is not
-used (one artifact, from attempt 2). The traces: `attempts: 2` in `status`, `task.recovered` (and usually
+**What the user sees.** `run` prints nothing about it and ends `complete`, exit 0. In 9 of 10 re-runs the first attempt's
+result is dropped (one artifact, from attempt 2); in `run-085548` both were saved. The traces: `attempts: 2` in `status`, `task.recovered` (and usually
 `worker.lease_lost`) in `events`, and a first run record left `running` for ever.
 
 **Bug or at-least-once?** The documents promise recovery of stale workers: "Task leases recover stale workers"
@@ -96,7 +96,7 @@ not run.
 - Task not marked done (run `...nodone...110134Z`, 1 run): a new run (`retryOf` = the timed-out one, wake
   `issue_recovery_action_restored`) started 15 s after the kill, then "disposition repair" runs; the worker ran 5 times
   in 7 minutes. **Control** (output redirected, same worker, 1 run `...nodone-control-devnull...114720Z`): the worker ran
-  4 times, all repair runs. So most repeats come from the missing disposition; the timeout adds the one recovery retry.
+  5 times, the first run and 4 repair runs: as many as with the timeout, where the recovery retry took the place of one repair run.
 - Blocking while `running`: an on-demand wake of the same agent started at once (default `maxConcurrentRuns` is 20), so
   "the next heartbeat is blocked" is false by default; it would hold at 1 (not run). That second run failed for my own
   reason (the toy worker refuses a second attempt).
