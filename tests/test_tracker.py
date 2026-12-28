@@ -150,11 +150,13 @@ class Cells(unittest.TestCase):
         self.assertEqual(self.text, cells.text())
 
     def test_counts(self):
-        self.assertEqual([len(self.pick(r)) for r in (1, 2)], [125, 91])
-        self.assertEqual([sum(len(c['runs']) for c in self.pick(r)) for r in (1, 2)], [161, 241])
-        self.assertEqual(len({c['cell'] for c in self.cells}), 216)
+        counted = [[c for c in self.pick(r) if 'kind' not in c] for r in (1, 2)]
+        self.assertEqual([len(x) for x in counted], [125, 91])
+        self.assertEqual([sum(len(c['runs']) for c in x) for x in counted], [161, 241])
+        self.assertEqual([c['cell'] for c in self.cells if 'kind' in c], ['hermes-dag:f%s-skill' % f for f in ('3', '4a', '4b')])
+        self.assertEqual(len({c['cell'] for c in self.cells}), 219)
         runs = [r for c in self.cells for r in c['runs']]
-        self.assertEqual(len(set(runs)), 402)
+        self.assertEqual(len(set(runs)), 411)
         for c in self.cells:
             self.assertEqual(sum(c['outcomes'].values()), len(c['runs']), c['cell'])
             for r in c['runs'] + (c['later'] or {'runs': []})['runs']:
@@ -166,7 +168,7 @@ class Cells(unittest.TestCase):
         want = {k: int(n) for k, n in re.findall(r'([A-Z_]+\*?) (\d+)', line)}
         got = {}
         for c in self.pick(1):
-            if c['role'] != 'not reachable':
+            if c['role'] != 'not reachable' and 'kind' not in c:
                 for v, n in c['verdicts'].items():
                     got[v] = got.get(v, 0) + n
         self.assertEqual(got, want)
@@ -205,7 +207,8 @@ class DriverRules(unittest.TestCase):
             self.assertNotRegex(label, r'lead does what .* tells it', c['cell'])
         for main, extra in (('hermes-dag:f6-declared', 'hermes-dag:f6'), ('hermes-dag:f9-reason', 'hermes-dag:f9'),
                             ('hd.f7.follow', 'hd.f7'), ('openworker:f13b-stamp-fp', 'openworker:f13b-stamp'),
-                            ('openworker:f14-check-fp', 'openworker:f14-check')):
+                            ('openworker:f14-check-fp', 'openworker:f14-check'), ('hermes-dag:f3-skill', 'hermes-dag:f3'),
+                            ('hermes-dag:f4a-skill', 'hermes-dag:f4a'), ('hermes-dag:f4b-skill', 'hermes-dag:f4b')):
             self.assertEqual(self.cells[main]['role'], 'main', main)
             self.assertIn(self.cells[extra]['role'], (cells.OFF_RULE, cells.UNCHECKED), extra)
             self.assertIn(self.cells[extra]['role'], squares.ROLE)
@@ -221,10 +224,22 @@ class DriverRules(unittest.TestCase):
             self.assertIn('FAIL', c['verdicts'], name)  # the old record says what it said
             self.assertTrue(c['runs'] and all(os.path.isdir(os.path.join(REPO, r)) for r in c['runs']), name)
         block, data = squares.block(drawn, '')
-        self.assertIn('data-val="rerun"', block)
-        self.assertIn('Being run again', block)
+        self.assertEqual('data-val="rerun"' in block, bool(cells.RERUN))
+        self.assertEqual('Being run again' in block, bool(cells.RERUN))
         for c in waiting:
             self.assertEqual(squares.runs_phrase(c['cx'], c['c']), squares.RERUN_PHRASE)
+
+    def test_the_later_runs_with_a_lead_that_follows_the_skill(self):
+        """The frozen checker decides; the versions stay apart; the F3 text tells both halves."""
+        for fault, result in (('3', 'not handled'), ('4a', 'handled'), ('4b', 'handled')):
+            c = self.cells['hermes-dag:f%s-skill' % fault]
+            self.assertEqual((c['result'], c['later']['result'], c['kind']), (result, result, 'later run'))
+            self.assertEqual((len(c['runs']), len(c['later']['runs']), c['later']['version']), (3, 3, 'v7.0.0'))
+            for part in ('my script', 'not counted', '4.0.7', 'v7.0.0', 'not added up'):
+                self.assertIn(part, c['note'])
+        note = self.cells['hermes-dag:f3-skill']['note']
+        self.assertIn('before B’s file existed', note)
+        self.assertIn('all four files were valid at the end', note)
 
     def test_two_cells_that_read_handled_for_my_side(self):
         for name in ('hermes-kanban:f6-check', 'openworker:f8-stamp'):
@@ -242,7 +257,7 @@ class Documented(unittest.TestCase):
         self.files = {os.path.relpath(path, build.SITE): text for path, text in build.outputs(build.load())}
 
     def test_the_25_tests_and_their_results(self):
-        self.assertEqual(collections.Counter(self.cells[c]['result'] for c in self.entries), {'not handled': 21, 'warned': 2, 'being run again': 2})
+        self.assertEqual(collections.Counter(self.cells[c]['result'] for c in self.entries), {'not handled': 23, 'warned': 2})
         for cell, d in self.entries.items():
             self.assertEqual(set(d), {'line', 'place', 'harm'}, cell)
             self.assertRegex(d['place'], r'^[\w.-]+/[\w.-]+@[\w.-]+:[^:]+:\d+$', cell)

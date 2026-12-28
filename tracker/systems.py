@@ -55,7 +55,7 @@ def cell(c, rows):
         x['path'].rstrip('/') in {p.rstrip('/') for p in c['runs']} for k in r['checks'] for x in k['runs'] if x['result'] == 'failed')), None)
     version, host = split_version(c['system'], c['version'])
     later = c['later'] and dict(c['later'], runs=[build.FILES + r.rstrip('/') for r in c['later']['runs']])
-    return dict({k: c[k] for k in ('cell', 'round', 'role', 'result', 'outcomes', 'promise', 'note')}, version=version,
+    return dict({k: c[k] for k in ('cell', 'round', 'role', 'result', 'outcomes', 'promise', 'note', 'kind') if k in c}, version=version,
                 platform=PLATFORM[c['platform']], setting=setting(c), later=later, reported=reported and reported['id'], runs=[build.FILES + r.rstrip('/') for r in c['runs']],
                 **{'with': host})
 
@@ -70,7 +70,11 @@ def tested_versions(mine, rows):
     for c in mine:
         version, host = split_version(c['system'], c['version'])
         for r in c['runs']:
-            add(version, host, PLATFORM[c['platform']], run_time(r)[:10], 'round %d' % c['round'])
+            add(version, host, PLATFORM[c['platform']], run_time(r)[:10], 'not counted' if c.get('kind') else 'round %d' % c['round'])
+        later = c['later'] or {}
+        if 'version' in later:  # run on another version
+            for r in later['runs']:
+                add(later['version'], later['with'], PLATFORM[c['platform']], run_time(r)[:10], 'not counted')
     for r in rows:
         for k in r['checks']:
             if k['kind'] != 'counted':

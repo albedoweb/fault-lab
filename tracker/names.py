@@ -41,6 +41,7 @@ REVIEWER = {
     ('openworker', 'check'): 'the lead checks the files after each step',
 }
 OPTION = {
+    ('hermes-dag', 'skill lead'): 'a script of mine that follows the skill\'s text',
     ('hermes-dag', 'default lead'): 'a simple lead of mine; it follows the tool\'s answers, not the skill\'s text',
     ('hermes-dag', 'lead follows the resume reply'): 'the lead follows the answer it gets when it resumes the run',
     ('hermes-dag', 'lead passes reason'): 'the lead writes the reason of the rejection into the repair task',

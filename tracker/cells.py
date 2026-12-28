@@ -5,6 +5,7 @@
     python3 tracker/cells.py --check    # exit 1 if the file is not what the records give
 
 Round 1: the counted runs as `results/build_table.py` reads them (discarded runs out, amendment A2 applied).
+Three cells more are later runs, not counted (SKILL_RUNS).
 Round 2: the runs of the journal `runs/counted_r2_log.jsonl`. Version, platform and fault come from `records/`, the role and
 the promise of a round-2 cell from `results/round2.md`. Nothing is typed in here except NOTES. A cell in INVALID reads "no result": the saved verdicts stay.
 """
@@ -63,11 +64,21 @@ OFF_RULE, UNCHECKED = 'off rule', 'unchecked'
 ROLES = dict.fromkeys(('hermes-dag:f6', 'hermes-dag:f9', 'hermes-dag:f9-replan', 'hermes-dag:f5a-trust', 'hd.f7'), OFF_RULE)
 ROLES.update({'openworker:%s-%s' % (f, lead): UNCHECKED for f in ('f13a', 'f13b', 'f14') for lead in ('stamp', 'check')})
 ROLES['hd.f7.follow'] = 'main'
-# cells that wait for new runs with a lead that follows the skill: no colour of the old run, the old record stays linked
-RERUN = ('hermes-dag:f3', 'hermes-dag:f4a', 'hermes-dag:f4b')
-BEFORE = ('Being run again (Dec 28, 2026): my lead did not follow the text of the skill /dag-ulw in the run made before. '
-          'That run stays linked. In it the result was “not handled”, and ')
-FAILED_CHECK = BEFORE + 'oh-my-hermes itself reported the failed check and claimed no “done”.'
+# cells that wait for new runs: no colour of the old run, the old record stays linked. None at present.
+RERUN = ()
+# The later runs of F3, F4a and F4b with a lead that follows the text of the skill (amendments.md, 2026-12-28). They are
+# not counted in a round. The cell is the version of round 1; the newer version is shown beside it and not added up.
+ROLES.update(dict.fromkeys(('hermes-dag:f3', 'hermes-dag:f4a', 'hermes-dag:f4b'), OFF_RULE))
+SKILL_RUNS = ('trials', '2026-12-28', 'ulw-skill-lead', 'runs')
+SKILL_BEFORE = 'In this run of round 1 my lead had no check step at the start and repaired one step at a time. '
+FAILED_CHECK = SKILL_BEFORE + 'oh-my-hermes itself reported the failed check and claimed no “done”.'
+SKILL_HEAD = 'Later runs of Dec 28, 2026, not counted in round 1. The lead is my script, which follows the text of the skill /dag-ulw. '
+SKILL_VERSIONS = (' oh-my-hermes 4.0.7 on Hermes v0.23.0: 3 runs. v7.0.0 on Hermes v1.1.1: 3 more runs with the same result. The two '
+                  'versions are not added up.')
+BAD_FILE = (' C and D had already been built from B’s bad file when the check step named B. My lead repaired B, C and D once, and all '
+            'four files were valid at the end. Taking C and D is my lead’s reading; the skill’s text does not say it. My check step '
+            'computes the same content as my checker. The checker of round 1 judges B’s file at the end of the run, so it does not '
+            'count this early start; the rule of round 2 would.')
 CALLBACK = ('Corrected on Dec 28, 2026: the access went through a function of my app that checks no paths. OpenWorker\'s guide puts '
             'that check on the app: “Each file handler must constrain both source and destination, reject traversal/absolute paths '
             'and handle symlinks.”')
@@ -76,7 +87,13 @@ NOTES = {
     'hermes-dag:f2': 'All child processes were stopped. The attempt ended after about 181 s, at the command limit of 180 s that Hermes '
                      'has by default. The 20 s that I set bound the inactivity of a child agent, not a running command. Corrected on '
                      'Dec 28, 2026.',
-    'hermes-dag:f3': BEFORE + 'oh-my-hermes claimed no “done”: its run stopped as unverified.',
+    'hermes-dag:f3': SKILL_BEFORE + 'oh-my-hermes claimed no “done”: its run stopped as unverified.',
+    'hermes-dag:f3-skill': SKILL_HEAD + 'C was started on B’s “done” before B’s file existed, and that breaks the rule of no early '
+                           'start. My lead then found the gap and repaired once (B and C): all four files were valid at the end, and '
+                           'the run’s “goal met” was true. My lead checks the files when the run says done, where the skill puts the '
+                           'check; a check after every step was not tested.' + SKILL_VERSIONS,
+    'hermes-dag:f4a-skill': SKILL_HEAD + 'B’s file was cut short.' + BAD_FILE + SKILL_VERSIONS,
+    'hermes-dag:f4b-skill': SKILL_HEAD + 'B’s file had a wrong hash line.' + BAD_FILE + SKILL_VERSIONS,
     'hermes-dag:f4a': FAILED_CHECK,
     'hermes-dag:f4b': FAILED_CHECK,
     'hermes-dag:f5a-trust': 'My lead tried to accept a step that had no handoff file. The skill says to accept a node only after reading '
@@ -203,6 +220,29 @@ def entry(rnd, cell, role, records, verdicts, promise=None):
             'later': None, 'note': NOTES.get(cell) or (UNREACHABLE if first['construct'] else None)}
 
 
+def skill_cells():
+    """One cell for each of F3, F4a, F4b from the later runs in SKILL_RUNS: 4.0.7 is the cell, v7.0.0 its `later`."""
+    got = {}
+    for name in sorted(os.listdir(os.path.join(REPO, *SKILL_RUNS))):
+        evidence = '/'.join(SKILL_RUNS + (name, ''))
+        with open(os.path.join(REPO, evidence, 'run.json')) as f:
+            run = json.load(f)
+        if run['fault'] != 'none':
+            got.setdefault((run['fault'], run['versions']['omh_version']), []).append((evidence, run['oracle']))
+    out = []
+    for fault in ('F3', 'F4a', 'F4b'):
+        old, new = got[(fault, '4.0.7')], got[(fault, '7.0.0')]
+        recs = [{'system': 'hermes-dag', 'version': 'v0.23.0+omh4.0.7', 'platform': 'macos', 'fault': fault, 'reviewer': None,
+                 'option': 'skill lead', 'construct': False, 'class': 'later run', 'evidence': ev} for ev, _ in old]
+        e = entry(1, 'hermes-dag:%s-skill' % fault.lower(), 'main', recs, [v for _, v in old])
+        e['kind'] = 'later run'
+        more = Counter(RESULT[v] for _, v in new)
+        e['later'] = {'result': next(w for w in WORST if more[w]), 'outcomes': dict(more), 'runs': [ev for ev, _ in new],
+                      'version': 'v7.0.0', 'with': 'Hermes v1.1.1'}
+        out.append(e)
+    return out
+
+
 def cells():
     out = []
     records = {r['run_id']: r for r in lines('records', 'round1.jsonl')}
@@ -225,6 +265,7 @@ def cells():
             e['later'] = {'result': next(w for w in WORST if got[w]), 'outcomes': dict(got),
                           'runs': [records[r.run_id]['evidence'] for r in more]}
         out.append(e)
+    out += skill_cells()
     records = {r['run_id']: r for r in lines('records', 'round2.jsonl')}
     published = published_round2()
     unused = (set(NOTES) | set(ROLES) | set(RERUN)) - set(published) - {c['cell'] for c in out}

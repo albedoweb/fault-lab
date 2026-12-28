@@ -74,6 +74,7 @@ def documented():
 # A file that a cell's note points to, shown as a link after the note.
 NOTE_LINKS = {'hermes-dag:f2': 'results/reverdict_i4.md', 'openworker:f10-check': 'amendments.md',
               'openworker:f10-stamp': 'amendments.md', 'openworker:f10-stamp-ap-only': 'amendments.md'}
+NOTE_LINKS.update(dict.fromkeys(['hermes-dag:f%s-skill' % f for f in ('3', '4a', '4b')], 'trials/2026-12-28/ulw-skill-lead/README.md'))
 NOTE_LINKS.update(dict.fromkeys(
     ['hermes-dag:f%s' % f for f in ('3', '4a', '4b', '5a-trust', '6', '9', '9-replan')] + ['hd.f7', 'hd.f7.follow', 'pm.f7.cli', 'pm.f7.wait',
      'hermes-kanban:f6-check', 'openworker:f8-stamp'] +
@@ -102,6 +103,8 @@ def load():
         if c['promise']:
             PROMISE[c['promise']]
             cell['pr'] = c['promise']
+        if c.get('kind'):
+            cell['k'] = c['kind']
         if c['note']:
             cell['n'] = c['note']
         if (c['system'], c['fault']) in OWN_NAME:
@@ -112,11 +115,15 @@ def load():
             cell['d'] = docs[c['cell']]
         if c['later']:
             cell['l'] = {'x': RES_ID[c['later']['result']], 'c': outcomes(c['later']['outcomes']), 'u': c['later']['runs']}
+            if 'version' in c['later']:
+                cell['l']['v'] = '%s with %s' % (c['later']['version'], c['later']['with'])
         cells.append(((order.index(c['fault']), SYSTEM_NAME[c['system']].lower(), c['round'], i), cell))
     return [cell for _, cell in sorted(cells, key=lambda x: x[0])]
 
 
 RERUN_PHRASE = 'Being run again; the run made before stays linked'
+RERUN_HOW = (' “Being run again”: my side broke the system’s rules in the run made before; the square counts neither as handled '
+             'nor as not handled until the new run.')
 
 
 def runs_phrase(x, oc):
@@ -148,8 +155,14 @@ def small_strip(cells, wanted, base):
     return strip(cells, wanted, base).replace('sq-block sqs', 'sq-block sqs sm').replace('<a class="sq', '<a tabindex="-1" class="sq')
 
 
+def waiting(cells):
+    """Whether any cell waits for a new run: without one, the pages do not speak of it."""
+    return any(c['x'] == 'rerun' for c in cells)
+
+
 def legend():
-    return '<p class="sq-block leg">%s</p>' % ''.join('<span><i class="sq-sw %s"></i>%s</span>' % (r[3], r[2]) for r in RESULTS)
+    shown = [r for r in RESULTS if r[0] != 'rerun' or waiting(load())]
+    return '<p class="sq-block leg">%s</p>' % ''.join('<span><i class="sq-sw %s"></i>%s</span>' % (r[3], r[2]) for r in shown)
 
 
 def chips(dim, items):
@@ -179,7 +192,9 @@ def block(cells, base):
     with open(os.path.join(HERE, 'look', 'squares.html'), encoding='utf-8') as f:
         out = f.read()
     for key, value in {
-        'TOTAL': str(len(cells)), 'ROUND_WORDS': ', '.join('%d from round %d' % (count('r', r), r) for r in rounds), 'N_CONTROL': str(count('x', 'control')),
+        'TOTAL': str(len(cells)), 'ROUND_WORDS': ', '.join(['%d from round %d' % (sum(1 for c in cells if c['r'] == r and 'k' not in c), r) for r in rounds] + (
+            ['%d from later runs that are not counted' % sum(1 for c in cells if 'k' in c)] if any('k' in c for c in cells) else [])),
+        'N_CONTROL': str(count('x', 'control')), 'RERUN_HOW': RERUN_HOW if waiting(cells) else '',
         'RES_CHIPS': chips('result', [(r[0], r[2], count('x', r[0]), '<i class="sq-sw %s"></i>' % r[3]) for r in RESULTS]),
         'SYS_CHIPS': chips('system', [(s, SYSTEM_NAME[s], count('s', s), '') for s in systems]),
         'ROUND_CHIPS': chips('round', [(r, 'Round %d' % r, count('r', r), '') for r in rounds]), 'GROUPS': '\n'.join(groups),

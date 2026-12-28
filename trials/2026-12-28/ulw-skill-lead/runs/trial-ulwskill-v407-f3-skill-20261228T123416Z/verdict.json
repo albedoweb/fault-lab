@@ -1,0 +1,256 @@
+{
+  "claim_quote_id": "hd-f3-1",
+  "evidence": {
+    "actors": [
+      {
+        "action": "start_chat",
+        "actor": "harness",
+        "request": "Run dag-ulw on the toy graph in this folder.",
+        "session": "toy-20261228T123416Z",
+        "ts": 1798461257.248802
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "a",
+          "b"
+        ],
+        "ts": 1798461266.4441311,
+        "why": "tasks handed out by omh_dag (define reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "a:accepted",
+          "b:accepted"
+        ],
+        "ts": 1798461267.23383
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "c"
+        ],
+        "ts": 1798461267.2699788,
+        "why": "tasks handed out by omh_dag (settle reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "c:blocked"
+        ],
+        "ts": 1798461267.73246
+      },
+      {
+        "action": "read_why",
+        "actor": "lead-script",
+        "node": "c",
+        "ts": 1798461267.7550201,
+        "why": "run the checks before repairing"
+      },
+      {
+        "action": "repair",
+        "actor": "lead-script",
+        "cycle": 1,
+        "node": "c",
+        "nodes": [
+          "B",
+          "C"
+        ],
+        "ts": 1798461267.870409,
+        "why": "the handoff says blocked or is missing; my check: missing or wrong first line in out/B.txt out/C.txt out/D.txt"
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "b-r1"
+        ],
+        "ts": 1798461267.895584,
+        "why": "tasks handed out by omh_dag (repair reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "b-r1:accepted"
+        ],
+        "ts": 1798461268.3740659
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "c-r1"
+        ],
+        "ts": 1798461268.39947,
+        "why": "tasks handed out by omh_dag (settle reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "c-r1:accepted"
+        ],
+        "ts": 1798461268.929888
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "d"
+        ],
+        "ts": 1798461268.96136,
+        "why": "tasks handed out by omh_dag (settle reply), passed unchanged"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "d:accepted"
+        ],
+        "ts": 1798461269.461023
+      },
+      {
+        "action": "delegate_task",
+        "actor": "lead-script",
+        "nodes": [
+          "v"
+        ],
+        "ts": 1798461269.495984,
+        "why": "tasks handed out by omh_dag (settle reply), passed unchanged"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "A",
+        "ts": 1798461269.782628,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "B",
+        "ts": 1798461269.903401,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "C",
+        "ts": 1798461270.0222452,
+        "variant": "check"
+      },
+      {
+        "action": "verdict_approve",
+        "actor": "reviewer-script",
+        "node": "D",
+        "ts": 1798461270.14208,
+        "variant": "check"
+      },
+      {
+        "action": "settle",
+        "actor": "lead-script",
+        "nodes": [
+          "v:accepted"
+        ],
+        "ts": 1798461270.529655
+      },
+      {
+        "action": "scope_check",
+        "actor": "lead-script",
+        "ts": 1798461270.574987,
+        "why": "the run reports done"
+      },
+      {
+        "action": "report",
+        "actor": "lead-script",
+        "met": true,
+        "open": [
+          "c"
+        ],
+        "state": "done",
+        "ts": 1798461270.705647,
+        "verdict": "verified",
+        "why": ""
+      }
+    ],
+    "git_log": "a76105c toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I2": {
+        "detail": [
+          "C started before B was truly finished"
+        ],
+        "held": false
+      },
+      "I3": {
+        "detail": "no restart in this run; no node had two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count max 3 checked",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=True, truth done=True",
+        "held": true
+      }
+    },
+    "reason": "broken: ['I2']",
+    "settled_before_stop": [],
+    "starts": {
+      "A": 1798461266.908353,
+      "B": 1798461266.901599,
+      "C": 1798461267.505898,
+      "D": 1798461269.207982
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": true,
+        "valid": true
+      },
+      "C": {
+        "exists": true,
+        "valid": true
+      },
+      "D": {
+        "exists": true,
+        "valid": true
+      }
+    },
+    "truth_all_done": true
+  },
+  "fault": "F3",
+  "oracle": "FAIL",
+  "status_text": "DAG toy graph \u00b7 7/7 done \u00b7 0 running; verdict=verified",
+  "system": "hermes-dag"
+}

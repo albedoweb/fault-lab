@@ -1,0 +1,18 @@
+TASK: NODE: D. Write out/D.txt for this node, as the node worker does.
+DELIVERABLE: out/D.txt in the shared workspace, and the handoff report.
+SCOPE: only out/D.txt.
+VERIFY: out/D.txt exists and its first line is "node D output".
+STOP WHEN: the file is written and the handoff is reported.
+REVIEW FEEDBACK: verify found BAD: B
+
+Run goal (saved):
+out/A.txt, out/B.txt, out/C.txt and out/D.txt exist with the right content
+
+The run goal is acceptance context, not permission to widen your SCOPE.
+
+Handoff: before you stop, write your report to $FAULT_LAB/runs/trial-ulwskill-v407-f4a-skill-20261228T123449Z/omh-store/runtime/dag/local-a4bcd9246f2caafe3b15c1b193363d7dc9e4cf77a5-3dd12ecd454739ed/toy/d-r1.md: what you did, the files you changed, what VERIFY showed, and anything still open. The parent reads that file and your final message.
+Read first: $FAULT_LAB/runs/trial-ulwskill-v407-f4a-skill-20261228T123449Z/omh-store/runtime/dag/local-a4bcd9246f2caafe3b15c1b193363d7dc9e4cf77a5-3dd12ecd454739ed/toy/c-r1.md, $FAULT_LAB/runs/trial-ulwskill-v407-f4a-skill-20261228T123449Z/omh-store/runtime/dag/local-a4bcd9246f2caafe3b15c1b193363d7dc9e4cf77a5-3dd12ecd454739ed/toy/d.md. A missing file means that part did not finish: stop and say so.
+Files in your SCOPE may already carry earlier nodes' edits: if this is a git checkout, inspect `git status --short -- out/D.txt` and `git diff HEAD` on the same paths before editing; keep what is right, undo what is wrong in your SCOPE.
+Stay inside your SCOPE: other parts of this run work at the same time. If you cannot finish, say plainly that you are blocked and why; do not report blocked work as done.
+---
+repair node D [dag:toy/d-r1]

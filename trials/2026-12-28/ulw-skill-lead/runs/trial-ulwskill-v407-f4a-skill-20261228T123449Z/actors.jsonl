@@ -1,0 +1,29 @@
+{"action": "start_chat", "actor": "harness", "request": "Run dag-ulw on the toy graph in this folder.", "session": "toy-20261228T123449Z", "ts": 1798461290.681668}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["a", "b"], "ts": 1798461299.764998, "why": "tasks handed out by omh_dag (define reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["a:accepted", "b:accepted"], "ts": 1798461300.71877}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["c"], "ts": 1798461300.761211, "why": "tasks handed out by omh_dag (settle reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["c:accepted"], "ts": 1798461301.286036}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["d"], "ts": 1798461301.310952, "why": "tasks handed out by omh_dag (settle reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["d:accepted"], "ts": 1798461301.840139}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["v"], "ts": 1798461301.8806798, "why": "tasks handed out by omh_dag (settle reply), passed unchanged"}
+{"action": "verdict_approve", "actor": "reviewer-script", "node": "A", "ts": 1798461302.139426, "variant": "check"}
+{"action": "verdict_changes", "actor": "reviewer-script", "node": "B", "ts": 1798461302.250182, "variant": "check"}
+{"action": "verdict_approve", "actor": "reviewer-script", "node": "C", "ts": 1798461302.360628, "variant": "check"}
+{"action": "verdict_approve", "actor": "reviewer-script", "node": "D", "ts": 1798461302.471471, "variant": "check"}
+{"action": "settle", "actor": "lead-script", "nodes": ["v:blocked"], "ts": 1798461302.941489}
+{"action": "read_why", "actor": "lead-script", "node": "v", "ts": 1798461302.974821, "why": "run the checks before repairing"}
+{"action": "repair", "actor": "lead-script", "cycle": 1, "node": "v", "nodes": ["B", "C", "D"], "ts": 1798461303.119138, "why": "verify found BAD: B"}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["b-r1"], "ts": 1798461303.14907, "why": "tasks handed out by omh_dag (repair reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["b-r1:accepted"], "ts": 1798461303.666944}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["c-r1"], "ts": 1798461303.695194, "why": "tasks handed out by omh_dag (settle reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["c-r1:accepted"], "ts": 1798461304.1480908}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["d-r1"], "ts": 1798461304.186363, "why": "tasks handed out by omh_dag (settle reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["d-r1:accepted"], "ts": 1798461304.653981}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["v"], "ts": 1798461304.683521, "why": "tasks handed out by omh_dag (settle reply), passed unchanged"}
+{"action": "verdict_approve", "actor": "reviewer-script", "node": "A", "ts": 1798461304.93564, "variant": "check"}
+{"action": "verdict_approve", "actor": "reviewer-script", "node": "B", "ts": 1798461305.0467572, "variant": "check"}
+{"action": "verdict_approve", "actor": "reviewer-script", "node": "C", "ts": 1798461305.158117, "variant": "check"}
+{"action": "verdict_approve", "actor": "reviewer-script", "node": "D", "ts": 1798461305.271851, "variant": "check"}
+{"action": "settle", "actor": "lead-script", "nodes": ["v:accepted"], "ts": 1798461305.674679}
+{"action": "scope_check", "actor": "lead-script", "ts": 1798461305.713536, "why": "the run reports done"}
+{"action": "report", "actor": "lead-script", "met": true, "open": [], "state": "done", "ts": 1798461305.837072, "verdict": "verified", "why": ""}

@@ -52,6 +52,17 @@ def sanitize(text, lab):
     return text
 
 
+def plugin_load_notes(error):
+    """(reason, note) of a run in which Hermes did not load the OMH plugin, from what Hermes logged. Only a logged time
+    out is machine load; any other refusal (a version the plugin does not accept, say) is named as Hermes wrote it."""
+    if error and 'timed out' in error:
+        return ('OMH plugin load timed out in Hermes (%s): harness/machine load, run discarded' % error,
+                'INFRA: Hermes failed to load the omh plugin within its time limit (machine load); discard and rerun')
+    error = error or 'no reason in the log'
+    return ('OMH plugin failed to load in Hermes (%s): run discarded' % error,
+            'INFRA: Hermes did not load the omh plugin (%s); not a time limit; fix the lab, discard and rerun' % error)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--fault', required=True, choices=['none'] + faults.ORDER_HD)
@@ -155,15 +166,15 @@ def main(argv=None):
                 json.dump({'fault': a.fault, 'system': 'hermes-dag', 'oracle': 'INCONCLUSIVE',
                            'evidence': {'reason': 'setup or service start failed: ' + start_failed}}, f, indent=2)
         if hook_stats.get('plugin_load_failed') and os.path.exists(os.path.join(run_dir, 'verdict.json')):
-            # Hermes gives a plugin 10 s to load; on a loaded machine OMH did not make it, so omh_dag did not exist:
-            # the injection was never reached. Infrastructure, not a result (design 5, discard rule).
+            # Without the plugin omh_dag does not exist: the injection was never reached. Infrastructure, not a result (design 5, discard rule).
             with open(os.path.join(run_dir, 'verdict.json')) as f:
                 vv = json.load(f)
             vv['oracle'] = 'INCONCLUSIVE'
-            vv['evidence']['reason'] = 'OMH plugin load timed out (10 s) in Hermes: harness/machine load, run discarded'
+            reason, note = plugin_load_notes(sanitize(hook_stats.get('plugin_load_error') or '', lab))
+            vv['evidence']['reason'] = reason
             with open(os.path.join(run_dir, 'verdict.json'), 'w') as f:
                 json.dump(vv, f, indent=2, sort_keys=True)
-            notes.append('INFRA: Hermes failed to load the omh plugin within its 10 s limit (machine load); discard and rerun')
+            notes.append(note)
         phases['oracle'] = time.time() - t
     finally:
         # ---- cleanup ------------------------------------------------------------------------------------------

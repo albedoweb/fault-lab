@@ -369,6 +369,7 @@ class HermesDag:
                             n['timeouts'] += 1
                         if "Failed to load plugin 'omh'" in line:
                             n['plugin_load_failed'] = n.get('plugin_load_failed', 0) + 1
+                            n['plugin_load_error'] = line.split("Failed to load plugin 'omh':", 1)[-1].strip()[:200]
         except OSError:
             pass
         try:

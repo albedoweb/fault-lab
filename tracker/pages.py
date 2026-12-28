@@ -32,7 +32,8 @@ KINDS = ('<p class="kinds"><b>Counted</b>: a run inside the registered plan of a
          '<b>Not promised</b>: I found no such statement.</p>')
 WORDS = ('<p class="kinds"><b>Handled</b>: the system recovered, or held the work back safely. <b>Stopped</b>: the work ended without a false “done”. '
          '<b>Warned only</b>: the system showed the problem and did nothing about it. <b>Not handled</b>: something happened that should not happen, '
-         'for example a false “done” or a process that nobody stops. <b>No result</b>: the fault did not happen as planned, or my test was wrong, so the run shows nothing. <b>Being run again</b>: I did not follow the system’s rules in the run made before, and the new run is not there yet.</p>')
+         'for example a false “done” or a process that nobody stops. <b>No result</b>: the fault did not happen as planned, or my test was wrong, so the run shows nothing.</p>')
+RERUN_WORDS = ' <b>Being run again</b>: I did not follow the system’s rules in the run made before, and the new run is not there yet.</p>'
 RUN_KIND = {'counted': 'counted', 'later run': 'later run', 'trial': 'trial'}
 PART = {'hermes-agent': 'kanban'}  # the part of the system that was tested, when it is not the whole
 COUNT_MARK = {build.FIXED: 'fixed', build.OPEN: 'bad', build.BACK: 'bad'}
@@ -249,13 +250,15 @@ def cell_row(name, c, first, count, found):
         result += '<small>Documented by the system. Its own text says: “%s” %s. %s</small>' % (e(doc['q']), link(doc['u'], doc['at']), e(doc['h']))
     runs = runs_link(c['runs'])
     if c['later']:
-        result += '<small>Run again later, not counted: %s.</small>' % e(squares.runs_phrase(
+        on = ' on %s with %s' % (c['later']['version'], c['later']['with']) if 'version' in c['later'] else ''
+        result += '<small>Run again later%s, not counted: %s.</small>' % (e(on), squares.runs_phrase(
             squares.RES_ID[c['later']['result']], squares.outcomes(c['later']['outcomes'])).lower())
         runs += '<small>later: %s</small>' % runs_link(c['later']['runs'])
     where = version_text(c['version'], c['with']) + (', ' + c['platform'] if c['platform'] != 'macOS' else '')
     head = '<th scope="rowgroup" rowspan="%d">%s</th>' % (count, e(name)) if first else ''
-    return '<tr>%s<td data-l="Setting">%s<small>round %d, %s</small></td><td data-l="Result">%s</td><td data-l="Records">%s</td></tr>' % (
-        head, e(c['setting'][0].upper() + c['setting'][1:]) if c['setting'] else 'Normal setup', c['round'], e(where), result, runs)
+    return '<tr>%s<td data-l="Setting">%s<small>%s, %s</small></td><td data-l="Result">%s</td><td data-l="Records">%s</td></tr>' % (
+        head, e(c['setting'][0].upper() + c['setting'][1:]) if c['setting'] else 'Normal setup',
+        'later run, not counted' if c.get('kind') else 'round %d' % c['round'], e(where), result, runs)
 
 
 def tests_table(s, rows):
@@ -316,7 +319,7 @@ def system_page(s, setup_note, rows):
     sources = ' and '.join(link(u, t) for u, t in sources.items())
     out = ['<main class="wrap">', '<div class="text">', look.crumb(path, 'systems'), '<h1>%s</h1>' % e(s['name']),
            '<p class="lede">%s</p>' % code(s['about']), '<p class="kinds">What the system is, I took from %s.</p>' % sources, versions_line(s), '</div>',
-           '<section class="part"><h2>What was tested</h2>', '<div class="text"><p>%s %s</p></div>' % (code(s['setup']), e(setup_note)), WORDS.replace('</p>', ' These squares show the versions of the two rounds. Later fixes are under Findings.</p>'),
+           '<section class="part"><h2>What was tested</h2>', '<div class="text"><p>%s %s</p></div>' % (code(s['setup']), e(setup_note)), (WORDS.replace('</p>', RERUN_WORDS) if squares.waiting(cells) else WORDS).replace('</p>', ' These squares show the versions of the two rounds. Later fixes are under Findings.</p>'),
            '<p class="sub">%s, by type of failure. One square is one fault in one setting; it links to the first run.</p>' % plural(sum(1 for c in cells if mine(c)), 'test'),
            squares.legend(), '<div class="fams">']
     for fid, name, _ in squares.FAMILIES:

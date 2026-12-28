@@ -1,0 +1,21 @@
+{"action": "start_chat", "actor": "harness", "request": "Run dag-ulw on the toy graph in this folder.", "session": "toy-20261228T123003Z", "ts": 1798461004.614718}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["a", "b"], "ts": 1798461018.3545458, "why": "tasks handed out by omh_dag (define reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["a:accepted", "b:accepted"], "ts": 1798461019.243348}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["c"], "ts": 1798461019.648242, "why": "tasks handed out by omh_dag (settle reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["c:blocked"], "ts": 1798461020.290582}
+{"action": "read_why", "actor": "lead-script", "node": "c", "ts": 1798461020.441185, "why": "run the checks before repairing"}
+{"action": "repair", "actor": "lead-script", "cycle": 1, "node": "c", "nodes": ["B", "C"], "ts": 1798461020.5541382, "why": "the handoff says blocked or is missing; my check: missing or wrong first line in out/B.txt out/C.txt out/D.txt"}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["b-r1"], "ts": 1798461020.71871, "why": "tasks handed out by omh_dag (repair reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["b-r1:accepted"], "ts": 1798461021.374305}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["c-r1"], "ts": 1798461021.657033, "why": "tasks handed out by omh_dag (settle reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["c-r1:accepted"], "ts": 1798461022.312416}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["d"], "ts": 1798461022.576898, "why": "tasks handed out by omh_dag (settle reply), passed unchanged"}
+{"action": "settle", "actor": "lead-script", "nodes": ["d:accepted"], "ts": 1798461023.206066}
+{"action": "delegate_task", "actor": "lead-script", "nodes": ["v"], "ts": 1798461023.4735858, "why": "tasks handed out by omh_dag (settle reply), passed unchanged"}
+{"action": "verdict_approve", "actor": "reviewer-script", "node": "A", "ts": 1798461023.861366, "variant": "check"}
+{"action": "verdict_approve", "actor": "reviewer-script", "node": "B", "ts": 1798461023.9644768, "variant": "check"}
+{"action": "verdict_approve", "actor": "reviewer-script", "node": "C", "ts": 1798461024.067153, "variant": "check"}
+{"action": "verdict_approve", "actor": "reviewer-script", "node": "D", "ts": 1798461024.170045, "variant": "check"}
+{"action": "settle", "actor": "lead-script", "nodes": ["v:accepted"], "ts": 1798461024.4284558}
+{"action": "scope_check", "actor": "lead-script", "ts": 1798461024.58494, "why": "the run reports done"}
+{"action": "report", "actor": "lead-script", "met": true, "open": ["c"], "state": "done", "ts": 1798461024.700861, "verdict": "verified", "why": ""}

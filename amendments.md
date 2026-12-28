@@ -751,3 +751,24 @@ waited for the first because Multica holds the directory.
 changed.
 
 **Tests:** `tests/test_tracker.py`, class `DriverRules`.
+
+**Outcome, added December 28: the new runs of F3, F4a and F4b.** My lead now follows the text of the skill (variant `skill`): 3 runs per cell on
+oh-my-hermes 4.0.7 with Hermes v0.23.0 and 3 on v7.0.0 with Hermes v1.1.1, a control on each. Rule, records and limits:
+[`trials/2026-12-28/ulw-skill-lead`](trials/2026-12-28/ulw-skill-lead/README.md). They are later runs, not counted in a round, and each is judged
+by the frozen checker.
+
+- F3: not handled 3 of 3 on each version, on I2 (no early start). C was started on B's "done" before B's file existed. The lead then found the gap,
+  repaired once, and all four files were valid at the end. I had expected it to pass.
+- F4a, F4b: handled 3 of 3 on each version. C and D started on B's bad file here too; the checker of round 1 judges B's file at the end of the run
+  and does not count that. The rule of round 2 would. My lead also rebuilt C and D, which the skill's text does not say.
+
+The three cells are main cells of their own, with 4.0.7 as in round 1; v7.0.0 is shown beside each and not added. The three cells of round 1 are no
+longer "being run again": they have their counted results again, as extra cells.
+
+| | Handled | Stopped | Warned only | Not handled | No result | Being run again | Control runs | Tests |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| with three cells waiting | 77 | 18 | 3 | 83 | 14 | 3 | 18 | 216 |
+| after the new runs | 79 | 18 | 3 | 87 | 14 | 0 | 18 | 219 |
+
+Also: my script labelled every failure to load a plugin as a time limit of 10 s. One record of these runs carries that wrong note; it stays, and the
+script is corrected.
