@@ -155,6 +155,7 @@ class HermesDag:
                   FAKE_VERIFY='1' if self.verify else '0', FAKE_STORE=self.store,
                   FAKE_LEAD=json.dumps(self.plan.get('lead') or {}), FAKE_CHILD_IDS=self.child_ids,
                   FAKE_CHILD_RETRY='1' if self.child_retry else '0',
+                  FAKE_OMH_MAJOR=str(omh_major(os.path.join(self.home, 'plugins', 'omh'))),
                   FAKE_HANDOFF_EXPLICIT='1' if omh_major(os.path.join(self.home, 'plugins', 'omh')) >= 5 else '0')
         elog = open(os.path.join(self.run_dir, 'endpoint.out'), 'w')
         p = subprocess.Popen([sys.executable, os.path.join(HERE, 'fake_endpoint.py'), str(PORT)], env=fe,

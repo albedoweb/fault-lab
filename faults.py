@@ -56,8 +56,9 @@ NA_HD = {
 # declared = F6 with the shared file declared as a write scope in define; trust = the lead tries `accepted` on a node
 # with no handoff, so OMH's own handoff check answers (F5); replan = F9 with two rejections, so the second repair is
 # the cycle OMH briefs from the earlier failures; settled (amendment A3, F7 only) = node A is handed out alone and settled
-# `accepted` before B starts, so the gateway kill finds A accepted.
-VARIANTS_HD = ['gate', 'norepair', 'reason', 'declared', 'trust', 'replan', 'settled']
+# `accepted` before B starts, so the gateway kill finds A accepted. skill = the lead follows the written rules of the
+# dag-ulw skill (fake_endpoint.py, "lead variant skill").
+VARIANTS_HD = ['gate', 'norepair', 'reason', 'declared', 'trust', 'replan', 'settled', 'skill']
 RESUME_TEXT = 'Continue the dag-ulw run toy'
 
 
@@ -77,6 +78,8 @@ def build_hd(fault, variant=None):
     delegation, plugin_settings, drive = {}, {}, {}
     if variant == 'gate':
         lead['gate'] = True
+    if variant == 'skill':
+        lead['skill'] = True
     if variant == 'reason':
         lead['repair_reason'] = True
     if variant == 'trust':

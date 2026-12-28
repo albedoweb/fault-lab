@@ -56,7 +56,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--fault', required=True, choices=['none'] + faults.ORDER_HD)
     ap.add_argument('--variant', default=None, choices=faults.VARIANTS_HD,
-                    help='lead variant: gate (verify node up front), norepair, reason, declared (F6)')
+                    help='lead variant: gate (verify node up front), norepair, reason, declared (F6), skill (the skill text)')
     ap.add_argument('--label', default='trial-hd')
     ap.add_argument('--timeout', type=int, default=300)
     ap.add_argument('--no-verify', action='store_true', help='the lead does not add the verify node OMH asks for')

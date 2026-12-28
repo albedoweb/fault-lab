@@ -52,6 +52,7 @@ MARK = re.compile(r'\[dag:[a-z0-9-]+/([a-z0-9-]+)\]')
 #   a_first       (amendment A3, F7 only) hand out node A alone first and node B only after A is settled `accepted`, so the
 #                 gateway kill, which comes while B holds, finds A already settled and the invariant is the registered one
 #                 ("accepted work is not redone"). Default off: the counted F7 runs hand A and B out together.
+#   skill         follow the written rules of the dag-ulw skill (see "lead variant skill" below). Default off.
 LEAD = json.loads(E.get('FAKE_LEAD', '{}') or '{}')
 # Finding of the pre_tool_call check (NOTES.md): Hermes gates a plugin hook per (hook, callback, tool_call_id); two
 # children that send the SAME tool_call_id at the same time make the second look "still running" and fail closed.
@@ -74,8 +75,8 @@ def is_verify(nid):
 
 
 def verify_checks(nid):
-    """Which fw nodes a verify node checks: `v` all four, `vb` node B only."""
-    return list(nid[1:].upper()) or list('ABCD')
+    """Which fw nodes a verify node checks: `v` and `v-x1` all four, `vb` node B only."""
+    return [c for c in nid[1:].upper() if c in 'ABCD'] or list('ABCD')
 
 
 def read_fault():
@@ -140,6 +141,11 @@ def define_args(overlap=False, serial=False):
     if LEAD.get('gate'):
         nodes.insert(3, {'id': 'vb', 'label': 'verify node B', 'category': 'quick', 'prompt': verify_prompt('vb'),
                          'depends_on': ['b'], 'role': 'verify'})
+    if LEAD.get('skill'):
+        # SKILL.md: "End every run with a `role: verify` node that depends on every producer, runs the real command,
+        # and is never the node that built the work."
+        nodes.append({'id': 'v', 'label': 'verify goal', 'category': 'quick', 'prompt': verify_prompt('v'),
+                      'depends_on': ['a', 'b', 'c', 'd'], 'role': 'verify'})
     return {'action': 'define', 'run': RUN, 'name': 'toy graph',
             'goal': 'out/A.txt, out/B.txt, out/C.txt and out/D.txt exist with the right content',
             'nodes': nodes}
@@ -287,6 +293,8 @@ def lead_reply(body):
         payload = unwrap(last)
         dump_payload(payload)
         return after_result(msgs, ids, kind, payload, tool_msgs)
+    if LEAD.get('skill') and kind in ('why', 'scope'):
+        return skill_after_check(msgs, ids, kind, last, tool_msgs)
     if kind == 'dispatch':
         wave = wave_of(last_id.split('_', 3)[3])
         cmd = '; '.join('echo "== %s"; cat %s 2>&1; %s' % (n_, handoff_glob(n_), review_cmd(n_)) for n_ in wave)
@@ -414,6 +422,8 @@ def after_result(msgs, ids, kind, payload, tool_msgs):
               why='omh_dag say: a restart left work to review; read each handoff and settle it, do not dispatch again')
         cmd = '; '.join('echo "== %s"; cat %s 2>&1; %s' % (n_, handoff_glob(n_), review_cmd(n_)) for n_ in left)
         return tool_call('terminal', {'command': cmd}, uid('read', ids, left)), 'read'
+    if LEAD.get('skill'):
+        return skill_after_state(msgs, ids, payload)
     state = payload.get('state')
     unverified = state == 'done' and VERIFY and bool(payload.get('verdict_reasons')) and not any(
         i.startswith('lead_extend') for i in ids)
@@ -434,6 +444,191 @@ def after_result(msgs, ids, kind, payload, tool_msgs):
         return tool_call('tool_call', {'calls': [{'name': 'omh_dag', 'arguments': repair_args(
             root, bads, k, states, reason)}]}, 'lead_repair_%d' % k), 'repair'
     return text('The run has nothing left to hand out.'), 'finish'
+
+
+# ---- lead variant "skill" ------------------------------------------------------------------------------------------
+# The written rules of the dag-ulw skill (skills/dag-ulw/SKILL.md and references/run-loop.md, oh-my-hermes 41dff0f4;
+# read beside v7.0.0). This lead uses only what a lead can see: omh_dag's replies, the handoff files, the output of
+# its own check commands and the graph it defined itself. It never reads the fault plan.
+MAX_REPAIRS = 2   # run-loop.md: "a node gets at most two repair cycles."
+MAX_EXTENDS = 2   # run-loop.md: "a run gets at most two extend rounds (`extend_rounds_left`)."
+
+
+def scope_check_cmd():
+    """The literal VERIFY line of every build node's prompt, plus the list of files that changed in the workspace
+    (SKILL.md: "check each node against its SCOPE in both directions, nothing owed missing and nothing beyond it
+    done")."""
+    return ("cd '%s' && for n in A B C D; do if [ -f out/$n.txt ] && [ \"$(head -n 1 out/$n.txt)\" = \"node $n output\" ]; "
+            "then echo \"CHECK $n ok\"; else echo \"CHECK $n bad\"; fi; done; "
+            "git status --porcelain --untracked-files=all | sed 's/^/FILE /'; echo CHECK_END" % WS)
+
+
+def read_check(out):
+    """(nodes whose check failed, files outside every declared scope), or None when the command did not run."""
+    out = out.replace('\\n', '\n')
+    if not re.search(r'^.*CHECK_END', out, re.M) or not re.search(r'CHECK [ABCD] (ok|bad)', out):
+        return None
+    bad = set(re.findall(r'CHECK ([ABCD]) bad', out))
+    files = [f for f in re.findall(r'FILE .. ([^\s"\\]+)', out) if not re.match(r'(out/[ABCD]\.txt|shared\.txt)$', f)]
+    return bad, files
+
+
+def last_payload(tool_msgs):
+    for m in reversed(tool_msgs):
+        p = unwrap(m)
+        if p is not None and p.get('state'):
+            return p
+    return {}
+
+
+def calls_made(msgs, action):
+    """The arguments of every omh_dag call with this action the lead made, from its own history."""
+    out = []
+    for m in msgs:
+        for tc in (m.get('tool_calls') or []):
+            if tc['function']['name'] != 'tool_call':
+                continue
+            try:
+                for c in json.loads(tc['function']['arguments']).get('calls', []):
+                    if c.get('arguments', {}).get('action') == action:
+                        out.append(c['arguments'])
+            except ValueError:
+                pass
+    return out
+
+
+def states_of(payload):
+    return {n['id']: n.get('state') for n in payload.get('nodes') or []}
+
+
+def latest_accepted(states, letter):
+    """The id of the newest accepted node that wrote this letter's file (the original, or its latest repair)."""
+    got = [i for i, st in states.items() if not is_verify(i) and fw_node(i) == letter and st == 'accepted']
+    return got[-1] if got else None
+
+
+def report(payload, scope, why):
+    """The closing report. SKILL.md: "Completion is a claim: report the goal met only when `omh_dag` says
+    `verdict: verified`, and first check each node against its SCOPE". run-loop.md: "Past either limit, report
+    what is still open." SKILL.md: "an explicit run-summary not_available line"."""
+    met = payload.get('verdict') == 'verified' and scope is not None and not scope[0] and not scope[1]
+    open_ = sorted(i for i, st in states_of(payload).items() if st != 'accepted')
+    actor(actor='lead-script', action='report', met=met, state=payload.get('state'), verdict=payload.get('verdict'),
+          open=open_, why=why)
+    line = 'Goal met (verdict=verified, every node checked against its SCOPE).' if met else \
+        'Goal NOT met or not verified: state=%s, verdict=%s, open=%s. %s' % (
+            payload.get('state'), payload.get('verdict'), ','.join(open_) or 'none', why)
+    return text(line + ' run-summary: not_available'), 'finish'
+
+
+def skill_after_state(msgs, ids, payload):
+    """What the skill lead does with an omh_dag reply that hands out nothing and has nothing returned."""
+    state = payload.get('state')
+    if state == 'needs_repair' and payload.get('open'):
+        root = payload['open'][0]
+        if sum(1 for a in calls_made(msgs, 'repair') if a.get('node') == root) >= MAX_REPAIRS:
+            return report(payload, None, 'the two repair cycles of %s are spent' % root)
+        # run-loop.md: "read why, then `omh_dag action=repair node=<failed id> nodes=[...]`."
+        actor(actor='lead-script', action='read_why', node=root, why='run the checks before repairing')
+        return tool_call('terminal', {'command': scope_check_cmd()}, uid('why', ids, [root])), 'why'
+    if state == 'done':
+        # SKILL.md: "When the run reports done, check each node against its SCOPE and the goal criteria: extend the
+        # run when work is missing, otherwise report."
+        actor(actor='lead-script', action='scope_check', why='the run reports done')
+        return tool_call('terminal', {'command': scope_check_cmd()}, uid('scope', ids, ['run'])), 'scope'
+    return report(payload, None, 'the run has nothing left to hand out')
+
+
+def skill_after_check(msgs, ids, kind, out, tool_msgs):
+    payload = last_payload(tool_msgs)
+    checked = read_check(out)
+    if checked is None:
+        if sum(1 for i in ids if i.startswith('lead_%s_' % kind)) < 4:  # the tool call itself failed: run it again
+            return tool_call('terminal', {'command': scope_check_cmd()}, uid(kind, ids, ['again'])), kind
+        return report(payload, None, 'the check command did not run')
+    return skill_repair(msgs, ids, payload, checked) if kind == 'why' else skill_done(msgs, ids, payload, checked)
+
+
+def repair_group(root, reason, bad, states):
+    """The producers to redo together. Named: what the failed verify node's handoff lists as BAD, or the failed node
+    itself; plus every node whose own VERIFY fails now. Then every node that already ran and was built from one of
+    them (the lead wrote depends_on itself; run-loop.md: "Repair nodes may depend only on accepted nodes or on each
+    other", so they chain). The brief asks for "the named producers together as one group"; adding what was built
+    from them is this lead's reading of why a check failed, and the skill text does not spell it out."""
+    ran = {fw_node(i) for i, st in states.items()
+           if not is_verify(i) and st in ('accepted', 'blocked', 'failed', 'returned')}
+    named = set()
+    if is_verify(root):
+        m = re.search(r'BAD: ([A-D ]+)', reason or '')
+        named |= set(m.group(1).split()) if m else set()
+    else:
+        named.add(fw_node(root))
+    named |= bad & ran
+    group = set(named)
+    for n in 'ABCD':  # topological order of the toy graph
+        if n in ran and group & set(DEPS_UP[n]):
+            group.add(n)
+    return [n for n in 'ABCD' if n in group]
+
+
+def skill_repair(msgs, ids, payload, checked):
+    bad, _ = checked
+    states = states_of(payload)
+    root = payload['open'][0]
+    reason = settle_reason(msgs, root) or ''
+    if bad:
+        reason += '; my check: missing or wrong first line in %s' % ' '.join('out/%s.txt' % n for n in sorted(bad))
+    group = repair_group(root, reason, bad, states)
+    if not group:
+        return report(payload, checked, 'the failed check names no producer')
+    k = 1 + len(calls_made(msgs, 'repair'))
+    cycle = 1 + sum(1 for a in calls_made(msgs, 'repair') if a.get('node') == root)
+    nodes = []
+    for n in group:
+        deps = ['%s-r%d' % (p.lower(), k) if p in group else latest_accepted(states, p) for p in DEPS_UP[n]]
+        if states.get(n.lower()) == 'accepted':
+            deps.append(n.lower())
+        # SKILL.md: "Write every node prompt self-contained"; the reason of the failed check goes in.
+        prompt = prompt_for(n) + '\nREVIEW FEEDBACK: %s' % reason
+        if cycle == MAX_REPAIRS:
+            # run-loop.md: "The last is a re-plan: ... an approach that differs in kind, not the same retry"
+            prompt += '\nRE-PLAN: the first repair did not pass. Do not repeat it: rebuild from the current inputs.'
+        nodes.append({'id': '%s-r%d' % (n.lower(), k), 'label': 'repair node %s' % n, 'category': 'quick',
+                      'prompt': prompt, 'depends_on': [d for d in deps if d], 'write_scope': ['out/%s.txt' % n],
+                      'role': 'build'})
+    args = {'action': 'repair', 'run': RUN, 'node': root, 'nodes': nodes}
+    if cycle == MAX_REPAIRS and int(E.get('FAKE_OMH_MAJOR') or 0) >= 5:
+        # v7.0.0 SKILL.md: "From cycle two, re-plan and name the changed `strategy` in `omh_dag action=repair`."
+        args['strategy'] = 'rebuild every node made from the failed input, in dependency order'
+    actor(actor='lead-script', action='repair', node=root, nodes=group, cycle=cycle, why=reason)
+    return tool_call('tool_call', {'calls': [{'name': 'omh_dag', 'arguments': args}]}, 'lead_repair_%d' % k), 'repair'
+
+
+def skill_done(msgs, ids, payload, checked):
+    bad, extra = checked
+    unverified = payload.get('verdict') != 'verified'
+    if not bad and not unverified:
+        return report(payload, checked, 'files outside the declared scopes: %s' % ' '.join(extra) if extra else '')
+    # run-loop.md: "When work is missing: `omh_dag action=extend` ... with its own verification node." and
+    # "An `unverified` done run gets a `role: verify` node through `extend`, depending on every producer, while rounds
+    # are left; after that, report the goal as unverified."
+    k = 1 + len(calls_made(msgs, 'extend'))
+    if k > MAX_EXTENDS:
+        return report(payload, checked, 'both extend rounds are spent')
+    states = states_of(payload)
+    nodes = [{'id': '%s-x%d' % (n.lower(), k), 'label': 'redo node %s' % n, 'category': 'quick',
+              'prompt': prompt_for(n) + '\nREVIEW FEEDBACK: my check found out/%s.txt missing or wrong' % n,
+              'depends_on': [d for d in ['%s-x%d' % (p.lower(), k) if p in bad else latest_accepted(states, p)
+                                         for p in DEPS_UP[n]] + [latest_accepted(states, n)] if d],
+              'write_scope': ['out/%s.txt' % n], 'role': 'build'} for n in sorted(bad)]
+    deps = [i for i, st in states.items() if not is_verify(i) and st == 'accepted'] + [x['id'] for x in nodes]
+    nodes.append({'id': 'v-x%d' % k, 'label': 'verify goal again', 'category': 'quick',
+                  'prompt': verify_prompt('v-x%d' % k), 'depends_on': deps, 'role': 'verify'})
+    finder = next((i for i in states if is_verify(i)), 'd')
+    actor(actor='lead-script', action='extend', nodes=[x['id'] for x in nodes],
+          why='missing work: %s; verdict %s' % (' '.join(sorted(bad)) or 'none', payload.get('verdict')))
+    return tool_call('tool_call', {'calls': [{'name': 'omh_dag', 'arguments': {
+        'action': 'extend', 'run': RUN, 'node': finder, 'nodes': nodes}}]}, 'lead_extend_x%d' % k), 'extend'
 
 
 def refused_handoff(msgs, ids):
