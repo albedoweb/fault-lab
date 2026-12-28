@@ -79,8 +79,10 @@ def duration(hours):
 
 
 def assess(finding, checks):
-    """Status and fixed-in version, from the checks and the releases that claim a fix. The newest version run decides."""
-    checks = [c for c in checks if c['finding'] == finding['id'] and c['ok'] + c['failed'] > 0]
+    """Status and fixed-in version, from the checks and the releases that claim a fix. The newest version run decides.
+    A finding that speaks about one platform (`platform`) is judged by the checks there; the others stand in its table."""
+    checks = [c for c in checks if c['finding'] == finding['id'] and c['ok'] + c['failed'] > 0
+              and finding.get('platform') in (None, c.get('platform'))]
     top = max(versions.key(c['version']) for c in checks)
     on_top = [c for c in checks if versions.key(c['version']) == top]
     last = max(on_top, key=lambda c: c['date'])
@@ -116,7 +118,7 @@ def load():
     rows = []
     for f in read_lines('findings.jsonl'):
         row = dict(f, **assess(f, checks))
-        row['checks'] = sorted((c for c in checks if c['finding'] == f['id']),
+        row['checks'] = sorted((dict(c, elsewhere=f.get('platform') not in (None, c.get('platform'))) for c in checks if c['finding'] == f['id']),
                                key=lambda c: (versions.key(c['version']), c['date'], c['kind'] == 'counted'), reverse=True)
         row['newest'] = releases[f['system']]
         row['stale'] = versions.key(row['newest']['version']) > versions.key(row['last']['version'])

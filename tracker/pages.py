@@ -246,7 +246,7 @@ def finding(r, names):
     facts.append(('Note', code(r['note'])))
     rows = ''.join('<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
         day(c['date']), e(version_text(c['version'], c.get('with'))), RUN_KIND[c['kind']],
-        happens(c) + ('<small>%s</small>' % code(c['note']) if c.get('note') else ''), runs_link([build.FILES + x['path'] for x in c['runs']])) for c in r['checks'])
+        ('<b>%s:</b> ' % e(c['platform']) if c['elsewhere'] else '') + happens(c) + ('<small>%s</small>' % code(c['note']) if c.get('note') else ''), runs_link([build.FILES + x['path'] for x in c['runs']])) for c in r['checks'])
     return ('<article class="finding" id="%s"><p class="fhead">%s <b>%s</b></p><dl>%s</dl><table class="vt"><caption>Versions checked</caption>'
             '<thead><tr>%s</tr></thead><tbody>%s</tbody></table></article>' % (
                 r['id'], look.status(r['status']), code(r['what']), ''.join('<dt>%s</dt><dd>%s</dd>' % f for f in facts),

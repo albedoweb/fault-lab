@@ -356,6 +356,15 @@ class Status(unittest.TestCase):
 
 
 class Releases(unittest.TestCase):
+    def test_a_finding_about_one_platform_is_judged_there(self):
+        """#343: fixed on Linux, still there on macOS. The macOS runs neither reopen it nor close it."""
+        linux, mac = dict(check('1.1', 3, 0), platform='Linux'), dict(check('1.1', 3, 3), platform='macOS')
+        old = dict(check('1.0', 0, 3), platform='Linux')
+        about = dict(finding('1.1'), platform='Linux')
+        self.assertEqual(build.assess(about, [old, linux, mac])['status'], build.FIXED)
+        self.assertEqual(build.assess(about, [old, linux, mac])['last'], linux)
+        self.assertNotEqual(build.assess(finding('1.1'), [old, linux, mac])['status'], build.FIXED)
+
     def test_version_order(self):
         order = ['0.1.0-beta.9', '0.1.0-beta.10', '0.1.0', 'v0.9.1', 'v0.10.0']
         self.assertEqual(sorted(order, key=versions.key), order)

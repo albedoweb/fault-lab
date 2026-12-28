@@ -6,7 +6,7 @@ The table for reading is [`FINDINGS.md`](FINDINGS.md); `site/index.html` is the 
 
 | File | What | How it changes |
 |---|---|---|
-| `findings.jsonl` | one line per failure: system, promise with its quote, issue, releases that claim a fix | by hand, when upstream says something new |
+| `findings.jsonl` | one line per failure: system, promise with its quote, issue, releases that claim a fix; `platform` when the failure is about one platform, then only the checks there decide its status | by hand, when upstream says something new |
 | `checks.jsonl` | one line per failure, version, date and kind of run, with every run folder | lines are only added, never edited |
 | `releases.json` | newest release of each system | `python3 tracker/check_releases.py`, by hand |
 | `cells.json` | one entry per tested cell of both rounds, from the records and logs | `python3 tracker/cells.py` |
