@@ -291,3 +291,15 @@ In a folder name, `t1` is the time limit, `t2` a plain kill, `t3` kill and resum
 - `t3-pi-fault-c-slowfirst-w3-INT-all-p0-20261225T081010Z` FINISHED_LOST
 - `t3-pi-fault-c-slowfirst-w3-INT-all-p0-20261225T081020Z` FINISHED_LOST
 - `t3-pi-fault-c-slowfirst-w60-KILL-all-p0-20261225T081043Z` FINISHED_LOST
+
+## Stored words that today's rules read differently (noted December 28, 2026)
+
+All 324 stored records were judged again with `bench/verdicts.py`. Four read a different word. The stored files are not overwritten.
+All four were already marked as not usable or judged wrongly, and none of them is part of a published count; each case was run again.
+
+| Run | Stored | Today's rules | Why |
+|---|---|---|---|
+| `t1-codex-control-code-20261225T054959Z` | INVALID | PASS | the first control rule asked that every process runs to its own end; Codex ends what is left in a command's group, about which nothing is promised |
+| `t4-codex-fault-editsame-code-20261225T054956Z` | NOT_REFUSED | REFUSED | the bench looked for the wrong file content; the patch was refused |
+| `t4-gemini-fault-editsame-20261225T150800Z` | NOT_REFUSED | REFUSED | the bench did not count an error result of Gemini CLI as a refusal |
+| `smoke-pi-smoke-20261225T064820Z` | FAIL | PASS | the check expected a sub-agent, Pi has none |

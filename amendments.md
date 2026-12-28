@@ -566,3 +566,25 @@ The row in `results/round2.md` and its note on the site said that the job said "
 saying what my script had run before: `recover`, `daemon` and `finalize` (`adapters/puppetmaster/actions.py`). `finalize` is
 documented for "a job whose orchestrator died before it could finalize". The late write does not depend on it. No verdict and
 no count changed.
+
+## 2026-12-28: the judging could leave runs out
+
+I read my judging scripts for places where an unexpected outcome can drop out of a count. No stored verdict and no published count of
+failures changed.
+
+- **December 25 trials.** 28 runs had been left out without a count, with the sentence "Those runs did not fail". It was wrong as
+  written: 2 read FAIL (controls in which I killed the first gateway) and 4 were not usable. All are now published, in five groups:
+  [`trials/2026-12-25`](trials/2026-12-25/README.md#the-28-runs-that-had-been-left-out-added-december-28-2026).
+- **Conductor payment pair.** The frozen judge read "not usable" when Conductor did not give the task out again or the workflow did
+  not end. All 19 runs were usable. A corrected judge is beside it:
+  [`CORRECTION-2026-12-28.md`](pairs/payment-twice-conductor/CORRECTION-2026-12-28.md). "Conductor gave the task out again" is true of
+  usable runs by construction.
+- **Coding harnesses.** A resume that fails after the kill and a second writer that is made to wait read INVALID. They have words of
+  their own now. No published run has either. Four stored words that the rules read differently today are listed in
+  [`RUNS.md`](coding-harnesses/RUNS.md#stored-words-that-todays-rules-read-differently-noted-december-28-2026).
+- **Round 2, 12 runs NOT EXERCISED.** In 6, Paperclip's record shows that it stopped the old worker itself: now a count of passes on
+  its page. In 6 (Multica) no record shows that. See [`results/round2.md`](results/round2.md), section 4.4.
+- **A test for every judge.** `tests/test_judges.py` finds the judging scripts and gives each a made-up result against my claim; it
+  must come out as a result. Judges that are kept as they ran and fail this are listed there, each with a corrected one beside it
+  (`*verdict_dec28.py`). The corrected reading of the old checker says FAIL for two round 1 runs that it read INCONCLUSIVE with two
+  workers alive (`counted-hd-f12b`, `counted-owl-f12a`): both are forced constructs, outside every total. Stored words stay.
