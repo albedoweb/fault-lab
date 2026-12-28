@@ -33,7 +33,8 @@ mistake of my scripted lead, not of OpenWorker. See [amendments.md](../../amendm
 - OpenWorker: #1074 was last run on 0.1.0-beta.6; beta.10 behaves the same. npm publishes no source commit. In `andrewyng/openworker`
   at `388767af406c` (the merge of the beta.10 work) the wait and wake code in `harness/runtime/src/agent_team.rs` (lines 1228-1349)
   and `terminal()` in `store.rs` are as at `83dc779`. [#1074](https://github.com/andrewyng/openworker/issues/1074) is open.
-  **Correction, December 28, 2026:** "beta.10 behaves the same" means that my script made the same mistake there. See
+  **Correction, December 28, 2026:** "beta.10 behaves the same" means that my script made the same mistake there.
+  I closed #1074 on December 28. See
   [amendments.md](../../amendments.md#2026-12-28-openworker-1074-my-mistake).
 
 Commits run: Multica `3c2aec8b4c03`, Hermes Agent `4f19896848cf`. Puppetmaster is the PyPI wheel, its hash equal to PyPI's

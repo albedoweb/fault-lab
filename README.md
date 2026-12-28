@@ -45,7 +45,7 @@ and on one with the fix. No model, no key; it takes a few minutes at most. All o
 ## My own mistakes
 
 - In several tests my driver did what the system's own instructions forbid or do not say, and in two cells my side decided a result that read “handled”: [correction of December 28](amendments.md#2026-12-28-my-driver-and-the-systems-own-rules).
-- **My report [#1074](https://github.com/andrewyng/openworker/issues/1074) to OpenWorker was wrong.** The wait did not return because of the approval: my scripted lead also waited for an agent that had already finished. The finding is withdrawn: [correction of December 28](amendments.md#2026-12-28-openworker-1074-my-mistake).
+- **My report [#1074](https://github.com/andrewyng/openworker/issues/1074) to OpenWorker was wrong.** The wait did not return because of the approval: my scripted lead also waited for an agent that had already finished. Withdrawn and closed on December 28: [correction of December 28](amendments.md#2026-12-28-openworker-1074-my-mistake).
 - 23 Multica runs carried the wrong version, in the text here and in the article: [correction of December 22](amendments.md#2026-12-22-23-multica-runs-labelled-v0111-ran-on-build-4ceffd5).
 - OpenWorker did not stand still after a crash in the way I wrote: my test app did not give the model key again. [Correction of December 28](amendments.md#2026-12-28-openworker-f7-on-linux-my-test-was-wrong).
 - Runs that did not fail had been left out of the December 25 trials, without a count. [Correction of December 28](amendments.md#2026-12-28-the-judging-could-leave-runs-out).

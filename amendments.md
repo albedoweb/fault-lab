@@ -410,7 +410,7 @@ SECURITY.md. The notes went out one at a time.
   that finished but was not yet settled runs again after a gateway restart.
 - OpenWorker: https://github.com/andrewyng/openworker/issues/1074 (December 17, 2026, 05:37 UTC), `team_wait_agent` returning at once while a child waits
   for approval, so the lead spends its model-call budget.
-  **Correction, December 28, 2026:** this report was wrong. See "OpenWorker #1074, my mistake" below.
+  **Correction, December 28, 2026:** this report was wrong; withdrawn and closed on December 28. See "OpenWorker #1074, my mistake" below.
 - Hermes: a comment with the data on the open issue #77862, https://github.com/NousResearch/hermes-agent/issues/77862#issuecomment-7817805679 (December 17, 2026,
   19:18 UTC): its proposed fixes kill the worker's process group, which misses children that leave it.
 
@@ -652,7 +652,8 @@ for approval. A comment in my own file named this trap, and only the Linux cells
 | 0.1.0-beta.10 | only the unfinished agent | 3 | 3, 3, 3 | 19, 19, 19 |
 | 0.1.0-beta.10 | A and B, as before | 1 | 28 | 45 |
 
-**Withdrawn.** The finding #1074. It is no longer in the table of my reports, in `tracker/FINDINGS.md`, or in the lists and
+**Withdrawn and closed on December 28.** The finding #1074. I closed the report on GitHub with a comment that says what was
+wrong ([comment](https://github.com/andrewyng/openworker/issues/1074#issuecomment-8156437821)). The finding is no longer in the table of my reports, in `tracker/FINDINGS.md`, or in the lists and
 counts of the site. Its data moved from `tracker/findings.jsonl` and `tracker/checks.jsonl`: the list of withdrawn findings is
 `tracker/withdrawn.jsonl`. The page of this type of failure keeps its address and says that it was wrong. The results that I
 called "failed 3 of 3" (beta.6 on December 6, beta.10 on December 25) show my mistake and nothing about OpenWorker. The same is

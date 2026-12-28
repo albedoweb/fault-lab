@@ -240,6 +240,14 @@ def problems():
     return found
 
 
+def and_closed(w):
+    """' and closed on December 28', when the withdrawn report itself is closed."""
+    if not w.get('closed'):
+        return ''
+    day = datetime.date.fromisoformat(w['closed'])
+    return ' and closed on %s %d' % (day.strftime('%B'), day.day)
+
+
 def withdrawn():
     """Findings of mine that were wrong. They are in no table and no count; the pages say that they were withdrawn."""
     return read_lines('withdrawn.jsonl')
@@ -275,8 +283,8 @@ def markdown(rows):
     out += ['- **%s:** %s' % rule for rule in RULES]
     out += ['', 'All checks, also on older versions: [`checks.jsonl`](checks.jsonl).']
     out += ['', '## Withdrawn', '']
-    out += ['- <a id="%s"></a>%s, [%s](%s): %s. Withdrawn: %s. [Correction](../%s).' % (
-        w['id'], w['system'], w['report'], w['report_url'], w['what'], w['why'], w['correction']) for w in withdrawn()]
+    out += ['- <a id="%s"></a>%s, [%s](%s): %s. Withdrawn%s: %s. [Correction](../%s).' % (
+        w['id'], w['system'], w['report'], w['report_url'], w['what'], and_closed(w), w['why'], w['correction']) for w in withdrawn()]
     return '\n'.join(out) + '\n'
 
 

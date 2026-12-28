@@ -75,8 +75,8 @@ def correction(w):
 
 def withdrawn_note(system, kind):
     """The line that stands where the findings of a system stood. Its id is the old address of the finding."""
-    return ''.join('<p class="%s" id="%s">My report %s from these tests is withdrawn: %s. %s</p>' % (
-        kind, w['id'], link(w['report_url'], w['report']), e(w['why']), correction(w))
+    return ''.join('<p class="%s" id="%s">My report %s from these tests %s withdrawn%s: %s. %s</p>' % (
+        kind, w['id'], link(w['report_url'], w['report']), 'was' if w.get('closed') else 'is', build.and_closed(w), e(w['why']), correction(w))
         for w in build.withdrawn() if w['system'] == system)
 
 

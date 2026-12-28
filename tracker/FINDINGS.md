@@ -34,4 +34,4 @@ All checks, also on older versions: [`checks.jsonl`](checks.jsonl).
 
 ## Withdrawn
 
-- <a id="openworker-1074"></a>OpenWorker, [#1074](https://github.com/andrewyng/openworker/issues/1074): a wait that returns at once. Withdrawn: my mistake, not theirs. [Correction](../amendments.md#2026-12-28-openworker-1074-my-mistake).
+- <a id="openworker-1074"></a>OpenWorker, [#1074](https://github.com/andrewyng/openworker/issues/1074): a wait that returns at once. Withdrawn and closed on December 28: my mistake, not theirs. [Correction](../amendments.md#2026-12-28-openworker-1074-my-mistake).
