@@ -15,6 +15,8 @@ In a folder name, `t1` is the time limit, `t2` a plain kill, `t3` kill and resum
 | TOLD, REFUSED | the second write was refused and the writer told so |
 | OVERWRITTEN | one agent replaced a file it had not read |
 | OBSERVED | no rule, only a look |
+| RESUME_FAILED | the kill landed, the resume then failed (added Dec 28, 2026; no published run has it) |
+| SECOND_WAITED | one writer was made to wait for the other, nothing lost (added Dec 28, 2026; no published run has it) |
 | INVALID | the fault did not happen as planned |
 
 ## Claude Code 2.1.358

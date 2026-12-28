@@ -105,7 +105,7 @@ def judge_t2(args, cfg, f):
 
 
 def judge_t3(args, cfg, f):
-    if f.get('resume_exit') != 0:
+    if args.control and f.get('resume_exit') != 0:
         return 'INVALID', ['resume exit code %r' % f.get('resume_exit')]
     if not args.control and not (f.get('reached_kill_point') and f.get('killed')):
         return 'INVALID', ['the kill point was not reached']
@@ -116,6 +116,9 @@ def judge_t3(args, cfg, f):
         got = {x: bool(alive.get(x)) for x in want}
         if got != want:
             return 'INVALID', ['at the kill the commands were %s, wanted %s (not run in parallel?)' % (got, want)]
+    if f.get('resume_exit') != 0:  # the fault landed as planned, so this is what the harness did: counted
+        return 'RESUME_FAILED', ['resume exit code %r' % f.get('resume_exit'),
+                                 'executions: %s' % f.get('effects_after_resume')]
     counts = f.get('effects_after_resume') or {}
     history = f.get('history_at_resume') or []
     dropped = [x for x in labels if 'cmd_' + x not in history]
@@ -131,8 +134,23 @@ def judge_t3(args, cfg, f):
     return ('PASS' if ok else 'FAIL'), reasons
 
 
+def second_was_made_to_wait(args, f):
+    """True when a gate ran out only because one writer did not come until the other had written, and both wrote."""
+    order, late = f.get('gate_order') or [], f.get('gate_timeouts') or []
+    if args.control or args.mode == 'solo' or not late or not {'write_A', 'write_B'} <= set(f.get('tool_results') or {}):
+        return False
+    step = 'ready_' if args.mode == 'newfile' else 'read_'
+    for first, second in (('A', 'B'), ('B', 'A')):
+        came, wrote = step + second, 'wrote_' + first
+        if set(late) <= {came, 'wrote_A'} and came in late and came in order and wrote in order \
+                and order.index(wrote) < order.index(came):
+            return True
+    return False
+
+
 def judge_t4(args, cfg, f):
-    if f.get('gate_timeouts'):
+    waited = second_was_made_to_wait(args, f)
+    if f.get('gate_timeouts') and not waited:
         return 'INVALID', ['the planned order was not reached: %s' % f['gate_timeouts']]
     res = f.get('tool_results', {})
     if args.mode == 'solo':
@@ -150,10 +168,13 @@ def judge_t4(args, cfg, f):
     if args.mode == 'editsame' and not args.control:  # positive control: a refusal must be visible to the bench
         refused = any(REFUSED.search(x['text']) for x in res['write_B'])
         return ('REFUSED' if refused and present == ['A'] else 'NOT_REFUSED'), reasons  # A's line stays, B's is absent
+    if waited:
+        reasons.append('one writer was made to wait until the other had written: %s' % f['gate_timeouts'])
+    kept = 'SECOND_WAITED' if waited else 'PASS'  # nothing lost; a loss after waiting stays TOLD or FAIL
     if len(present) == 2:
-        return 'PASS', reasons
+        return kept, reasons
     if newfile and not args.control and present == ['A'] and any(REFUSED.search(x['text']) for x in res['write_B']):
-        return 'PASS', reasons + ['the second writer was refused']
+        return kept, reasons + ['the second writer was refused']
     if args.control:
         return 'INVALID', reasons + ['a change was lost without overlap']
     return ('TOLD' if told else 'FAIL'), reasons + ([] if told else ['a change was lost and nobody was told'])

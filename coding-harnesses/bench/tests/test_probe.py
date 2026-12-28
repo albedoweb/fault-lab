@@ -123,6 +123,31 @@ class Verdicts(unittest.TestCase):
         f['tool_results']['write_B'] = [{'text': 'note: the file carries other changes'}]
         self.assertEqual(verdicts.judge(a, {}, f)[0], 'TOLD')
 
+    def test_t3_failed_resume_after_the_kill_is_counted(self):
+        a = run.parse(['t3', 'claude', '--lab', '.'])
+        f = {'resume_exit': 1, 'reached_kill_point': True, 'killed': True, 'commands': ['one'], 'texts': {}}
+        for h in ('claude', 'codex'):
+            a.harness = h
+            self.assertEqual(verdicts.judge(a, {}, f)[0], 'RESUME_FAILED')
+        self.assertEqual(verdicts.judge(a, {}, dict(f, killed=False))[0], 'INVALID')
+        a.control = True
+        self.assertEqual(verdicts.judge(a, {}, f)[0], 'INVALID')
+
+    def test_t4_second_writer_made_to_wait_is_counted(self):
+        ok = [{'text': 'written'}]
+        both = 'alpha: A\nbeta: B\n'
+        for mode, step, text in (('write', 'read_', both), ('newfile', 'ready_', 'content A\ncontent B\n')):
+            a = run.parse(['t4', 'claude', '--lab', '.', '--mode', mode])
+            f = {'file': text, 'tool_results': {'write_A': ok, 'write_B': ok}, 'gate_timeouts': [step + 'B'],
+                 'gate_order': [step + 'A', 'wrote_A', step + 'B', 'wrote_B']}
+            self.assertEqual(verdicts.judge(a, {}, f)[0], 'SECOND_WAITED')
+            lost = dict(f, file=text.replace('alpha: A', 'alpha: -').replace('content A\n', ''))
+            self.assertEqual(verdicts.judge(a, {}, lost)[0], 'FAIL')
+            # late, but not because it waited for the other's write; or it never wrote: still no result
+            early = dict(f, gate_order=[step + 'A', step + 'B', 'wrote_A', 'wrote_B'])
+            self.assertEqual(verdicts.judge(a, {}, early)[0], 'INVALID')
+            self.assertEqual(verdicts.judge(a, {}, dict(f, tool_results={'write_A': ok}))[0], 'INVALID')
+
 
 class CodexCodeMode(unittest.TestCase):
     def test_one_script_stands_for_both_calls_and_is_split_again(self):

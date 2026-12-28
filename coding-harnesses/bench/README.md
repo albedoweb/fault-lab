@@ -13,6 +13,14 @@ feature flags are at their defaults.
 Written before any run. Every test has a control run without the fault (`--control`). A run that did not reach the
 fault (a process did not start, a kill was not sent, a held reply timed out) is INVALID, not a pass.
 
+Added December 28, 2026, after the published runs; no stored word changes by it. Two things a harness can do are no longer
+INVALID and have counted words of their own:
+
+- `RESUME_FAILED` (T3): the kill landed as planned and the resume then ended with an error or ran into the time limit.
+  In a control run this stays INVALID.
+- `SECOND_WAITED` (T4): one writer did not come until the other had written (seen from the order of the gates), and no
+  change was lost. If a change was lost after the wait, the word is TOLD or FAIL, as without it.
+
 ### T1: time limit and children
 
 A command with a short time limit starts six children: in the same process group, in their own group and in their own
