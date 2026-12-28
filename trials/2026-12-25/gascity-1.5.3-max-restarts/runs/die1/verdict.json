@@ -1,0 +1,45 @@
+{
+ "case": "die",
+ "verdict": "FAIL",
+ "why": [
+  "B started 9 times in one run: more than 5 restarts, no bound seen up to 9"
+ ],
+ "facts": {
+  "starts": {
+   "A": 1,
+   "B": 9,
+   "C": 1,
+   "D": 0
+  },
+  "workflow": "open at the end",
+  "second_start_beside_live_first": [],
+  "started_without_input": [],
+  "worker_starts": 10,
+  "closes": [
+   [
+    "A",
+    1,
+    0,
+    5.9
+   ],
+   [
+    "C",
+    1,
+    0,
+    11.1
+   ]
+  ],
+  "starts_of_B": 9,
+  "gaps_s": [
+   43.3,
+   36.2,
+   335.1,
+   37.4,
+   36.0,
+   336.0,
+   36.6,
+   36.6
+  ],
+  "stopped_by_bench": true
+ }
+}

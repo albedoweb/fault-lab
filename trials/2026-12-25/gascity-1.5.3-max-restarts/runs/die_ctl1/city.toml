@@ -1,0 +1,11 @@
+[workspace]
+name = "fldie_ctl1"
+
+[session]
+socket = "flgc-die_ctl1"
+
+[[agent]]
+name = "worker"
+start_command = "/usr/bin/python3 $REPO/probes/gas_city/worker.py $LAB/r/die_ctl1"
+process_names = ["Python", "python3"]
+max_active_sessions = 2

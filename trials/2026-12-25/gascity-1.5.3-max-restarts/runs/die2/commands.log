@@ -1,0 +1,27 @@
+
+$ gc init --file $LAB/r/die2/city.toml --skip-provider-readiness --no-start $LAB/r/die2/c  -> 0 (6.6)
+Welcome to Gas City!
+Initialized city "c" from city.toml.
+Skipping provider readiness checks.
+Skipping supervisor startup.
+Next: cd $LAB/r/die2/c && gc start
+
+$ gc register $LAB/r/die2/c  -> 1 (6.7)
+Registered city 'c' ($LAB/r/die2/c)
+gc supervisor start: HOME override "$LAB/r/die2/h" differs from the user home "$USER_HOME"; platform supervisor requires the real HOME. Keep HOME unchanged and use GC_HOME for isolated runs
+gc register: supervisor did not start; keeping registration for 'c' so the supervisor can retry automatically
+
+$ gc sling worker flg --formula  -> 0 (9.1)
+Started workflow c-2fo (formula "flg") → worker
+
+$ gc stop $LAB/r/die2/c  -> 0 (1211.0)
+Reconciliation triggered.
+Unregistered city 'c' ($LAB/r/die2/c)
+City stopped.
+
+$ gc supervisor stop --wait  -> 0 (1213.6)
+Supervisor stopping...
+Supervisor stopped.
+
+$ tmux -L flgc-die2 kill-server  -> 1 (1216.7)
+no server running on $LAB/r/die2/t/tmux-$UID/flgc-die2
