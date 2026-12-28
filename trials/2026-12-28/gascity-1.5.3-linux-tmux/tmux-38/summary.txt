@@ -1,0 +1,79 @@
+== versions.txt
+Linux 7.0.14-linuxkit aarch64
+1.5.3
+bd version 1.3.2 (9b65b9e19: HEAD@9b65b9e198ac)
+dolt version 2.6.0
+Warning: unable to query latest released Dolt version | tmux 3.8a
+jq-1.6
+git version 2.39.5
+== probe.txt
+tmux 3.3a alive: pane_pid=[66] pane_dead=0
+tmux 3.3a dead:  pane_pid=[66] pane_dead=1 signal=9
+tmux 3.8a alive: pane_pid=[98] pane_dead=0
+tmux 3.8a dead:  pane_pid=[] pane_dead=1 signal=9
+== sling.log
+Started workflow c-35y (formula "one-step") → worker
+Dashboard: http://127.0.0.1:8372/city/c/runs/c-35y
+sling exit 0
+
+== starts: 17
+s from first: [0, 36, 67, 99, 130, 160, 191, 522, 555, 587, 917, 948, 981, 1011, 1041, 1071, 1103]
+gaps: [36, 31, 32, 31, 30, 31, 331, 33, 32, 330, 31, 33, 30, 30, 30, 32]
+pauses (gap > 200 s): [331, 330]
+
+== supervisor.log: 5711 lines
+cleaned dead runtime session               0
+closing session bead as dead-runtime       0
+unexpected pane process state              17
+   first: session reconciler: cleaning dead runtime session worker-c-wisp-gg2: observing pane before process snapshot: unexpected pane process state "1" for target worker-c-wisp-gg2
+any 'cleaning dead runtime session' error  17
+   first: session reconciler: cleaning dead runtime session worker-c-wisp-gg2: observing pane before process snapshot: unexpected pane process state "1" for target worker-c-wisp-gg2
+quarantine/churn words                     1
+   first: gc supervisor: route recovery (backstop): pass reason=startup legs=1 reads=1 candidates=0 restored=0 quarantined=0 off_plane_routed=2 partial=false took=253ms
+
+== snapshots: 238 from sessions.jsonl
+sampled 17:25:39 to 17:45:23
+worker session beads seen: 1
+max wake_attempts on any worker bead: 4
+max churn_count on any worker bead: 3
+
+== changes of worker session beads (UTC, 5 s sampling)
+17:25:39 c-wisp-gg2 status=open state=creating sleep= wake=None churn=None q_until=None close=None
+17:25:44 c-wisp-gg2 status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:26:09 c-wisp-gg2 status=open state=asleep sleep=runtime-missing wake=None churn=1 q_until=None close=None
+17:26:19 c-wisp-gg2 status=open state=awake sleep= wake=None churn=1 q_until=None close=None
+17:26:44 c-wisp-gg2 status=open state=asleep sleep=runtime-missing wake=1 churn=1 q_until=None close=None
+17:26:49 c-wisp-gg2 status=open state=awake sleep= wake=1 churn=1 q_until=None close=None
+17:27:19 c-wisp-gg2 status=open state=creating sleep= wake=1 churn=2 q_until=None close=None
+17:27:24 c-wisp-gg2 status=open state=awake sleep= wake=1 churn=2 q_until=None close=None
+17:27:49 c-wisp-gg2 status=open state=creating sleep= wake=2 churn=2 q_until=None close=None
+17:27:54 c-wisp-gg2 status=open state=awake sleep= wake=2 churn=2 q_until=None close=None
+17:28:19 c-wisp-gg2 status=open state=creating sleep= wake=3 churn=2 q_until=None close=None
+17:28:24 c-wisp-gg2 status=open state=awake sleep= wake=3 churn=2 q_until=None close=None
+17:28:49 c-wisp-gg2 status=open state=asleep sleep=runtime-missing wake=4 churn=2 q_until=None close=None
+17:28:54 c-wisp-gg2 status=open state=awake sleep= wake=4 churn=2 q_until=None close=None
+17:29:24 c-wisp-gg2 status=open state=asleep sleep=context-churn wake=4 churn=3 q_until=2026-12-28T17:34:20Z close=None
+17:34:24 c-wisp-gg2 status=open state=awake sleep= wake=0 churn=0 q_until= close=None
+17:34:54 c-wisp-gg2 status=open state=creating sleep= wake=0 churn=1 q_until= close=None
+17:34:59 c-wisp-gg2 status=open state=awake sleep= wake=0 churn=1 q_until= close=None
+17:35:24 c-wisp-gg2 status=open state=asleep sleep=runtime-missing wake=0 churn=2 q_until= close=None
+17:35:29 c-wisp-gg2 status=open state=awake sleep= wake=0 churn=2 q_until= close=None
+17:35:59 c-wisp-gg2 status=open state=asleep sleep=context-churn wake=0 churn=3 q_until=2026-12-28T17:40:55Z close=None
+17:40:59 c-wisp-gg2 status=open state=awake sleep= wake=0 churn=0 q_until= close=None
+17:41:24 c-wisp-gg2 status=open state=asleep sleep=runtime-missing wake=1 churn=0 q_until= close=None
+17:41:29 c-wisp-gg2 status=open state=active sleep= wake=1 churn=0 q_until= close=None
+17:41:34 c-wisp-gg2 status=open state=awake sleep= wake=1 churn=0 q_until= close=None
+17:41:59 c-wisp-gg2 status=open state=asleep sleep=runtime-missing wake=1 churn=1 q_until= close=None
+17:42:04 c-wisp-gg2 status=open state=awake sleep= wake=1 churn=1 q_until= close=None
+17:42:29 c-wisp-gg2 status=open state=asleep sleep=runtime-missing wake=2 churn=1 q_until= close=None
+17:42:33 c-wisp-gg2 status=open state=awake sleep= wake=2 churn=1 q_until= close=None
+17:42:58 c-wisp-gg2 status=open state=asleep sleep=runtime-missing wake=3 churn=1 q_until= close=None
+17:43:03 c-wisp-gg2 status=open state=awake sleep= wake=3 churn=1 q_until= close=None
+17:43:28 c-wisp-gg2 status=open state=asleep sleep=runtime-missing wake=4 churn=1 q_until= close=None
+17:43:33 c-wisp-gg2 status=open state=awake sleep= wake=4 churn=1 q_until= close=None
+17:44:03 c-wisp-gg2 status=open state=active sleep= wake=4 churn=2 q_until= close=None
+17:44:08 c-wisp-gg2 status=open state=awake sleep= wake=4 churn=2 q_until= close=None
+17:44:33 c-wisp-gg2 status=open state=asleep sleep=context-churn wake=4 churn=3 q_until=2026-12-28T17:49:31Z close=None
+
+== events.jsonl: 716
+  session.woke 19

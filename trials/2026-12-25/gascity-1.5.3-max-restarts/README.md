@@ -65,10 +65,33 @@ This part is from reading the source, not from these runs. At v1.5.3 and at `mai
 `cmd/gc/city_runtime.go` and `isQuarantined` is read in `cmd/gc/api_state.go`; I found calls of `recordStart` only in
 `cmd/gc/crash_tracker_test.go`. The documented behavior is in `engdocs/architecture/health-patrol.md`.
 
+## Seen by somebody else, on three systems (December 28, 2026)
+
+`kyoto-bonsai` ran this with their own script and
+[reported it in the issue](https://github.com/gastownhall/gascity/issues/10273#issuecomment-8143707362). These are their numbers, not
+mine; I have not checked them. Their agent is killed 25 s after it takes the step. Starts in 20 minutes, one number per run:
+
+| Gas City, Linux x86_64, tmux | limit not set (5) | limit 1 | limit 0 | Pauses |
+|---|---|---|---|---|
+| 1.5.3 | 22, 27, 24 | 22, 26 | 27, 25 | none |
+| `main` at `fc8d43e33b16`, legacy reconciler | 38, 39, 38 | 38, 38 | 39, 40 | 4 in an hour, after minute 44 |
+| `main` at `fc8d43e33b16`, v2 reconciler | 13, 10, 10 | 10, 12 | 10, 10 | 3 in 20 minutes |
+
+So the setting changed nothing there either, also when it was set by hand to 1 or 0. They saw the same on macOS and on Windows. By their reading:
+
+- `recordStart` lost its callers in commit `3388c3aa1` and has had none since v0.13.0;
+- `max_restarts` still limits one other thing, the breaker for named sessions (`session_circuit_breaker = true`, not under v2);
+- four pages promise more than the setting does: `health-patrol.md`, `controller.md`, `config.md` and `gastown-config-recipes.md`.
+
+On macOS they saw pauses like the ones above, on Linux none with 1.5.3, and left the reason open.
+
+I then ran their steps on Linux, one trial for each of two tmux versions: 37 starts and no pause with tmux 3.3a, 17 starts and two pauses with tmux 3.8a, the version of
+my macOS runs. The records and the reason, as far as I read the code, are in [`trials/2026-12-28/gascity-1.5.3-linux-tmux`](../../2026-12-28/gascity-1.5.3-linux-tmux/README.md).
+
 ## Not tried
 
-A real model. Linux. Other releases. Another runtime provider than tmux. `max_restarts` or `restart_window` set by hand. A run of
-an hour or more. An agent that is not a pool. A worker that dies 25 s after it takes the step.
+By me: a real model. Other releases. Another runtime provider than tmux. `max_restarts` or `restart_window` set by hand. A run of
+an hour or more. An agent that is not a pool. (The section above has other releases, the limit set by hand, and an hour, as `kyoto-bonsai` reports them.)
 
 ## What is here
 

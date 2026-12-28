@@ -1,0 +1,148 @@
+== versions.txt
+Linux 7.0.14-linuxkit aarch64
+1.5.3
+bd version 1.3.2 (9b65b9e19: HEAD@9b65b9e198ac)
+dolt version 2.6.0
+Warning: unable to query latest released Dolt version | tmux 3.3a
+jq-1.6
+git version 2.39.5
+== probe.txt
+tmux 3.3a alive: pane_pid=[65] pane_dead=0
+tmux 3.3a dead:  pane_pid=[65] pane_dead=1 signal=9
+tmux 3.8a alive: pane_pid=[80] pane_dead=0
+tmux 3.8a dead:  pane_pid=[] pane_dead=1 signal=9
+== sling.log
+Started workflow c-0fs (formula "one-step") → worker
+Dashboard: http://127.0.0.1:8372/city/c/runs/c-0fs
+sling exit 0
+
+== starts: 37
+s from first: [0, 33, 66, 97, 128, 161, 194, 227, 259, 292, 324, 357, 391, 423, 455, 489, 522, 554, 587, 625, 657, 692, 727, 758, 793, 824, 857, 890, 924, 958, 989, 1022, 1055, 1090, 1123, 1156, 1188]
+gaps: [33, 33, 31, 31, 33, 33, 33, 32, 33, 32, 33, 34, 32, 32, 34, 33, 32, 33, 38, 32, 35, 35, 31, 35, 31, 33, 33, 34, 34, 31, 33, 33, 35, 33, 33, 32]
+pauses (gap > 200 s): []
+
+== supervisor.log: 3953 lines
+cleaned dead runtime session               36
+   first: session reconciler: cleaned dead runtime session worker-c-wisp-9qs
+closing session bead as dead-runtime       30
+   first: session reconciler: closing session bead c-wisp-9qs as dead-runtime (session worker-c-wisp-9qs, state "awake")
+unexpected pane process state              0
+any 'cleaning dead runtime session' error  0
+quarantine/churn words                     1
+   first: gc supervisor: route recovery (backstop): pass reason=startup legs=1 reads=1 candidates=0 restored=0 quarantined=0 off_plane_routed=2 partial=false took=202ms
+
+== snapshots: 236 from sessions.jsonl
+sampled 17:21:18 to 17:40:54
+worker session beads seen: 31
+max wake_attempts on any worker bead: 1
+max churn_count on any worker bead: 1
+
+== changes of worker session beads (UTC, 5 s sampling)
+17:21:18 c-wisp-9qs status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:21:38 c-wisp-3qy status=open state=start-pending sleep=None wake=None churn=None q_until=None close=None
+17:21:38 c-wisp-9qs status=closed state=dead-runtime sleep= wake=None churn=None q_until=None close=session terminated: dead-runtime
+17:21:43 c-wisp-3qy status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:22:13 c-wisp-3qy status=open state=active sleep= wake=None churn=1 q_until=None close=None
+17:22:18 c-wisp-3qy status=open state=awake sleep= wake=None churn=1 q_until=None close=None
+17:22:43 c-wisp-3qy status=open state=creating sleep= wake=1 churn=1 q_until=None close=None
+17:22:48 c-wisp-3qy status=open state=awake sleep= wake=1 churn=1 q_until=None close=None
+17:23:13 c-wisp-b0k status=open state=creating sleep= wake=None churn=None q_until=None close=None
+17:23:13 c-wisp-3qy status=closed state=dead-runtime sleep= wake=1 churn=1 q_until=None close=session terminated: dead-runtime
+17:23:18 c-wisp-b0k status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:23:48 c-wisp-a3i status=open state=active sleep= wake=None churn=None q_until=None close=None
+17:23:48 c-wisp-b0k status=closed state=dead-runtime sleep= wake=None churn=None q_until=None close=session terminated: dead-runtime
+17:23:53 c-wisp-a3i status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:24:18 c-wisp-6vh status=open state=start-pending sleep=None wake=None churn=None q_until=None close=None
+17:24:18 c-wisp-a3i status=closed state=dead-runtime sleep= wake=None churn=None q_until=None close=session terminated: dead-runtime
+17:24:23 c-wisp-6vh status=open state=active sleep= wake=None churn=None q_until=None close=None
+17:24:28 c-wisp-6vh status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:24:53 c-wisp-zxl status=open state=creating sleep= wake=None churn=None q_until=None close=None
+17:24:53 c-wisp-6vh status=closed state=dead-runtime sleep= wake=None churn=None q_until=None close=session terminated: dead-runtime
+17:24:58 c-wisp-zxl status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:25:23 c-wisp-zxl status=closed state=dead-runtime sleep= wake=None churn=None q_until=None close=session terminated: dead-runtime
+17:25:28 c-wisp-apx status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:25:58 c-wisp-z1s status=open state=creating sleep= wake=None churn=None q_until=None close=None
+17:25:58 c-wisp-apx status=closed state=dead-runtime sleep= wake=None churn=None q_until=None close=session terminated: dead-runtime
+17:26:03 c-wisp-z1s status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:26:28 c-wisp-z1s status=closed state=dead-runtime sleep= wake=None churn=None q_until=None close=session terminated: dead-runtime
+17:26:33 c-wisp-auy status=open state=active sleep= wake=None churn=None q_until=None close=None
+17:26:38 c-wisp-auy status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:27:03 c-wisp-2ur status=open state=creating sleep= wake=None churn=None q_until=None close=None
+17:27:03 c-wisp-auy status=closed state=dead-runtime sleep= wake=None churn=None q_until=None close=session terminated: dead-runtime
+17:27:08 c-wisp-2ur status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:27:33 c-wisp-2ur status=open state=dead-runtime sleep= wake=None churn=None q_until=None close=None
+17:27:38 c-wisp-wjb status=open state=active sleep= wake=None churn=None q_until=None close=None
+17:27:38 c-wisp-2ur status=closed state=dead-runtime sleep= wake=None churn=None q_until=None close=session terminated: dead-runtime
+17:27:43 c-wisp-wjb status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:28:08 c-wisp-ryu status=open state=creating sleep= wake=None churn=None q_until=None close=None
+17:28:08 c-wisp-wjb status=closed state=dead-runtime sleep= wake=None churn=None q_until=None close=session terminated: dead-runtime
+17:28:13 c-wisp-ryu status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:28:38 c-wisp-ryu status=closed state=dead-runtime sleep= wake=None churn=None q_until=None close=session terminated: dead-runtime
+17:28:43 c-wisp-u7c status=open state=active sleep= wake=None churn=None q_until=None close=None
+17:28:48 c-wisp-u7c status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:29:13 c-wisp-46q status=open state=start-pending sleep=None wake=None churn=None q_until=None close=None
+17:29:13 c-wisp-u7c status=closed state=dead-runtime sleep= wake=None churn=None q_until=None close=session terminated: dead-runtime
+17:29:18 c-wisp-46q status=open state=active sleep= wake=None churn=None q_until=None close=None
+17:29:23 c-wisp-46q status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:29:48 c-wisp-d5q status=open state=creating sleep= wake=None churn=None q_until=None close=None
+17:29:48 c-wisp-46q status=closed state=dead-runtime sleep= wake=None churn=None q_until=None close=session terminated: dead-runtime
+17:29:53 c-wisp-d5q status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:30:18 c-wisp-d5q status=closed state=dead-runtime sleep= wake=None churn=None q_until=None close=session terminated: dead-runtime
+17:30:23 c-wisp-jow status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:30:53 c-wisp-x5gx status=open state=creating sleep= wake=None churn=None q_until=None close=None
+17:30:53 c-wisp-jow status=closed state=dead-runtime sleep= wake=None churn=None q_until=None close=session terminated: dead-runtime
+17:30:58 c-wisp-x5gx status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:31:23 c-wisp-x5gx status=open state=asleep sleep=runtime-missing wake=None churn=1 q_until=None close=None
+17:31:33 c-wisp-x5gx status=open state=active sleep= wake=None churn=1 q_until=None close=None
+17:31:38 c-wisp-x5gx status=open state=awake sleep= wake=None churn=1 q_until=None close=None
+17:32:03 c-wisp-ikeh status=open state=creating sleep= wake=None churn=None q_until=None close=None
+17:32:03 c-wisp-x5gx status=closed state=dead-runtime sleep= wake=None churn=1 q_until=None close=session terminated: dead-runtime
+17:32:08 c-wisp-ikeh status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:32:38 c-wisp-jmcx status=open state=creating sleep= wake=None churn=None q_until=None close=None
+17:32:38 c-wisp-ikeh status=closed state=dead-runtime sleep= wake=None churn=None q_until=None close=session terminated: dead-runtime
+17:32:43 c-wisp-jmcx status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:33:08 c-wisp-jmcx status=open state=asleep sleep=runtime-missing wake=None churn=1 q_until=None close=None
+17:33:13 c-wisp-jmcx status=open state=creating sleep= wake=None churn=1 q_until=None close=None
+17:33:18 c-wisp-jmcx status=open state=awake sleep= wake=None churn=1 q_until=None close=None
+17:33:43 c-wisp-yg9i status=open state=creating sleep= wake=None churn=None q_until=None close=None
+17:33:43 c-wisp-jmcx status=closed state=dead-runtime sleep= wake=None churn=1 q_until=None close=session terminated: dead-runtime
+17:33:48 c-wisp-yg9i status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:34:13 c-wisp-yg9i status=open state=asleep sleep=runtime-missing wake=None churn=None q_until=None close=None
+17:34:18 c-wisp-yg9i status=open state=creating sleep= wake=None churn=1 q_until=None close=None
+17:34:23 c-wisp-yg9i status=open state=awake sleep= wake=None churn=1 q_until=None close=None
+17:34:48 c-wisp-yg9i status=closed state=dead-runtime sleep= wake=None churn=1 q_until=None close=session terminated: dead-runtime
+17:34:53 c-wisp-hsaa status=open state=active sleep= wake=None churn=None q_until=None close=None
+17:34:58 c-wisp-hsaa status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:35:23 c-wisp-f9a2 status=open state=creating sleep= wake=None churn=None q_until=None close=None
+17:35:23 c-wisp-hsaa status=closed state=dead-runtime sleep= wake=None churn=None q_until=None close=session terminated: dead-runtime
+17:35:28 c-wisp-f9a2 status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:35:53 c-wisp-f9a2 status=closed state=dead-runtime sleep= wake=None churn=None q_until=None close=session terminated: dead-runtime
+17:35:58 c-wisp-72wc status=open state=active sleep= wake=None churn=None q_until=None close=None
+17:36:03 c-wisp-72wc status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:36:28 c-wisp-bil6 status=open state=creating sleep= wake=None churn=None q_until=None close=None
+17:36:28 c-wisp-72wc status=closed state=dead-runtime sleep= wake=None churn=None q_until=None close=session terminated: dead-runtime
+17:36:33 c-wisp-bil6 status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:37:03 c-wisp-bil6 status=open state=creating sleep= wake=None churn=1 q_until=None close=None
+17:37:08 c-wisp-bil6 status=open state=awake sleep= wake=None churn=1 q_until=None close=None
+17:37:33 c-wisp-mj16 status=open state=creating sleep= wake=None churn=None q_until=None close=None
+17:37:33 c-wisp-bil6 status=closed state=dead-runtime sleep= wake=None churn=1 q_until=None close=session terminated: dead-runtime
+17:37:38 c-wisp-mj16 status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:38:08 c-wisp-ude5 status=open state=creating sleep= wake=None churn=None q_until=None close=None
+17:38:08 c-wisp-mj16 status=closed state=dead-runtime sleep= wake=None churn=None q_until=None close=session terminated: dead-runtime
+17:38:13 c-wisp-ude5 status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:38:38 c-wisp-ude5 status=closed state=dead-runtime sleep= wake=None churn=None q_until=None close=session terminated: dead-runtime
+17:38:43 c-wisp-ak8c status=open state=active sleep= wake=None churn=None q_until=None close=None
+17:38:48 c-wisp-ak8c status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:39:13 c-wisp-ak8c status=closed state=dead-runtime sleep= wake=None churn=None q_until=None close=session terminated: dead-runtime
+17:39:18 c-wisp-tf6t status=open state=active sleep= wake=None churn=None q_until=None close=None
+17:39:24 c-wisp-tf6t status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:39:49 c-wisp-nzsw status=open state=creating sleep= wake=None churn=None q_until=None close=None
+17:39:49 c-wisp-tf6t status=closed state=dead-runtime sleep= wake=None churn=None q_until=None close=session terminated: dead-runtime
+17:39:54 c-wisp-nzsw status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:40:19 c-wisp-nzsw status=closed state=dead-runtime sleep= wake=None churn=None q_until=None close=session terminated: dead-runtime
+17:40:24 c-wisp-e0rv status=open state=awake sleep= wake=None churn=None q_until=None close=None
+17:40:54 c-wisp-kd8r status=open state=creating sleep= wake=None churn=None q_until=None close=None
+17:40:54 c-wisp-e0rv status=closed state=dead-runtime sleep= wake=None churn=None q_until=None close=session terminated: dead-runtime
+
+== events.jsonl: 1091
+  session.woke 39

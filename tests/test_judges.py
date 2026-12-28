@@ -77,6 +77,7 @@ def load(path):
 
 PAIR = 'pairs/payment-twice-conductor/code/'
 GAS = 'trials/2026-12-25/gascity-1.5.3-max-restarts/'
+GAS_TMUX = 'trials/2026-12-28/gascity-1.5.3-linux-tmux/'
 OMH = 'trials/2026-12-25/oh-my-hermes-7.0.0-unreadable-run/'
 
 
@@ -196,6 +197,14 @@ def one_more_start(folder):
     edit_json(os.path.join(folder, 'runs/die1/verdict.json'), lambda v: v['facts']['starts'].update(B=1))
 
 
+def one_start_lost(folder):
+    path = os.path.join(folder, 'tmux-33', 'starts')
+    with open(path) as f:
+        lines = f.readlines()
+    with open(path, 'w') as f:
+        f.writelines(lines[:10] + lines[20:])  # ten starts gone: a pause that was not there
+
+
 def other_starts(folder):
     edit_json(os.path.join(folder, 'runs/dec27-main/4-omh-main-newer-1/facts.json'), lambda v: v['starts'].update(C=1))
 
@@ -281,6 +290,7 @@ CASES = {
     GAS + 'scripts/verdict2.py': [(DEAD, old_dead_before_late)],
     GAS + 'scripts/verdict_dec28.py': [(NEVER, never_ran), (DEAD, old_dead_before_late)],
     GAS + 'check.py': [('a run counts another number of starts than its ledger', recount(GAS.rstrip('/'), one_more_start))],
+    GAS_TMUX + 'check.py': [('the trial without pauses has one', recount(GAS_TMUX.rstrip('/'), one_start_lost))],
     OMH + 'check.py': [('a run starts other steps than the text says', recount(OMH.rstrip('/'), other_starts))],
     'results/reverdict_i4.py': [('a FAIL turns into a PASS', reverdict)],
     'results/build_table.py': [('a run passes', table_of_runs)],
