@@ -59,7 +59,9 @@ NOTES = {
     'pm.f2': "The documentation did not promise this for shell steps.",
     'pm.f2.plain': "The ordinary child survived too, not only the two that left the group.",
     'pm.f12b': TWO,
-    'pm.f12b.cli': TWO,
+    'pm.f12b.cli': TWO + ' Added Dec 28, 2026: the job said “complete” with steps still blocked after my script had run `recover`, `daemon` '
+                   'and `finalize`. `finalize` is documented for “a job whose orchestrator died before it could finalize”. The late write '
+                   'does not depend on it.',
     'pm.f18': NORETRY,
     'pm.f18.key': NORETRY,
     'pc.f8': HOUR,

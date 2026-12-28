@@ -558,3 +558,10 @@ finding about OpenWorker. How a real lead goes on from there is not known.
 `--ow-no-rekey` repeats the published runs. A test in `tests/test_openworker_linux.py` fails on the old host app. On the
 site the two F7 rows now read "No result". The run folders of the new runs were renamed from my bench's names
 (`r2-beta6.*`) to `trial-ow-linux-dec28-*`; my bench's own note file is left out.
+
+## 2026-12-28: one fact added to Puppetmaster `pm.f12b.cli`
+
+The row in `results/round2.md` and its note on the site said that the job said "complete" with steps still blocked, without
+saying what my script had run before: `recover`, `daemon` and `finalize` (`adapters/puppetmaster/actions.py`). `finalize` is
+documented for "a job whose orchestrator died before it could finalize". The late write does not depend on it. No verdict and
+no count changed.
