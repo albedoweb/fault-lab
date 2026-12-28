@@ -17,7 +17,7 @@
 <meta property="og:image:alt" content="Child processes live on after their worker is stopped">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="../../look/mark.svg?v=05c3d1e719">
-<link rel="stylesheet" href="../../look/page.css?v=51dac0de2e">
+<link rel="stylesheet" href="../../look/page.css?v=fbd4e1e869">
 </head>
 <body class="problem">
 <div class="mhead wrap"><a class="home" href="../../"><svg class="mark" width="18" height="18" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5 5" shape-rendering="crispEdges"><path fill="#0b5563" fill-rule="evenodd" d="M0 0h5v5H3V3H2v2H0zM2 1h1v1H2z"/></svg>Faults in AI agents</a><a class="btn act" href="https://github.com/albedoweb/fault-lab/issues/new?template=request-a-test.yml">Request a test</a></div>
@@ -33,7 +33,9 @@
 <h2>Why it happens</h2>
 <p>A system usually stops a worker in one of two ways: it signals one process, or it signals the worker&#x27;s process group. A child normally stays in the group of its parent.</p>
 <p>But a child can leave. A background server or a tool that turns itself into a daemon often starts its own group or its own session. A signal to the old group does not reach it.</p>
-<p>In my tests of Hermes Agent and Multica a plain child was always stopped. Only the children that had left the group lived on. In such a system a test with a plain child passes and shows you nothing.</p>
+<p>In my tests of Hermes Agent and Multica a plain child was always stopped. Only the children that had left the group lived on.</p>
+<p>On Hermes Agent the dispatcher signals one process, not a group. The agent then ends itself, and the command it had started, which</p>
+<p>has a group of its own, is ended too. Which part of Hermes ends that group, my records do not show. In such a system a test with a plain child passes and shows you nothing.</p>
 <h2>Check your own system</h2>
 <ol><li>Save this as <code>leave.sh</code>. It starts one plain child and one child in its own session, and then hangs:<pre><code>sleep 601 &amp;
 python3 -c &#x27;import os; os.setsid(); os.execvp(&quot;sleep&quot;, [&quot;sleep&quot;, &quot;602&quot;])&#x27; &amp;

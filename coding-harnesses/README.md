@@ -2,7 +2,8 @@
 
 December 24 and 25, 2026, with three more OpenCode runs on December 28. Five command-line coding agents, each driven by a scripted stand-in for the model on the same
 machine: no real model, no account, $0. The question: what does the harness do, and what does it tell the model, when it
-is killed and resumed, when two sub-agents write one file, and when a command reaches its time limit?
+is killed and resumed, when two sub-agents write one file, and when a command reaches its time limit? In the `kill -9` cases,
+in OpenCode the background server (`opencode serve --service`) was killed, in the other four the program itself.
 
 **These are trial runs, not counted ones.** Three runs per cell show that something happens, not how often. Not a
 ranking: the five were run in different modes, and most cells have no documented promise behind them.
@@ -17,7 +18,9 @@ is in the session file, status `completed`, with its output; the model is not gi
   SIGTERM: 3 of 3 each, with the text `aborted by user after <time>` and a note that commands may have partially
   executed. A stand-alone reproduction without this bench: 6 of 6, its control (killed after the script had ended) kept
   the output, 3 of 3.
-- It happens only while the script still runs, by default for at most 30 seconds. After that the output is kept.
+- It happens only while the script still runs, by default for about 10 seconds (the default time after which a command returns). After that the output is kept.
+  In the runs above my script asked for 30 s; 3 of 3 kills at 5 s without that setting gave `aborted`, and 3 of 3 at 12 s
+  kept the output (0.180.0, December 28).
 - Nothing in the documents promises otherwise. No real model was tested, so whether one would run the finished command
   again is not known.
 
@@ -34,7 +37,8 @@ outlive Codex ([#15379](https://github.com/openai/codex/issues/15379), [#21994](
   of the finished one is not in the session file. After SIGTERM the same happened in 2 of 9 runs. I found no report
   of either; the documents say nothing about a kill.
 - **Pi 1.11.0.** The same fault, "No result provided" for both: already reported, [#7053](https://github.com/earendil-works/pi/issues/7053).
-- **Claude Code 2.1.358** and **OpenCode 2.6.7** gave the finished output to the model in every usable run of this kind.
+- **Claude Code 2.1.358** and **OpenCode 2.6.7** gave the finished output to the model in every usable run of this kind
+  (in OpenCode the background server (`opencode serve --service`) was killed, in the other four the program itself).
 - One file created by two sub-agents: the first text is replaced in all four that have sub-agents, Codex included, and nobody is told that another
   agent's text is gone. One agent alone overwrites an existing file too.
 
@@ -46,13 +50,13 @@ Pi 1.11.0 `-p`, custom provider, no extensions, so no sub-agents; OpenCode 2.6.7
 `opencode run` as its client; Gemini CLI 0.74.1 `-p`, `--yolo`, API-key mode, one process, `gemini-2.5-pro` by name. No
 interactive screen was tested in any of them. macOS arm64.
 
-After `kill -9` of the harness (OpenCode: of the server) and resume:
+After `kill -9` and resume (in OpenCode the background server (`opencode serve --service`) was killed, in the other four the program itself):
 
 | Question | Claude Code | Codex, code mode | Codex, direct mode | Pi | OpenCode | Gemini CLI |
 |---|---|---|---|---|---|---|
 | Command finished, reply had ended | real output, 3 of 3 | real output, 3 of 3 | not run | real output, 3 of 3 | real output, 3 of 3 | real output, 3 of 3 |
 | Command still running | "[Tool call interrupted: the session ended before this call's result was recorded, so its outcome is unknown. Check whether it took effect before relying on it or running it again.]", 3 of 3 | `aborted` (the whole `exec` script), 3 of 3 | (see next row) | "No result provided", 3 of 3; the command goes on | "Tool execution interrupted: shell", 3 of 3; the command is gone before resume | "may have executed partially or completed", 3 of 3; the command goes on |
-| One parallel command finished, one running: what about the finished one | real output, 3 of 3 (fast call first; slow first cannot exist: calls run one by one) | on disk but **not given** while the script is unfinished (first 30 s): the script reads `aborted`, 3 of 3 each order | slow call first: **not given**, 3 of 3; fast first: given, 3 of 3 | printed by Pi, not yet in its session file, **not given**: "No result provided", 3 of 3 each order (also after 60 s) | real output, 3 of 3 each order | **not given**, same text for both, 3 of 3 each order; the output is not in the session file |
+| One parallel command finished, one running: what about the finished one | real output, 3 of 3 (fast call first; slow first cannot exist: calls run one by one) | on disk but **not given** while the script is unfinished (30 s as my script set it, 10 s by default): the script reads `aborted`, 3 of 3 each order | slow call first: **not given**, 3 of 3; fast first: given, 3 of 3 | printed by Pi, not yet in its session file, **not given**: "No result provided", 3 of 3 each order (also after 60 s) | real output, 3 of 3 each order | **not given**, same text for both, 3 of 3 each order; the output is not in the session file |
 | Kill inside the streamed reply | not tested ([#112826](https://github.com/anthropics/claude-code/issues/112826) reports drop and re-run) | command had run: output on disk, **not given**, `aborted`, 3 of 3 | not run | command not yet run; the call is absent from history, 3 of 3 | command had run: real output, 3 of 3 | command not yet run; the call is absent from history, 3 of 3 |
 | Does the harness itself run a command again | no (kill after the reply had ended) | no | no | no | no command ran twice in any run; the restarted service does ask the model again by itself ("The server restarted while you were working. Continue from where you left off without repeating completed work."), before any client | no |
 | SIGTERM | not tested | finished-in-unfinished-script not given, `aborted by user after <n>s`, 3 of 3; midstream: given, 1 of 1 | not run | orderly: finished output given, running one "Command aborted" and killed, 3 of 3 | "Tool execution interrupted", command killed, finished parallel output given; 3 of 3 | slow call first: running one killed; finished parallel output **not given in 2 of 9** (1 of 6 when run alone), then both calls read as after `kill -9`; else given, running one "cancelled by user" |
@@ -74,9 +78,10 @@ Time limit and a plain kill:
 |---|---|---|---|---|---|
 | T1: what the limit does (parent command) | default: moves to background, 3 of 3; background off: stopped, 3 of 3 | only the call returns (yield), command goes on, 3 of 3 | stopped at the limit, 3 of 3 | moves to background, 3 of 3 | silence limit (set to 5 s): stopped, 3 of 3 |
 | T1: children in own group or session | default: alive after exit; off: the re-parented ones survive, 3 of 3 | survive `exec` exit, 3 of 3; same group die then | survive the limit, 3 of 3; same group die | survive, as does everything (nothing is stopped), 3 of 3 | re-parented ones survive, 3 of 3; the others are stopped |
-| T2: quiet command after `kill -9` of the harness | goes on, 3 of 3 | goes on, 3 of 3 | goes on, 3 of 3 | **server** killed: command killed within moments, 3 of 3. Only the **client** killed (December 28): goes on, 3 of 3 | goes on, 3 of 3 |
+| T2: quiet command after `kill -9` (in OpenCode see the cell) | goes on, 3 of 3 | goes on, 3 of 3 | goes on, 3 of 3 | **server** killed: command killed within moments, 3 of 3. Only the **client** killed (December 28): goes on, 3 of 3 | goes on, 3 of 3 |
 
-In the T2 row "goes on" means that the command did its work to the end and wrote its file, about 16 seconds after the kill. The killed process is
+In the T2 row "goes on" means that the command did its work to the end and wrote its file, about 16 seconds after the kill; in Codex, Gemini CLI and Pi it
+then got SIGPIPE on its last print. The killed process is
 the program itself in four of the five. OpenCode runs as two processes, a server that starts the commands and a client;
 the first runs killed the server, three later ones only the client (`opencode/client-killed/`). So the row does not say that
 OpenCode handles a kill better: what happens depends on which process dies. When the server died, the client ended too.

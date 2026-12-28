@@ -41,14 +41,14 @@ REVIEWER = {
     ('openworker', 'check'): 'the lead checks the files after each step',
 }
 OPTION = {
-    ('hermes-dag', 'default lead'): 'the lead does what oh-my-hermes tells it',
+    ('hermes-dag', 'default lead'): 'a simple lead of mine; it follows the tool\'s answers, not the skill\'s text',
     ('hermes-dag', 'lead follows the resume reply'): 'the lead follows the answer it gets when it resumes the run',
     ('hermes-dag', 'lead passes reason'): 'the lead writes the reason of the rejection into the repair task',
     ('hermes-dag', 'lead trusts child'): 'the lead tries to accept the step anyway',
     ('hermes-dag', 'replan variant'): 'the work is rejected twice, so oh-my-hermes asks for a new plan',
     ('hermes-dag', 'scopes declared'): 'both workers declare the shared file beforehand',
     ('hermes-dag', 'verify gate'): 'with an extra step that checks the file',
-    ('openworker', 'app callback'): 'the write or read goes through a function of my app',
+    ('openworker', 'app callback'): 'the write or read goes through a function of my app that checks no paths',
     ('openworker', 'approvals "only"'): 'only some tools need an approval',
     ('openworker', 'first-party tool'): "through OpenWorker's own file tools",
     ('openworker', 'no recovery handler'): 'the app has no recovery handler',
@@ -68,7 +68,7 @@ OPTION = {
     ('puppetmaster', 'one write_scope per node'): 'every step declares its own files (write_scope)',
     ('puppetmaster', 'resumed with CLI commands only'): 'resumed with commands only',
     ('puppetmaster', 'resumed with Orchestrator.adopt'): 'resumed from Python with Orchestrator.adopt',
-    ('puppetmaster', 'resumed with the CLI command wait'): 'resumed with the command "wait"',
+    ('puppetmaster', 'resumed with the CLI command wait'): 'not resumed: only the command "wait" was run',
     ('puppetmaster', 'retry(2)'): 'with two retries set',
     ('puppetmaster', 'worker keys its effect by job id and role'): 'the worker uses the job id and its role so that its work counts only once',
     ('puppetmaster', 'worker keys its effect by job id and role, retry(2)'):
@@ -80,7 +80,7 @@ LIMIT_8 = 'with a time limit of 8 s (timeoutSec; the default is no limit)'
 # What the option of a cell does not say: changed time limits, and how a run was resumed.
 EXTRA = {
     'multica:f2-check': LIMIT_20, 'mul.f2': LIMIT_20, 'mul.f2.plain': LIMIT_20, 'hermes-kanban:f2-check': LIMIT_20, 'hk.f2': LIMIT_20,
-    'hk.f2.plain': LIMIT_20, 'hermes-dag:f2': 'with a time limit of 20 s for the child agent (the default is no limit)', 'pc.f2': LIMIT_20, 'pc.f2.plain': LIMIT_20,
+    'hk.f2.plain': LIMIT_20, 'hermes-dag:f2': 'with a limit of 20 s on the inactivity of a child agent (the default is no limit)', 'pc.f2': LIMIT_20, 'pc.f2.plain': LIMIT_20,
     'openworker-linux:f2-stamp': 'with a time limit of 20 s for the command (the default is 60 s)',
     'pc.f12a': LIMIT_8, 'pc.f12a.group': LIMIT_8, 'pc.f12b': LIMIT_8, 'pc.f12b.group': LIMIT_8,
     'pm.f17': OPTION['puppetmaster', 'resumed with Orchestrator.adopt'],
@@ -93,12 +93,17 @@ EXTRA = {
 OWN_NAME = {(s, 'F5a'): 'A worker prints garbage and exits with an error' for s in ('puppetmaster', 'paperclip')}
 
 
+OFF_RULE_LABEL = 'my lead did not follow the skill here'
+OFF_RULE_OWN = {'hd.f7': 'my lead ignored the instruction in the reply'}
+
+
 def setting(cell):
     """The setting of one cell in plain words, or None for the normal setup."""
     option = cell['option']
     parts = [REVIEWER.get((cell['system'], cell['reviewer'])),
              PLAIN_CHILD if option == 'plain child added' else OPTION[cell['system'], option] if option else None,
-             EXTRA.get(cell['cell'])]
+             EXTRA.get(cell['cell']),
+             OFF_RULE_OWN.get(cell['cell'], OFF_RULE_LABEL) if cell.get('role') == 'off rule' else None]
     return '; '.join(p for p in parts if p) or None
 
 OMH_PIN = '4.0.7 (commit 41dff0f4)'  # plugin.yaml says 4.0.7 at this commit; the tag v4.0.7 is an older commit with other code

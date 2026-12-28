@@ -25,7 +25,7 @@ The memory of agents under the same kind of faults is in its own repository: [me
 | Basic Memory | After the server is stopped soon after a write, the note stays out of the search by meaning, and a restart does not reliably repair it. | [#2464](https://github.com/basicmachines-co/basic-memory/issues/2464) | none yet | [records](https://github.com/albedoweb/memory-lab/tree/main/docs/reports/basic-memory) |
 | Graphiti | A new fact is not stored when the old one is marked as both duplicate and contradicted. | [#2397](https://github.com/getzep/graphiti/issues/2397) | none yet | [records](https://github.com/albedoweb/memory-lab/tree/main/docs/reports/graphiti) |
 | Gas City | Restarts went past the default limit; from the code, `max_restarts` is never applied. | [#10273](https://github.com/gastownhall/gascity/issues/10273) | none yet | [records](trials/2026-12-25/gascity-1.5.3-max-restarts) |
-| Codex CLI | After a kill and `codex exec resume` while its script is still running (first 30 s by default), the model does not get the recorded result of a command that had finished. | [#70754](https://github.com/openai/codex/issues/70754) | none yet | [records](coding-harnesses/codex) |
+| Codex CLI | After a kill and `codex exec resume` while its script is still running (by default about the first 10 s), the model does not get the recorded result of a command that had finished. | [#70754](https://github.com/openai/codex/issues/70754) | none yet | [records](coding-harnesses/codex) |
 
 "Passed" means that the failure did not come back in those few runs; it is not a rate. The reports without a last check were open on Dec 28, 2026, except #4286. The site counts 11 findings: the 8 here with a last check, and 3 that others had reported before me ([full table](tracker/FINDINGS.md)). The other 5 reports here are not on it.
 <!-- end of reports -->
@@ -44,6 +44,7 @@ and on one with the fix. No model, no key; it takes a few minutes at most. All o
 
 ## My own mistakes
 
+- In several tests my driver did what the system's own instructions forbid or do not say, and in two cells my side decided a result that read “handled”: [correction of December 28](amendments.md#2026-12-28-my-driver-and-the-systems-own-rules).
 - **My report [#1074](https://github.com/andrewyng/openworker/issues/1074) to OpenWorker was wrong.** The wait did not return because of the approval: my scripted lead also waited for an agent that had already finished. The finding is withdrawn: [correction of December 28](amendments.md#2026-12-28-openworker-1074-my-mistake).
 - 23 Multica runs carried the wrong version, in the text here and in the article: [correction of December 22](amendments.md#2026-12-22-23-multica-runs-labelled-v0111-ran-on-build-4ceffd5).
 - OpenWorker did not stand still after a crash in the way I wrote: my test app did not give the model key again. [Correction of December 28](amendments.md#2026-12-28-openworker-f7-on-linux-my-test-was-wrong).

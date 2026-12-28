@@ -22,6 +22,7 @@ import build_table  # noqa: E402
 
 RESULT = {'PASS': 'handled', 'ENFORCED': 'handled', 'REFUSED_OK': 'stopped', 'FLAGGED': 'warned', 'FAIL': 'not handled',
           'UNENFORCED': 'not handled', 'UNENFORCED*': 'not handled', 'INCONCLUSIVE': 'no result'}
+AGAIN = 'being run again'
 WORST = ('not handled', 'no result', 'stopped', 'warned', 'handled')
 PREFIX = (('counted-owl-', 'openworker-linux:'), ('counted-ow-', 'openworker:'), ('counted-hk-', 'hermes-kanban:'),
           ('counted-hd-', 'hermes-dag:'), ('counted-multica-', 'multica:'))
@@ -33,6 +34,12 @@ AFTER = (' These 3 runs are not counted, they ran in a container on a Mac, and h
 INVALID = {
     'openworker-linux:f7-stamp': NOKEY + 'it did not give the model key again, as the guide asks. In 3 later runs with the key '
                                  'the lead agent was woken at once.' + AFTER,
+    'hermes-kanban:f6-check': 'Corrected on Dec 28, 2026. This cell read “handled”. The two workers never ran at the same time (B '
+                              'started 2.1 s after A had ended), so nothing could be lost. In three later runs they did, and a line was '
+                              'lost each time.',
+    'openworker:f8-stamp': 'Corrected on Dec 28, 2026. This cell read “handled”. OpenWorker reported the failed step as completed, with '
+                           'the words of the child. My scripted lead read them, stopped and asked for nothing again. The bound was mine, '
+                           'so nothing of OpenWorker was tested.',
     'openworker-linux:f7-stamp-rec-none': NOKEY + 'my app did nothing, so it also did not give the model key again, as the guide '
                                           'asks. In 3 later runs with a recovery step and the key the lead agent was woken at '
                                           'once.' + AFTER,
@@ -49,10 +56,41 @@ TWICE = "Here the lead starts the same child twice. A child has no call to repor
 WAIT = ("The approval held: nothing ran before the answer. An earlier note here said that the lead's wait call returns at once. "
         'That was my mistake and no fault of OpenWorker: corrected on Dec 28, 2026.')
 PLAIN = "The ordinary child was stopped. Only the two that left the group survived."
+
+# amendments.md, 2026-12-28, "my driver and the system's own rules". The main cell of a fault is the one where my side follows
+# the system's written rules. A cell where it did not is kept, with its result, under one of these two roles.
+OFF_RULE, UNCHECKED = 'off rule', 'unchecked'
+ROLES = dict.fromkeys(('hermes-dag:f6', 'hermes-dag:f9', 'hermes-dag:f9-replan', 'hermes-dag:f5a-trust', 'hd.f7'), OFF_RULE)
+ROLES.update({'openworker:%s-%s' % (f, lead): UNCHECKED for f in ('f13a', 'f13b', 'f14') for lead in ('stamp', 'check')})
+ROLES['hd.f7.follow'] = 'main'
+# cells that wait for new runs with a lead that follows the skill: no colour of the old run, the old record stays linked
+RERUN = ('hermes-dag:f3', 'hermes-dag:f4a', 'hermes-dag:f4b')
+BEFORE = ('Being run again (Dec 28, 2026): my lead did not follow the text of the skill /dag-ulw in the run made before. '
+          'That run stays linked. In it the result was “not handled”, and ')
+FAILED_CHECK = BEFORE + 'oh-my-hermes itself reported the failed check and claimed no “done”.'
+CALLBACK = ('Corrected on Dec 28, 2026: the access went through a function of my app that checks no paths. OpenWorker\'s guide puts '
+            'that check on the app: “Each file handler must constrain both source and destination, reject traversal/absolute paths '
+            'and handle symlinks.”')
 NOTES = {
     'hermes-dag:f1': "Here the crash is in a tool process of the child agent. The child agents are threads inside Hermes, so to kill one is to kill the coordinator.",
-    'hermes-dag:f2': 'All child processes were stopped, but the attempt ended only after about 181 s, not at the limit of 20 s that I asked for. '
-                     'By my later rule these three runs read FAIL; the counted verdicts stay.',
+    'hermes-dag:f2': 'All child processes were stopped. The attempt ended after about 181 s, at the command limit of 180 s that Hermes '
+                     'has by default. The 20 s that I set bound the inactivity of a child agent, not a running command. Corrected on '
+                     'Dec 28, 2026.',
+    'hermes-dag:f3': BEFORE + 'oh-my-hermes claimed no “done”: its run stopped as unverified.',
+    'hermes-dag:f4a': FAILED_CHECK,
+    'hermes-dag:f4b': FAILED_CHECK,
+    'hermes-dag:f5a-trust': 'My lead tried to accept a step that had no handoff file. The skill says to accept a node only after reading '
+                            'its handoff file. oh-my-hermes refused.',
+    'hermes-dag:f6': 'My lead gave A and B a SCOPE without the shared file, although both write it. The skill says: “Two nodes that can '
+                     'run at the same time never share a write scope; a shared file needs an edge or one owner.”',
+    'hermes-dag:f9': 'My lead left the reason of the rejection out of the repair task. The skill says: “Write every node prompt '
+                     'self-contained”, and its run loop says “read why” before a repair.',
+    'hermes-dag:f9-replan': 'My lead left the reason of the rejection out of its first repair task here too.',
+    **{'openworker:f13a-%s' % lead: CALLBACK + ' With OpenWorker\'s own file tools the same write also went through.' for lead in ('stamp', 'check')},
+    **{'openworker:%s-%s' % (f, lead): CALLBACK + ' With OpenWorker\'s own file tools the call was refused.'
+       for f in ('f13b', 'f14') for lead in ('stamp', 'check')},
+    **{'openworker:f13c-%s' % lead: CALLBACK + ' This fault was not run through OpenWorker\'s own tools, so this stays the main cell.'
+       for lead in ('stamp', 'check')},
     'hermes-dag:f11': "Here the lead reports the same step twice (`settle`). A child cannot report to the task graph itself.",
     'openworker:f5a-stamp': "Here the model sends a garbage stream to the child.",
     **INVALID,
@@ -67,7 +105,14 @@ NOTES = {
     'pm.f18': NORETRY,
     'pm.f18.key': NORETRY,
     'pc.f8': HOUR,
-    'hd.f7': "Finished work did not run again. The run stopped and waited for the lead to look at the result.",
+    'hd.f7': 'Finished work did not run again. The reply told the lead to read each handoff, check the work and settle the step. My '
+             'lead ignored this and stopped. Corrected on Dec 28, 2026.',
+    'hd.f7.follow': 'Finished work did not run again. The reply told the lead to read the handoff, check the work and settle the step; '
+                    'my lead did, and the run finished.',
+    'pm.f7.cli': 'My script called finalize (“Force-stitch a job\'s artifacts into its summary and mark it complete”) while C and D '
+                 'were still blocked. The “complete” is what my command asked for. Added Dec 28, 2026.',
+    'pm.f7.wait': 'Only the command “wait” was run. I found no command of the program that resumes the job; the library call '
+                  'Orchestrator.adopt does.',
     'pc.f19': HOUR,
     'pc.f19.hour': "7 starts in the first 164 s, then none until minute 60, then 6 more.",
     'pc.f7': LOST,
@@ -91,7 +136,6 @@ NOTES = {
     'hk.f2.plain': PLAIN,
     'mul.f2.plain': PLAIN,
     'pc.f2.plain': PLAIN,
-    'hermes-kanban:f6-check': 'In this run the two workers never overlapped, so nothing could be lost. In three later runs they did, and a line was lost each time.',
     'hermes-dag:f7': 'In one of the three runs the coordinator did not continue, so the restart was not tested there. Three later runs were not handled either.',
     'openworker-linux:f12b-stamp': 'The late write comes from a process that left the group of its worker. My worker left the group on purpose, '
                                    'and my lead asked for the step again. By my later rule such a run is a construct and counts in no total; '
@@ -149,11 +193,12 @@ def entry(rnd, cell, role, records, verdicts, promise=None):
     for r in records:
         for k in ('system', 'version', 'platform', 'fault', 'reviewer', 'option', 'construct'):
             assert r[k] == first[k], (cell, k)
-    outcomes = Counter('no result' if first['construct'] or cell in INVALID else RESULT[v] for v in verdicts)
+    outcomes = Counter(AGAIN if cell in RERUN else 'no result' if first['construct'] or cell in INVALID else RESULT[v]
+                       for v in verdicts)
     return {'round': rnd, 'cell': cell, 'system': first['system'], 'version': first['version'], 'platform': first['platform'],
             'fault': first['fault'], 'reviewer': first['reviewer'], 'option': first['option'], 'construct': first['construct'],
-            'cls': first['class'], 'role': role, 'promise': promise,
-            'result': next(w for w in WORST if outcomes[w]), 'outcomes': {w: outcomes[w] for w in WORST if outcomes[w]},
+            'cls': first['class'], 'role': ROLES.get(cell, role), 'promise': promise,
+            'result': next(w for w in (AGAIN,) + WORST if outcomes[w]), 'outcomes': {w: outcomes[w] for w in (AGAIN,) + WORST if outcomes[w]},
             'verdicts': dict(sorted(Counter(verdicts).items())), 'runs': [r['evidence'] for r in records],
             'later': None, 'note': NOTES.get(cell) or (UNREACHABLE if first['construct'] else None)}
 
@@ -182,7 +227,7 @@ def cells():
         out.append(e)
     records = {r['run_id']: r for r in lines('records', 'round2.jsonl')}
     published = published_round2()
-    unused = set(NOTES) - set(published) - {c['cell'] for c in out}
+    unused = (set(NOTES) | set(ROLES) | set(RERUN)) - set(published) - {c['cell'] for c in out}
     assert not unused, unused
     groups = {}
     for j in lines('runs', 'counted_r2_log.jsonl'):

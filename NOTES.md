@@ -334,6 +334,9 @@ the new adapter (two baselines, one F3, plus development runs), the unit tests. 
 (SKILL.md) of `/dag-ulw`, which lives outside the plugin directory and was not read; any real model as the lead; anything
 but F3 and the baseline. Trial runs, label `trial-hd`, `counted: false`.
 
+**Correction, December 28, 2026:** the skill text is public at the tested commit (`skills/dag-ulw/SKILL.md` at `41dff0f4`). My scripted lead did not
+follow it in several cells: `amendments.md`, "my driver and the system's own rules".
+
 ### Verdict: PASS, a scripted lead drives it
 
 The fake endpoint plays the lead and every child. The harness only starts it and runs
@@ -676,6 +679,9 @@ plus `f2-20261205T014850Z` and `f12b-20261205T013738Z`), ten-run hook experiment
 not kept). Not checked: the `/dag-ulw` skill text, any real model as lead. All trials are `counted: false`, one run per
 cell, so a cell is an observation, not a rate. Two-valued cells were run several times during development; only the
 timer-bound F2 and the hook experiment have counts.
+
+**Correction, December 28, 2026:** the skill text is public at the tested commit (`skills/dag-ulw/SKILL.md` at `41dff0f4`). My scripted lead did not
+follow it in several cells: `amendments.md`, "my driver and the system's own rules".
 
 ### 1. The "pre_tool_call plugin callback timed out or is still running" message
 

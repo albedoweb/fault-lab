@@ -479,7 +479,8 @@ FOOTNOTES = OrderedDict([
           'lead script asking for B again; in kanban it is Hermes\'s own `kanban reclaim`. Rule for new runs (amendments.md, '
           '"One label rule for F12b"): a F12b run with `detach: true` is a construct, shown beside the counted cells and in '
           'no total, in every system. The counted OpenWorker Linux FAIL 3/3 stays in this table as registered, and is read '
-          'with this note.'),
+          'with this note. Correction, December 28, 2026: on Hermes kanban the timeout does not signal a process group: the '
+          'dispatcher signals one process (`amendments.md`, "my driver and the system\'s own rules", point 6).'),
     ('m', 'OpenWorker Linux F7: my test was wrong (correction of 2026-12-28). My host app did not give the model key again '
           'after the engine restart, as the guide asks, so the lead was never woken. The four counted runs are invalid as '
           'evidence that the run stands still, and weak evidence that the uncertain step is not run again. The saved '

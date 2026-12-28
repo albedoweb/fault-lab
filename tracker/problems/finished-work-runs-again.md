@@ -43,7 +43,7 @@ Two lines for B are normal: it was not finished. Two lines for A mean that finis
 
 How it works, as its authors describe it: after a restart the system looks for the results of the steps it had given out. If a result is there, the step is not started again. The lead gets the result to check and accept.
 
-The price: the run can stop after the restart and wait for the lead to look at that result.
+The price: the lead has one step more to do. In my runs with 6.0.1 the reply told it to read the saved result, check it and settle the step. A lead that did so finished the run, 3 of 3. My other lead ignored the instruction, and its run stopped, 3 of 3.
 
 **My advice, for every system:** write steps so that a second run does no harm. Give each step a fixed id, and check by this id whether the message was already sent or the change was already made.
 

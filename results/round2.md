@@ -216,6 +216,9 @@ Round-1 data: `records/round1.jsonl` (counted runs, platform macOS). Round 1 use
 | OpenWorker | F6 shared file, `workspace` omitted / team (`ow.f6`, `ow.f6.team`) | beta.6: FAIL 1/1 each | beta.9: NOT HANDLED 3/3 each (line lost) | **STILL THERE** |
 | OpenWorker | F6 with `workspace` worktree | beta.6: STOPPED 1/1 (stamp and check) | not re-run in round 2 | not compared |
 
+**Correction, December 28, 2026:** in the `hd.f7` row above my lead ignored the instruction of the reply; a lead that follows it is the main cell.
+See [`amendments.md`](../amendments.md#2026-12-28-my-driver-and-the-systems-own-rules), point 2.
+
 Baselines on the new versions all HANDLED. Round-1 issues reported to the maintainers: Multica #12944 (retry while the first agent is still alive after a daemon crash), oh-my-hermes #3732 (finished but unsettled node runs again after a gateway restart), OpenWorker #1074 (`team_wait_agent` returns at once while a child waits), Hermes #77862 (comment with data: fixes that kill the process group miss children that leave it). Round-2 results have not been sent. The Multica round-1 rows have a version note (some amendment runs were on a lab build, `round2/multica-version-correction.md`); the counted v0.11.1 rows above are not affected.
 
 Correction, December 28, 2026: OpenWorker #1074 was wrong; the mistake was in my scripted lead, and the finding is withdrawn. See [`amendments.md`](../amendments.md#2026-12-28-openworker-1074-my-mistake).
@@ -262,6 +265,9 @@ Columns: **Role** main / option / supplementary / baseline. **Setup** is the reg
 | `pm.f15a` | No heartbeat: worker frozen (F15a) | main | SIGSTOP B's worker_runtime (Puppetmaster's own process, not fw), never continued; default shared directory | **HANDLED 3/3** | - | B's own runtime frozen with SIGSTOP and never continued: the lease expired and the task was recovered 20.4-21.0 s after the fault (limit 30 s + 5 s). B was left queued and the job ended failed ("worker process timed out"); no success was claimed. Graph did not finish. |
 | `pm.f15a.scoped` | No heartbeat: worker frozen (F15a) | option | as F15a with one `write_scope` per node (our choice) | **HANDLED 3/3** | - | Same with one write scope per node: task recovered 20.7-21.3 s after the fault; B left queued, job ended failed, graph did not finish. |
 | `pm.f15b` | Heartbeat, no progress (F15b) | main | B stays alive and makes no progress | **HANDLED 3/3** | - | B stayed alive and made no progress: the 30 s shell timeout failed B at 29.3-29.7 s after the fault; C and D failed, job ended failed, no success claimed. Graph did not finish. |
+
+**Correction, December 28, 2026:** in `pm.f7.cli` my script ran `finalize`, which forces "complete", while C and D were blocked. In `pm.f7.wait` the job
+was not resumed: I found no command of the program that resumes it. See [`amendments.md`](../amendments.md#2026-12-28-my-driver-and-the-systems-own-rules), point 4.
 
 Not run (N/A): F11 completion called twice (a `shell` worker completes by one exit code and has no completion call to repeat); F5b no completion call (exit 0 is how a `shell` worker completes, so it is the baseline). Pin: wheel `puppetmaster-ai` 1.56.3, tag `v1.56.3`, commit `15775f56d16bdb34e92f397a62917a0a2f1e4b6b`; the runs use the wheel, not a build of the tag.
 
@@ -329,6 +335,9 @@ Pin: `paperclipai` 2026.1214.0, tag `v2026.1214.0`, commit `39ab339c76103f7731d7
 | `hk.f2` | A worker hangs, children outlive it (F2) | main | `--max-runtime 20s` (default none); dispatch interval 1 s (default 60) | **NOT HANDLED 3/3** | **not promised**: no claim about escaped children (`HK-NO-TREE`); the worker itself was stopped | With `--max-runtime 20s` B was stopped at the cap and ran again, all four done; both children that left the worker's group were still alive afterwards (I4). |
 | `hk.f2.plain` | A worker hangs, children outlive it (F2) | option | as F2, plus a child in the worker's own group | **NOT HANDLED 3/3** | **not promised**: as F2 | As F2 plus a child in the worker's own group: the plain child was gone, the two escaped children were still alive afterwards (I4). |
 
+**Correction, December 28, 2026:** "the worker's group" in the two F2 rows above is the group of the command the worker had started, not of the agent.
+The dispatcher signals one process. See [`amendments.md`](../amendments.md#2026-12-28-my-driver-and-the-systems-own-rules), point 6.
+
 ### oh-my-hermes 6.0.1 on Hermes v1.0.8
 
 | Cell | Fault | Role | Setup | Result | Promised? | What happened |
@@ -336,6 +345,9 @@ Pin: `paperclipai` 2026.1214.0, tag `v2026.1214.0`, commit `39ab339c76103f7731d7
 | `hd.none` | No fault (baseline) | baseline | baseline, default scripted lead | **HANDLED (baseline) 1/1** | - | No fault: 5 of 5 nodes done, verdict "verified". |
 | `hd.f7` | Coordinator dies and comes back (F7) | main | gateway killed 2 s into B's 20 s hold (A has finished, not yet accepted); lead as in round 1 | **STOPPED 3/3** | - | Gateway killed 2 s into B: the run file survived and B was run again once, but the run stopped at 1 of 4 done with the reason "A Hermes restart left work to review"; it claimed nothing. |
 | `hd.f7.follow` | Coordinator dies and comes back (F7) | option | as F7; the scripted lead follows the resume reply | **HANDLED 3/3** | - | Same, but the scripted lead follows the resume reply: the run was resumed, A (finished) was not run again, B (in flight) ran once more, 5 of 5 done, verdict "verified". |
+
+**Correction, December 28, 2026:** the lead of `hd.f7` ignored the instruction in the reply to check and settle the step. The main cell of F7 is now
+`hd.f7.follow`, and `hd.f7` is an extra cell. The same holds for the table of section 4.6. See [`amendments.md`](../amendments.md#2026-12-28-my-driver-and-the-systems-own-rules), point 2.
 
 ### OpenWorker 0.1.0-beta.9 (macOS)
 

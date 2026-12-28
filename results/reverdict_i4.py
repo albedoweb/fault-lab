@@ -98,7 +98,10 @@ def render(rows):
                                                                '; '.join(r['problems'])))
         out.append('')
     out += ['Reading: the 20 s `child_timeout_seconds` of `/dag-ulw` did not apply to a running tool call; the hang ended at '
-            'about 181 s on Hermes\'s own default; no process survived. See `results/reading_notes.md`, (b).', '']
+            'about 181 s on Hermes\'s own default; no process survived. See `results/reading_notes.md`, (b).', '',
+            '**Correction, December 28, 2026:** the 35 s limit of these three runs was my mistake. `child_timeout_seconds` bounds '
+            'the inactivity of a child (floor 30 s in the documentation), not a running command, so the FAIL above says nothing '
+            'against Hermes. See [`amendments.md`](../amendments.md#2026-12-28-my-driver-and-the-systems-own-rules), point 5.', '']
     return '\n'.join(out)
 
 

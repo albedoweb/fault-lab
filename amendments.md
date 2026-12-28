@@ -171,6 +171,9 @@ machine, 0.1 to 0.3 on the Linux one, every run folder has `load_at_start.json` 
 - Not done: a second person rerunning a cell. (OpenWorker with its sandbox on was tried later the same day with a local
   OpenShell gateway: refused, see "OpenWorker with its sandbox on" below.)
 
+  **Correction, December 28, 2026:** "the timeout reaches the worker's process group" is not what happens on Hermes kanban, and the 35 s of `/dag-ulw` came
+  from my wrong setting. See "my driver and the system's own rules" below, points 5 and 6.
+
 **Run, December 6, 2026: Multica F7b with the real binary.** Pinned build v0.11.1 [**wrong, corrected 2026-12-22: these four runs ran on build `4ceffd5`; see the entry of that date below. Repeat on the true v0.11.1: FAIL 3/3, I3 and I7**], the installed `claude` binary (the
 version is in each `run.json`), fake endpoint on the loopback, dummy key, nothing else contacted that we saw (every request
 the binary made is in `fake_model.jsonl`). Unknowns (1) to (3) above resolved without a change: the binary accepted the dummy
@@ -334,6 +337,9 @@ beside them. As with A2, an oracle change after the tag is a departure from PRER
   presents it as a consequence of the F2 escape. **Both are shown as registered and as the rule would label them:** the
   counted OpenWorker Linux FAIL 3/3 stays in the matrix, with footnote l; the kanban one stays "not reachable, supplementary".
   Under the rule the OpenWorker Linux runs would be supplementary too. No verdict file is changed.
+
+  **Correction, December 28, 2026:** the 35 s limit of these three runs was my mistake: `child_timeout_seconds` bounds inactivity. See "my driver and the
+  system's own rules" below, point 5.
 
 **OpenWorker F10 with a realistic timing (prepared, not run).** In the counted F10 cells the fake model answers in
 milliseconds and the scripted human after 8 s, so the lead's 76-84 model calls while the child waited mostly measure the speed
@@ -612,6 +618,9 @@ After a second reading of the public text. No run, verdict or count changed.
   (the script still runs, first 30 s by default). Gas City: "Restarts went past the default limit; from the code, `max_restarts` is
   never applied."
 
+**Correction, December 28, 2026:** two sentences of the list above said more than my records. The F2 limit of oh-my-hermes was not a limit on runtime, and
+the 30 s of Codex was my script's setting. See "my driver and the system's own rules" below, points 5 and 7.
+
 ## 2026-12-28: Puppetmaster 1.59.0, #343 fixed on macOS too
 
 - #343 is now one row for both systems: fixed on Linux in 1.58.0 and on macOS in 1.59.0. Before, the row spoke about Linux only and
@@ -659,3 +668,86 @@ later runs are kept as they were made. No run record and no verdict is changed.
 again (see above). Both times my test did something wrong, and I wrote the result as behaviour of OpenWorker. For this one there
 is now a test: `tests/test_openworker_wait.py` fails on the old line of the scripted lead. `FAULT_LAB_OW_WAIT_ALL=1` repeats
 the old way.
+
+## 2026-12-28: my driver and the system's own rules
+
+One class of mistake, found by an audit of my side. In the places below my driver (scripted lead, host app, script or settings)
+did what the system's own instructions forbid, or what they do not say, and the published result or sentence rested on that.
+The other direction is part of the class: a cell read “handled” although my side had decided the outcome. No run record and no
+verdict file changes, and nothing in `prereg/` changes.
+
+**The rule from now on.** The main cell of a fault is the one where my side follows the system's written rules. A cell where it
+did not stays on the page with its result, marked as an extra cell.
+
+**Front page, before and after** (tracker/squares.py counts them from the records; 216 cells):
+
+| | Handled | Stopped | Warned only | Not handled | No result | Being run again | Control runs |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| before | 79 | 18 | 3 | 86 | 12 | 0 | 18 |
+| after | 77 | 18 | 3 | 83 | 14 | 3 | 18 |
+
+The squares count every cell, main or extra. So a change of role alone moves no number.
+
+**The places.**
+
+1. **oh-my-hermes, round 1: the text of the skill.** I wrote that the `/dag-ulw` skill text was not read, and `prereg/PREREG.md`
+   (section 9) says that it “lives only in a real user profile”. That is wrong. It is public at the commit I tested:
+   `skills/dag-ulw/SKILL.md` and `skills/dag-ulw/references/run-loop.md` at
+   [`41dff0f4`](https://github.com/rlaope/oh-my-hermes/tree/41dff0f4029fd50f62041b74ce55ad598fde2ee1/skills/dag-ulw). My lead followed
+   the answers of the tool `omh_dag`, not this text. Its label is no longer “the lead does what oh-my-hermes tells it”.
+   - F6. The skill: “Two nodes that can run at the same time never share a write scope; a shared file needs an edge or one owner”
+     (SKILL.md, “Safety rules”). My lead gave A and B a SCOPE without the shared file. The main cell is now “both workers declare
+     the shared file” (handled, 1 run); the old one is extra (not handled, 1 run).
+   - F9. The skill: “Write every node prompt self-contained” (SKILL.md) and “read why, then `omh_dag action=repair`”
+     (run-loop.md). My lead left the reason of the rejection out. The main cell is now the one with the reason (handled, 1 run);
+     the old one is extra (not handled, 1 run). The cell with two rejections is extra too: its first repair had no reason.
+   - F5a. In one variant my lead tried to accept a step with no handoff. The skill accepts a node only after its handoff was read.
+     That cell is extra now (handled, as before).
+   - F3, F4a, F4b. The skill: “End every run with a `role: verify` node that depends on every producer”, and a repair takes a
+     group of nodes. My lead had no verify node in its first graph and repaired one node at a time. These three cells are
+     **being run again**: they count neither as handled nor as not handled, and the old runs stay linked. In those runs
+     oh-my-hermes claimed no “done”; in F4a and F4b it reported the failed check itself (`verify_failed`).
+2. **oh-my-hermes, round 2, F7.** After the restart the reply said: “Read each handoff (...), check the work and call omh_dag
+   action=settle run=toy node=<id> for each. Do not dispatch these nodes again.” My lead ignored it and stopped, in 3 of 3. The
+   main cell is now the run that follows the reply (`hd.f7.follow`, handled 3 of 3); `hd.f7` is extra (stopped 3 of 3). The
+   finding [#3732](https://github.com/rlaope/oh-my-hermes/issues/3732) (on 4.0.7 finished work runs again) is not touched by this.
+3. **OpenWorker F13a, F13b, F13c, F14.** The access went through `app.run_command`, a function of my app that checks no paths.
+   The guide at commit `83dc779b` (`docs/harness/guides/tools.md`): “Arbitrary app callbacks can access everything their app can
+   access. Each file handler must constrain both source and destination, reject traversal/absolute paths and handle symlinks.”
+   I quoted the first sentence only. For F13a, F13b and F14 the cell with OpenWorker's own file tools is now the main cell
+   (F13a still not handled; F13b and F14 handled) and the callback cell is extra. F13c was not run through OpenWorker's own
+   tools, so it stays main, with this note.
+4. **Puppetmaster `pm.f7.cli`.** My script called `finalize` (“Force-stitch a job's artifacts into its summary and mark it
+   complete”, `puppetmaster/cli/_parser.py`, 1.56.3) while C and D were still blocked. The “complete” is what my command asked
+   for. The record and the word stay; the note says it.
+   **`pm.f7.wait`:** the job was not “resumed with wait”. `wait` blocks until the job ends and runs the reaper. I found no command
+   of the program that resumes such a job; the library call `Orchestrator.adopt` does (handled 3 of 3).
+5. **oh-my-hermes F2.** I wrote that the attempt did not end “at the limit of 20 s that I asked for”. I set
+   `delegation.child_timeout_seconds`, which Hermes describes as an inactivity cap, not a limit on total runtime (v0.23.6,
+   `website/docs/user-guide/features/delegation.md`, floor 30 s; the runs used v0.23.0). The attempt ended at about 181 s, at the
+   default limit of a command, 180 s. The sentence is removed. The counted result “handled” stays. The later-rule FAIL in
+   `results/reverdict_i4.md` rests on my 20 s and says nothing against Hermes.
+6. **Hermes kanban, what stops the worker.** I wrote that the time limit reaches the worker's process group. In the source of
+   v1.0.8 and v0.23.6 the dispatcher signals one process (`os.kill`). In all 9 counted F2 runs of both rounds no SIGKILL was
+   needed, so the agent ended itself. Hermes starts each command in a group of its own and hands it to a small supervisor that
+   ends such groups when the agent is gone (`terminal_backends/local.py`, `hermes_cli/process_supervisor.sh`, v1.0.8). My records
+   do not show which part of Hermes ended the command's group. What they show stands: the plain child was gone 3 of 3, and the
+   children that had left the group were alive. For v0.23.0 I did not read the source.
+7. **Codex CLI.** “The first 30 s by default” was wrong: 30 000 ms was the `yield_time_ms` that my script asked for. A command
+   returns after 10 s by default. Trials of December 28 on 0.180.0 without my setting: a kill at 5 s gave `aborted` 3 of 3; a kill
+   at 12 s kept the output 3 of 3.
+8. **Two cells that read “handled” for my side.**
+   - Hermes kanban F6: the two workers never ran at the same time (B started 2.1 s after A had ended), so nothing could be lost.
+     Now “no result”. The three later runs, where they did overlap, lost a line each time; they are still not counted.
+   - OpenWorker F8: OpenWorker reported the failed step as completed, with the words of the child. My lead read them, stopped and
+     asked for nothing again. The bound on retries was mine. Now “no result”.
+
+**Looked at and left as they are.** A reviewer that checks the files and a worker that uses the system's id so that its work
+counts once (`pc.f18.key`) do an agent's job; the page shows each beside a careless one. On OpenWorker F9 and F11 the system did
+its own part (it delivered the message and ran the child again; it did not create a second child). On Multica F6 the second task
+waited for the first because Multica holds the directory.
+
+**Also, coding harnesses:** wording made plain (in OpenCode the background server was killed; what “goes on” means), no result
+changed.
+
+**Tests:** `tests/test_tracker.py`, class `DriverRules`.

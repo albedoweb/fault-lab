@@ -30,6 +30,7 @@ RESULTS = [
     ('warned', 'warned', 'Warned only', 'r-w'),
     ('not-handled', 'not handled', 'Not handled', 'r-n'),
     ('no-result', 'no result', 'No result', 'r-x'),
+    ('rerun', 'being run again', 'Being run again', 'r-r'),
     ('control', None, 'Control runs', 'r-c'),
 ]
 RES_ID = {r[1]: r[0] for r in RESULTS if r[1]}
@@ -38,7 +39,9 @@ RES_CLS = {r[0]: r[3] for r in RESULTS}
 PROMISE = {'broken': 'The documentation promised this.', 'not promised': 'The documentation did not promise this.',
            'opt-in': 'This works only with an option turned on.'}
 ROLE = {'not reachable': 'Not reachable: the normal setup does not let this fault happen.',
-        'extra': 'Extra test, run once.', 'control': 'Control run: nothing was broken.'}
+        'extra': 'Extra test, run once.',
+        'off rule': 'Extra cell: my lead did not follow the system’s written rules here.',
+        'unchecked': 'Extra cell: my app’s function checks no paths, which OpenWorker’s guide asks of the app.', 'control': 'Control run: nothing was broken.'}
 
 esc = html.escape
 
@@ -71,6 +74,10 @@ def documented():
 # A file that a cell's note points to, shown as a link after the note.
 NOTE_LINKS = {'hermes-dag:f2': 'results/reverdict_i4.md', 'openworker:f10-check': 'amendments.md',
               'openworker:f10-stamp': 'amendments.md', 'openworker:f10-stamp-ap-only': 'amendments.md'}
+NOTE_LINKS.update(dict.fromkeys(
+    ['hermes-dag:f%s' % f for f in ('3', '4a', '4b', '5a-trust', '6', '9', '9-replan')] + ['hd.f7', 'hd.f7.follow', 'pm.f7.cli', 'pm.f7.wait',
+     'hermes-kanban:f6-check', 'openworker:f8-stamp'] +
+    ['openworker:%s-%s' % (f, lead) for f in ('f13a', 'f13b', 'f13c', 'f14') for lead in ('stamp', 'check')], 'amendments.md'))
 
 
 def load():
@@ -109,9 +116,14 @@ def load():
     return [cell for _, cell in sorted(cells, key=lambda x: x[0])]
 
 
+RERUN_PHRASE = 'Being run again; the run made before stays linked'
+
+
 def runs_phrase(x, oc):
     """The same wording as runsPhrase() in look/squares.js."""
     total = sum(oc.values())
+    if x == 'rerun':
+        return RERUN_PHRASE
     if list(oc) == [x]:
         return '%s in the one run' % RES_NAME[x] if total == 1 else '%s in %d of %d runs' % (RES_NAME[x], total, total)
     parts = ['%s in %d' % (RES_NAME[k].lower(), v) for k, v in sorted(oc.items(), key=lambda kv: -kv[1])]

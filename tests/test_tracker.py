@@ -14,6 +14,7 @@ import build  # noqa: E402
 import cells  # noqa: E402
 import check_releases  # noqa: E402
 import look  # noqa: E402
+import names  # noqa: E402
 import pages  # noqa: E402
 import squares  # noqa: E402
 import systems  # noqa: E402
@@ -190,6 +191,46 @@ class Cells(unittest.TestCase):
         self.assertEqual({c['fault'] for c in self.pick(1)} - known, {'F13a', 'F13b', 'F13c', 'F14'})
 
 
+class DriverRules(unittest.TestCase):
+    """amendments.md, "my driver and the system's own rules"."""
+
+    def setUp(self):
+        with open(cells.OUT) as f:
+            self.cells = {c['cell']: c for c in json.load(f)}
+
+    def test_the_main_cell_is_the_one_that_follows_the_rules(self):
+        """No label of a cell says the lead does what the system tells it: my lead follows the tool's answers, not the skill."""
+        for c in self.cells.values():
+            label = names.setting(c) or ''
+            self.assertNotRegex(label, r'lead does what .* tells it', c['cell'])
+        for main, extra in (('hermes-dag:f6-declared', 'hermes-dag:f6'), ('hermes-dag:f9-reason', 'hermes-dag:f9'),
+                            ('hd.f7.follow', 'hd.f7'), ('openworker:f13b-stamp-fp', 'openworker:f13b-stamp'),
+                            ('openworker:f14-check-fp', 'openworker:f14-check')):
+            self.assertEqual(self.cells[main]['role'], 'main', main)
+            self.assertIn(self.cells[extra]['role'], (cells.OFF_RULE, cells.UNCHECKED), extra)
+            self.assertIn(self.cells[extra]['role'], squares.ROLE)
+
+    def test_being_run_again_has_its_own_count(self):
+        drawn = squares.load()
+        waiting = [c for c in drawn if c['x'] == 'rerun']
+        self.assertEqual(len(waiting), len(cells.RERUN))
+        for name in cells.RERUN:
+            c = self.cells[name]
+            self.assertEqual(c['result'], cells.AGAIN, name)
+            self.assertEqual(list(c['outcomes']), [cells.AGAIN], name)
+            self.assertIn('FAIL', c['verdicts'], name)  # the old record says what it said
+            self.assertTrue(c['runs'] and all(os.path.isdir(os.path.join(REPO, r)) for r in c['runs']), name)
+        block, data = squares.block(drawn, '')
+        self.assertIn('data-val="rerun"', block)
+        self.assertIn('Being run again', block)
+        for c in waiting:
+            self.assertEqual(squares.runs_phrase(c['cx'], c['c']), squares.RERUN_PHRASE)
+
+    def test_two_cells_that_read_handled_for_my_side(self):
+        for name in ('hermes-kanban:f6-check', 'openworker:f8-stamp'):
+            self.assertEqual(self.cells[name]['result'], 'no result', name)
+
+
 class Documented(unittest.TestCase):
     """tracker/documented.json: a second field beside the result. It never changes a result or a count."""
 
@@ -201,7 +242,7 @@ class Documented(unittest.TestCase):
         self.files = {os.path.relpath(path, build.SITE): text for path, text in build.outputs(build.load())}
 
     def test_the_25_tests_and_their_results(self):
-        self.assertEqual(collections.Counter(self.cells[c]['result'] for c in self.entries), {'not handled': 23, 'warned': 2})
+        self.assertEqual(collections.Counter(self.cells[c]['result'] for c in self.entries), {'not handled': 21, 'warned': 2, 'being run again': 2})
         for cell, d in self.entries.items():
             self.assertEqual(set(d), {'line', 'place', 'harm'}, cell)
             self.assertRegex(d['place'], r'^[\w.-]+/[\w.-]+@[\w.-]+:[^:]+:\d+$', cell)

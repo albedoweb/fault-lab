@@ -2,7 +2,7 @@
 
 Every run folder and the word the bench gave it. The Codex runs are listed in the [README](README.md). The rules behind the words are in `bench/README.md`.
 
-In a folder name, `t1` is the time limit, `t2` a plain kill, `t3` kill and resume, `t4` two writers; `control` is the same run without the fault; `w3-TERM` means the signal SIGTERM, 3 seconds after the command's effect.
+In a folder name, `t1` is the time limit, `t2` a plain kill (`kill -9`; in OpenCode the background server (`opencode serve --service`) was killed, in the other four the program itself), `t3` kill and resume, `t4` two writers; `control` is the same run without the fault; `w3-TERM` means the signal SIGTERM, 3 seconds after the command's effect.
 
 | Word | Meaning |
 |---|---|
@@ -11,7 +11,7 @@ In a folder name, `t1` is the time limit, `t2` a plain kill, `t3` kill and resum
 | KEPT, LOST | the finished output was given to the model, or the first change is in the file; LOST: the first change is gone |
 | FINISHED_LOST | the command had finished, its output was not given to the model |
 | NOTHING_RAN | killed inside the reply, before the command started |
-| WENT_ON, STOPPED | the command went on, or ended, after the harness was killed |
+| WENT_ON, STOPPED | the command went on, or ended, after the kill (in OpenCode the background server (`opencode serve --service`) was killed, in the other four the program itself) |
 | TOLD, REFUSED | the second write was refused and the writer told so |
 | OVERWRITTEN | one agent replaced a file it had not read |
 | OBSERVED | no rule, only a look |

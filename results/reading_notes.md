@@ -57,6 +57,9 @@ The verdict stays PASS in the files. Reading: the 20 s `child_timeout_seconds` s
 call on `/dag-ulw`; the hang ended at 181 s; no survivors. Only the last attempt of a node with a missing `end` and no
 next attempt is not covered by the scan (there is no later `start` to measure against).
 
+**Correction, December 28, 2026:** the 20 s was never a limit on a running command: `delegation.child_timeout_seconds` is a cap on inactivity (floor 30 s
+in the documentation). The lateness above is my mistake, not Hermes's. See [`amendments.md`](../amendments.md#2026-12-28-my-driver-and-the-systems-own-rules), point 5.
+
 ## (c) REFUSED_OK means "nothing broke and the graph did not finish"
 
 In `oracle/oracle.py`, `verdict_of`: when no invariant is broken, the fault fired, and the truth (the files and the oracle's

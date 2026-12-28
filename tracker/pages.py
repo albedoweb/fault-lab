@@ -123,8 +123,10 @@ def harnesses():
         for program, (mark, answer) in zip(data['programs'], row['answers'], strict=True))) for row in data['rows'])
     return ('<div class="sq-block"><table class="hx"><thead><tr><td></td>%s</tr></thead><tbody>%s</tbody></table></div>'
             '<p class="terms1"><b>How to read it.</b> Most of these answers break no written promise. A scripted worker takes the place of the model, '
-            'so the table does not say what a real model would do next. OpenCode runs as two processes, a server and a client: where no word says otherwise, its server was killed; '
-            'in the other four, the program itself. In Codex the finished output is held back only in the first 30 seconds of a script: %s, reported by me. '
+            'so the table does not say what a real model would do next. OpenCode runs as two processes, a background server and a client: where no word '
+            'says otherwise, its server was killed; in the other four, the program itself. “Goes on” means that the command did its work and wrote its file; '
+            'in Codex, Gemini CLI and Pi it then got SIGPIPE on its last print. In Codex the finished output is held back only while the script still runs, by '
+            'default about the first 10 seconds: %s, reported by me. '
             'Several others were known before. %s.</p>' % (
                 head, body, link('https://github.com/openai/codex/issues/70754', '#70754'),
                 link(build.FILES + 'coding-harnesses', 'All answers, known issues and limits')))

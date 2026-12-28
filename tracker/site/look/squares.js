@@ -106,6 +106,7 @@
   var open=-1, pinned=false, timer=0;
   function runsPhrase(x,oc){ // the same wording as runs_phrase() in build.py
     var keys=Object.keys(oc), total=0; keys.forEach(function(k){total+=oc[k]});
+    if(x==='rerun') return 'Being run again; the run made before stays linked';
     if(keys.length===1&&keys[0]===x) return RES[x].name+(total===1?' in the one run':' in '+total+' of '+total+' runs');
     keys.sort(function(a,b){return oc[b]-oc[a]});
     return 'Counted as '+RES[x].name.toLowerCase()+': '+keys.map(function(k){return RES[k].name.toLowerCase()+' in '+oc[k]}).join(', ')+' of '+total+' run'+(total===1?'':'s');

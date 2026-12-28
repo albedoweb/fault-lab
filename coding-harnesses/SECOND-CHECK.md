@@ -42,6 +42,9 @@ is not included". In direct mode (not what default-model users get) "a finished 
 With the kill 35 s after the start the output had been recorded at 30 s and was **kept**
 (`...w35-KILL-seqtext...062712Z`). So the script must still be running: at most about 30 s by default.
 
+**Correction, December 28, 2026:** 30 s is what my script asked for (`yield_time_ms` 30000), not what happens by default. A command
+returns after 10 s by default. Without my setting: kill at 5 s, `aborted` 3 of 3; kill at 12 s, output kept 3 of 3 (0.180.0).
+
 **Signals** (fast command finished, slow one running; SIGINT and SIGTERM both go to `turn/interrupt`,
 `exec/src/lib.rs:1441-1452`; sent to our own recorded pid):
 

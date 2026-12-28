@@ -12,7 +12,10 @@ A system usually stops a worker in one of two ways: it signals one process, or i
 
 But a child can leave. A background server or a tool that turns itself into a daemon often starts its own group or its own session. A signal to the old group does not reach it.
 
-In my tests of Hermes Agent and Multica a plain child was always stopped. Only the children that had left the group lived on. In such a system a test with a plain child passes and shows you nothing.
+In my tests of Hermes Agent and Multica a plain child was always stopped. Only the children that had left the group lived on.
+
+On Hermes Agent the dispatcher signals one process, not a group. The agent then ends itself, and the command it had started, which
+has a group of its own, is ended too. Which part of Hermes ends that group, my records do not show. In such a system a test with a plain child passes and shows you nothing.
 
 ## Check your own system
 
