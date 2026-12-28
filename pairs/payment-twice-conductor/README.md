@@ -3,6 +3,8 @@ December 27, 2026. Scripted worker, toy bank, no model, no real payment. Code fr
 
 **Question.** A worker written as the payment example in Conductor's documentation says is killed after the payment and before its report. Does the customer pay once or twice?
 
+**Correction, December 28, 2026:** the frozen judge could leave out a run by its outcome. No number changes (19 of 19 runs were usable): [`CORRECTION-2026-12-28.md`](CORRECTION-2026-12-28.md).
+
 **Answer: twice, in 5 of 5 runs.** What we may say, and no more:
 
 > In 5 of 5 usable runs a worker built from the `charge_payment` worker example on the Best Practices page of Conductor's documentation (v3.34.12, key = workflow id + task id, the task id handed in by `${CPEWF_TASK_ID}`, the settings that page recommends for an API call; workflow schema version 2) was killed after our toy bank had taken the payment and before the worker reported it. Conductor gave the task out again, as it promises, and the bank recorded two payments for one order. With the only change that the key is workflow id + task reference name, the bank recorded one payment in 5 of 5 usable runs. Without a kill both keys paid once (3 of 3 each). Two other pages of the same version say that the key must survive a retry, and another example in the documentation uses such a key. The bank remembers a key and returns the first payment when the key comes again; we checked this at the start and at the end of every run. One Mac, bank, server and worker each in its own container, one worker program at a time, written by us, no real payment.
