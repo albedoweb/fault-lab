@@ -119,7 +119,7 @@
     var set=[]; if(c.w) set.push(c.w); set.push(META.platform[c.p]||c.p);
     var h='<button type="button" class="c-x" aria-label="Close">×</button>'+
       '<p class="c-sys"><b>'+esc(sysName(c.s))+'</b>'+(c.s==='hermes-kanban'?' <small>(kanban)</small>':'')+' <span>'+esc(c.v)+' · round '+c.r+'</span></p>'+
-      '<p class="c-what">'+esc(META.fault[c.f]||c.f)+(c.f==='none'?'':'<small>'+esc(c.f)+'</small>')+'</p>'+
+      '<p class="c-what">'+esc(c.fn||META.fault[c.f]||c.f)+(c.f==='none'?'':'<small>'+esc(c.f)+'</small>')+'</p>'+
       '<p class="c-set">Setting: '+esc(set.join(' · '))+'</p>';
     if(c.ro&&META.role[c.ro]) h+='<p class="c-role">'+esc(META.role[c.ro])+'</p>';
     h+='<p class="c-res"><i class="sq-sw '+RES[c.x].cls+'"></i><b>'+esc(runsPhrase(c.cx,c.c))+'</b>';
@@ -128,14 +128,14 @@
     h+=runLinks(c.u,'Run')+'</p>';
     if(c.l) h+='<p class="c-res"><i class="sq-sw '+RES[c.l.x].cls+'"></i><b>Run again later: '+esc(runsPhrase(c.l.x,c.l.c).toLowerCase())+'</b><em>Not added to the first runs; the square keeps the counted result.</em>'+runLinks(c.l.u,'Later run')+'</p>';
     if(c.d) h+='<p class="c-doc"><b>Documented by the system.</b> Its own text says: “'+esc(c.d.q)+'” <a href="'+esc(c.d.u)+'">'+esc(c.d.at)+'</a>. '+esc(c.d.h)+'</p>';
-    if(c.n) h+='<p class="c-note">'+esc(c.n)+'</p>';
+    if(c.n) h+='<p class="c-note">'+esc(c.n)+(c.nl?' <a href="'+esc(META.base+c.nl)+'">'+esc(c.nl)+'</a>':'')+'</p>';
     return h;
   }
   var tip=document.createElement('div'); tip.className='sq-tip'; tip.setAttribute('aria-hidden','true');
   function showTip(i){
     if(open===i&&card.parentNode){ hideTip(); return; }
     var c=D[i], r=els[i].getBoundingClientRect(), b=root.getBoundingClientRect();
-    tip.textContent=(META.fault[c.f]||c.f)+' \u00b7 '+sysName(c.s)+' \u00b7 '+(c.x==='control'?'control run':RES[c.x].name.toLowerCase());
+    tip.textContent=(c.fn||META.fault[c.f]||c.f)+' \u00b7 '+sysName(c.s)+' \u00b7 '+(c.x==='control'?'control run':RES[c.x].name.toLowerCase());
     root.appendChild(tip);
     var w=tip.offsetWidth;
     tip.style.left=Math.max(0,Math.min(b.width-w,r.left-b.left+r.width/2-w/2))+'px';
