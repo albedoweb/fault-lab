@@ -24,6 +24,10 @@ It never reads the fault plan. The rules are quoted beside each step in the code
 repository with its own environment (dependencies from its `uv.lock`, Python 3.14) and a copy of the runtime folder of my round 1 lab. It is not the
 very install round 1 used.
 
+*Added December 28, after the first 4.0.7 control:* that control did not load the plugin (`requires Hermes ">=0.21.1"; running Hermes <unknown>`):
+my shallow copy had no version tag. I fetched the tag `v0.23.0` (the same commit) and run the series again. The record of the failed control stays.
+The run notes call it a plugin load time limit; that note is wrong for this run.
+
 The v7.0.0 skill differs from the one of 4.0.7. It adds goal criteria, identities, a fast path for small graphs, a repair `strategy` from the
 second cycle, and a few optional fields. My request names no separate outcomes, so I pass no criteria (allowed). The graph has four build nodes,
 so the fast path does not apply.
