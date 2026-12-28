@@ -211,6 +211,9 @@ def cell_row(name, c, first, count, found):
         r = found[c['reported']]
         result += '<small>Reported as <a href="#%s">%s</a>. Status now: %s.</small>' % (
             r['id'], e(r['report']), e(status_now(r)))
+    doc = squares.documented().get(c['cell'])
+    if doc:
+        result += '<small>Documented by the system. Its own text says: “%s” %s. %s</small>' % (e(doc['q']), link(doc['u'], doc['at']), e(doc['h']))
     runs = runs_link(c['runs'])
     if c['later']:
         result += '<small>Run again later, not counted: %s.</small>' % e(squares.runs_phrase(

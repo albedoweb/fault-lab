@@ -1,9 +1,11 @@
 """The findings table: its data agree with the run folders, and the status follows from the checks."""
+import collections
 import json
 import os
 import re
 import sys
 import unittest
+from unittest import mock
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, 'tracker'))
@@ -167,6 +169,54 @@ class Cells(unittest.TestCase):
                  'F15a', 'F15b', 'F16', 'F17', 'F18', 'F19'}
         self.assertLessEqual({c['fault'] for c in self.pick(2)}, known)
         self.assertEqual({c['fault'] for c in self.pick(1)} - known, {'F13a', 'F13b', 'F13c', 'F14'})
+
+
+class Documented(unittest.TestCase):
+    """tracker/documented.json: a second field beside the result. It never changes a result or a count."""
+
+    def setUp(self):
+        with open(os.path.join(build.HERE, 'documented.json')) as f:
+            self.entries = json.load(f)['cells']
+        with open(cells.OUT) as f:
+            self.cells = {c['cell']: c for c in json.load(f)}
+        self.files = {os.path.relpath(path, build.SITE): text for path, text in build.outputs(build.load())}
+
+    def test_the_25_tests_and_their_results(self):
+        self.assertEqual(collections.Counter(self.cells[c]['result'] for c in self.entries), {'not handled': 23, 'warned': 2})
+        for cell, d in self.entries.items():
+            self.assertEqual(set(d), {'line', 'place', 'harm'}, cell)
+            self.assertRegex(d['place'], r'^[\w.-]+/[\w.-]+@[\w.-]+:[^:]+:\d+$', cell)
+            self.assertIsNone(self.cells[cell]['promise'], cell)
+
+    def test_every_one_says_it_on_its_card_and_in_the_table(self):
+        self.assertEqual(sum('d' in c for c in squares.load()), 25)
+        table = ''.join(t for n, t in self.files.items() if n.startswith('systems/'))
+        self.assertEqual(table.count('Documented by the system. Its own text says:'), 25)
+        for d in squares.documented().values():
+            self.assertIn(build.e(d['u']), table)
+            self.assertIn(squares.js(d['u']), self.files['index.html'])
+        self.assertIn('documented does not mean safe', self.files['index.html'])
+
+    def test_without_the_file_the_squares_are_the_same(self):
+        with_it = squares.load()
+        with mock.patch.object(squares, 'documented', return_value={}):
+            without = squares.load()
+        self.assertEqual([{k: v for k, v in c.items() if k != 'd'} for c in with_it], without)
+
+    def test_an_unknown_cell_stops_the_build(self):
+        with mock.patch.object(squares, 'documented', return_value={'no:such': {}}):
+            self.assertRaises(ValueError, squares.load)
+
+    @unittest.skipUnless(os.environ.get('FAULT_CASES'), 'FAULT_CASES is not set')
+    def test_agrees_with_the_catalog(self):
+        with open(os.environ['FAULT_CASES']) as f:
+            rows = json.load(f)['rows']
+        want = {r['cell']: r for r in rows if r['result'] == 'went wrong' and r.get('breaks') == 'documented by the system' and r.get('cell')}
+        self.assertEqual(set(want), set(self.entries))
+        for cell, d in self.entries.items():
+            self.assertEqual(d['harm'], want[cell]['harm'])
+            self.assertIn(d['line'], want[cell]['promise_where'])
+            self.assertIn(d['place'], want[cell]['promise_where'])
 
 
 class Systems(unittest.TestCase):

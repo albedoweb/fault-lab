@@ -10,6 +10,7 @@ The table for reading is [`FINDINGS.md`](FINDINGS.md); `site/index.html` is the 
 | `checks.jsonl` | one line per failure, version, date and kind of run, with every run folder | lines are only added, never edited |
 | `releases.json` | newest release of each system | `python3 tracker/check_releases.py`, by hand |
 | `cells.json` | one entry per tested cell of both rounds, from the records and logs | `python3 tracker/cells.py` |
+| `documented.json` | tests whose bad outcome the system's own text describes: the quoted line, its place at the version tested, the harm. Shown on the card and in the table; changes no result and no count | by hand, checked by the tests |
 | `systems.json` | one entry per system: versions, cells by kind of failure, findings, promises, what was not tested | `python3 tracker/systems.py` |
 | `systems.jsonl`, `names.py` | texts about the systems; plain names of failures and settings | by hand |
 | `problems/` | the problem pages: names and classes (`problems.jsonl`, `classes.jsonl`), texts (`<slug>.md`) | by hand |

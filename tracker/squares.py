@@ -5,6 +5,7 @@ The look is in look/squares.css, the behaviour in look/squares.js, the frame in 
 import html
 import json
 import os
+import re
 
 from names import NAME, setting, split_version
 
@@ -51,13 +52,32 @@ def version_name(system, version):
     return '%s with %s' % (own, host) if host else own
 
 
+def documented():
+    """{cell id: what its card says} from documented.json: the system's own text describes this. No result and no count changes."""
+    with open(os.path.join(HERE, 'documented.json'), encoding='utf-8') as f:
+        entries = json.load(f)['cells']
+    out = {}
+    for cell, d in entries.items():
+        repo, ref, path, line = re.fullmatch(r'([^@:]+)@([^:]+):(.+):(\d+)', d['place']).groups()
+        harm, only_possible = d['harm'], 'possible, not seen as such in the run: '
+        if harm.startswith(only_possible):
+            rest = harm[len(only_possible):]
+            harm = 'possible, but not seen in these runs: ' + rest[0].lower() + rest[1:]
+        out[cell] = {'q': d['line'], 'at': '%s, line %s, at %s' % (path, line, ref), 'h': 'The harm: %s.' % harm,
+                     'u': 'https://github.com/%s/blob/%s/%s?plain=1#L%s' % (repo, ref, path, line)}
+    return out
+
+
 def load():
     """The cells in the order of the squares: the index of a cell is its number on every page."""
     with open(os.path.join(HERE, 'cells.json'), encoding='utf-8') as f:
         raw = json.load(f)
     family = {f: fid for fid, _, faults in FAMILIES for f in faults}
     order = [f for _, _, faults in FAMILIES for f in faults]
-    cells = []
+    cells, docs = [], documented()
+    unknown = set(docs) - {c['cell'] for c in raw}
+    if unknown:
+        raise ValueError('documented.json names no such cell: %s' % sorted(unknown))
     for i, c in enumerate(raw):
         role = c['role']
         cell = {'r': c['round'], 's': c['system'], 'v': version_name(c['system'], c['version']), 'p': c['platform'], 'f': c['fault'],
@@ -72,6 +92,8 @@ def load():
             cell['pr'] = c['promise']
         if c['note']:
             cell['n'] = c['note']
+        if c['cell'] in docs:
+            cell['d'] = docs[c['cell']]
         if c['later']:
             cell['l'] = {'x': RES_ID[c['later']['result']], 'c': outcomes(c['later']['outcomes']), 'u': c['later']['runs']}
         cells.append(((order.index(c['fault']), SYSTEM_NAME[c['system']].lower(), c['round'], i), cell))
