@@ -147,7 +147,8 @@ NOTES = {
                    'does not depend on it.',
     'pm.f18': NORETRY,
     'pm.f18.key': NORETRY,
-    'pc.f8': HOUR,
+    'pc.f8': HOUR + ' In three longer trials on this version, each watched for 70 minutes, the failing step was started 13 times: seven times in '
+             'the first three minutes, six more an hour later.',
     'hd.f7': 'Finished work did not run again. The reply told the lead to read each handoff, check the work and settle the step. My '
              'lead ignored this and stopped, so “stopped” is what my lead did. With a lead that follows the reply: handled, 3 of 3.',
     'hd.f7.follow': 'Finished work did not run again. The reply told the lead to read the handoff, check the work and settle the step; '

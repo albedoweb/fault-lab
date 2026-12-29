@@ -1015,3 +1015,10 @@ and our adapter did not say so to anybody who repeats a run; it uses a login cod
 and `REPRODUCE.md` now say it. The data in these runs was made up. Multica v0.18.0 writes the client's address into its log: 13,434 request lines
 in the logs we kept, all of them from this machine. The older versions do not write it, so for them the logs cannot tell. No result changes.
 A form in which the server is reachable only from the machine itself is in work.
+
+## December 29, 2026: a failing step in Paperclip starts again after an hour
+
+The card of the round 2 test F8 on Paperclip 2026.1214.0 said that the retries are limited per hour. The counted runs were watched for about
+five minutes, so none of them had seen the next hour. Three trials on the same version, each watched for 70 minutes, now have: 13 starts in
+every run, seven in the first three minutes and six more an hour later. The card says so. No square and no count changes; the trials are not
+counted. Runs: `trials/2026-12-29/paperclip-2026.1214.0-long-watch/`.
