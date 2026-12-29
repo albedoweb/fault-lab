@@ -238,6 +238,21 @@ class T4(unittest.TestCase):
         self.assertIn(judge('t4', 'claude', t4(file=...)), NO)
 
 
+class NewRuns(unittest.TestCase):
+    """What run.py writes for a new run: the corrected word, with the word of verdicts.py beside it."""
+
+    def test_both_words(self):
+        args = types.SimpleNamespace(test='smoke', harness='claude', control=False)
+        out = verdicts_dec29.record(args, {}, {'exit': 0, 'effects': {'lead': 1, 'sub': 1}}, {'ledger': [], 'events': []})
+        self.assertEqual((out['judge'], out['verdict'], out['old_judge']['verdict']), ('verdicts_dec29', 'NO_RESULT', 'PASS'))
+
+    def test_run_py_writes_it(self):
+        with open(os.path.join(BENCH, 'run.py')) as f:
+            text = f.read()
+        self.assertIn('verdicts_dec29.record(', text)
+        self.assertNotIn('verdicts.judge(', text)
+
+
 class Common(unittest.TestCase):
     def test_no_cleanup_record(self):
         self.assertIn(judge('t4', 'claude', t4(cleanup=...)), NO)

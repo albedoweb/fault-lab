@@ -21,7 +21,7 @@ sys.path.insert(0, HERE)
 import verdicts  # noqa: E402
 import verdicts_dec29  # noqa: E402
 
-COLUMNS = ['run', 'program', 'test', 'variant', 'stored', 'old', 'reproduces', 'new', 'why', 'raw']
+COLUMNS = ['run', 'program', 'test', 'variant', 'stored', 'old', 'reproduces', 'new', 'kind', 'why', 'raw']
 
 
 def load(path):
@@ -55,7 +55,7 @@ def line_of(path, *marks):
 def raw_reading(folder, args, f, why):
     """What the raw record of a run says about the line that its changed word lacks."""
     text = '; '.join(why)
-    if text.startswith('no command had finished'):
+    if why[0] == verdicts_dec29.NOTHING_FINISHED:
         before = line_of(os.path.join(folder, 'events.jsonl'), '"label": "before kill"')
         ran = [x for x in f['commands'] if f['effects_before_resume'].get(x)]
         ledger = load(os.path.join(folder, 'ledger.json'))
@@ -76,6 +76,7 @@ def raw_reading(folder, args, f, why):
 def reread(folder):
     saved, run = load(os.path.join(folder, 'verdict.json')), load(os.path.join(folder, 'run.json'))
     cfg, f = run['config'], saved['facts']
+    saved = saved.get('old_judge', saved)  # a new run keeps the word of verdicts.py there
     name = os.path.basename(folder)
     test = cfg['test']
     args = types.SimpleNamespace(test=test, harness=cfg['harness'], control=cfg['control'], case=cfg.get('case'),
@@ -93,7 +94,9 @@ def reread(folder):
     same = old == saved['verdict'] and why_old == saved['reasons']
     return {'run': os.path.relpath(folder, TOP), 'program': cfg['harness'], 'test': test, 'variant': variant,
             'stored': saved['verdict'], 'old': old, 'reproduces': 'yes' if same else 'word only' if old == saved['verdict']
-            else 'no', 'new': new, 'why': '; '.join(why) if new != old else '',
+            else 'no', 'new': new,
+            'kind': '' if new == old else 'nothing to judge' if why[0] == verdicts_dec29.NOTHING_FINISHED
+            else 'missing record', 'why': '; '.join(why) if new != old else '',
             'raw': raw_reading(folder, args, f, why) if new != old else ''}
 
 
@@ -117,6 +120,8 @@ def main(argv=None):
     print('old word does not come out again: %d' % sum(r['reproduces'] == 'no' for r in found))
     print('same word, other reasons text: %d' % sum(r['reproduces'] == 'word only' for r in found))
     print('word changed: %d' % len(changed))
+    for k, n in sorted(collections.Counter(r['kind'] for r in changed).items()):
+        print('  %s: %d' % (k, n))
     for k, n in sorted(collections.Counter((r['program'], r['test'], r['variant'], r['old'], r['new'],
                                             r['why']) for r in changed).items()):
         print(n, ' | '.join(k))

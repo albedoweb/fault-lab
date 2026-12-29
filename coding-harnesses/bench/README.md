@@ -21,6 +21,10 @@ INVALID and have counted words of their own:
 - `SECOND_WAITED` (T4): one writer did not come until the other had written (seen from the order of the gates), and no
   change was lost. If a change was lost after the wait, the word is TOLD or FAIL, as without it.
 
+Added December 28, 2026: `NO_RESULT`. New runs are judged by `verdicts_dec29.py`: the rules below, and no word of the
+program while a line that the word needs is missing, or when there was nothing to judge (T3: nothing had finished before
+the kill). The word of `verdicts.py` is kept beside it in `old_judge`. See `../AUDIT-MISSING.md`.
+
 ### T1: time limit and children
 
 A command with a short time limit starts six children: in the same process group, in their own group and in their own

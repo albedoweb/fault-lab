@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import isolation  # noqa: E402
 import procs  # noqa: E402
 import scenarios  # noqa: E402
-import verdicts  # noqa: E402
+import verdicts_dec29  # noqa: E402
 from fake_claude import ClaudeFake  # noqa: E402
 from fake_codex import CodexFake  # noqa: E402
 from fake_gemini import GeminiFake  # noqa: E402
@@ -400,8 +400,9 @@ class Run:
         self.write('isolation.json', iso, 'w')
         self.write('ledger.json', self.ledger(), 'w')
         self.write('tool-results.json', self.fake.results, 'w')
-        verdict, reasons = verdicts.judge(self.args, self.cfg, facts)
-        self.write('verdict.json', {'verdict': verdict, 'reasons': reasons, 'facts': facts}, 'w')
+        out = verdicts_dec29.record(self.args, self.cfg, facts, {'ledger': self.ledger(), 'events': self.events})
+        verdict, reasons = out['verdict'], out['reasons']
+        self.write('verdict.json', out, 'w')
         print(self.clean(json.dumps({'run': self.dir, 'verdict': verdict, 'reasons': reasons}, indent=1)))
 
     def refusals(self):

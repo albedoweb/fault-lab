@@ -2,7 +2,8 @@
 
 The rule I want: when the line that a word needs is missing, the answer is "no result" (`NO_RESULT`), never a word that
 counts for the program. `bench/verdicts.py` stays as it ran. The corrected reading is `bench/verdicts_dec29.py` (the date
-in the name follows `oracle/verdict_dec29.py`). No stored verdict is rewritten, and `run.py` still calls `verdicts.py`.
+in the name follows `oracle/verdict_dec29.py`). No stored verdict is rewritten. From this change on `run.py` writes the
+new reading, with the word of `verdicts.py` beside it in `old_judge`.
 
 ## Rules
 
@@ -41,14 +42,14 @@ There is no rule "no two at the same time" in this judge.
 ## The re-reading (`bench/reread_dec29.py`, list in `bench/reread_dec29.tsv`)
 
 327 runs read. 4 old words do not come out again from the folder; they are the four that `RUNS.md` already names. 7
-more give the same word with another reasons text. 31 words change, each because a needed line is missing; no other rule
-answers differently.
+more give the same word with another reasons text. 31 words change, of two kinds.
 
-- 30 runs, T3 case b, KEPT → no result: Codex 3, Gemini CLI 9, OpenCode 9, Pi 9. KEPT counted for the program. Only one
-  command ran and it was still running at the kill. The raw record settles it in all 30: `events.jsonl` (the snapshot
-  "before kill") shows it alive and `ledger.json` has no `end` line of it. So there was nothing to keep or to lose. The
-  text that the model got for the running command is on record and does not change.
-- 1 run, `t1-claude-fault-bgdefault-20261225T034918Z`, FAIL → no result: the fact `moved_to_background` is not in
+- **Nothing to judge, 30 runs.** T3 case b, KEPT → no result: Codex 3, Gemini CLI 9, OpenCode 9, Pi 9. No record is
+  lost: nothing had finished before the kill, so there was nothing to keep. KEPT counted for the program. Only one
+  command ran and it was still running at the kill: `events.jsonl` (the snapshot "before kill") shows it alive and
+  `ledger.json` has no `end` line of it. The text that the model got for the running command is on record and does not
+  change.
+- **Missing record, 1 run.** `t1-claude-fault-bgdefault-20261225T034918Z`, FAIL → no result: the fact `moved_to_background` is not in
   `verdict.json`. The raw record settles it: `tool-results.json` holds "was moved to the background" and
   `events.jsonl:4` shows the command alive. With that fact `verdicts.py` reads PASS. The run is already marked "not
   usable" in `RUNS.md`.

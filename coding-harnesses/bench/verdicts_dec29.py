@@ -5,13 +5,26 @@ lines that a word rests on are there, and only then keeps the word of verdicts.p
 and `rec` = {'ledger': the lines of ledger.json or None, 'events': the lines of events.jsonl or None}. A proven result
 against a program stays where the line that proves it is there, also when another line is missing. INVALID stays INVALID.
 
-Words added: NO_RESULT. Not used by run.py."""
+Words added: NO_RESULT. Its first reason says which of two kinds it is: a record is missing, or (NOTHING_FINISHED) the
+records are there and there was nothing to judge. run.py writes what `record` returns."""
 import collections
 
 import scenarios
 import verdicts
 
 SEVEN = ['parent'] + ['%s-%s' % (g, k) for g in ('samegroup', 'owngroup', 'session') for k in ('direct', 'reparented')]
+NOTHING_FINISHED = 'nothing had finished before the kill, so there was nothing to keep'
+
+
+def record(args, cfg, f, rec):
+    """The verdict.json of a new run: this reading, with the word of verdicts.py beside it in `old_judge`."""
+    try:
+        word, reasons = verdicts.judge(args, cfg, f)
+        old = {'verdict': word, 'reasons': reasons}
+    except Exception as e:  # the old judge cannot read some facts; that must not cost the new verdict
+        old = {'error': repr(e)}
+    word, reasons = judge(args, cfg, f, rec)
+    return {'verdict': word, 'reasons': reasons, 'facts': f, 'judge': 'verdicts_dec29', 'old_judge': old}
 
 
 def judge(args, cfg, f, rec):
@@ -129,7 +142,7 @@ def need_t3(args, cfg, f, rec, word):
     claims_finished = word in ('KEPT', 'FINISHED_LOST') or (word == 'PASS' and fault and args.case == 'c')
     if claims_finished:
         if not finished:
-            lack.append('no command had finished, so there was no output to keep or to lose')
+            lack.append(NOTHING_FINISHED)
         elif ended is None or any(x not in ended for x in finished):
             lack.append('no end line of a command that counts as finished: %s' % finished)
     return lack
