@@ -1032,7 +1032,7 @@ The old form is one option away and says that the server is reachable from the n
 verdict was touched. The entry above describes the runs made until now.
 
 Four trials with the container form (not counted, `runs/trial-container.*`): v0.17.1 without a fault, with the daemon killed (F7b)
-and with the server killed (F7a), and v0.11.1 with the server killed. All four PASS, with the same final states of the tasks as
-the counted runs of the same cells. On v0.17.1 the server kill has no counted run to compare with; there the trial shows only that the
+and with the server killed (F7a), and v0.11.1 with the server killed. All four PASS. Three end with the same
+states of the tasks as the counted runs of the same cells. On v0.17.1 the server kill has no counted run to compare with; there the trial shows only that the
 kill lands and the server comes back. One run a cell: this checks the adapter, it is not a new result about Multica. Three of the
 four `run.json` say `"visibility": "private"`, the default of round 2; they are public by this entry.
