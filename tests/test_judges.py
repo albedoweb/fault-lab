@@ -126,6 +126,19 @@ def bench_dec29(m):  # the same, for the reading that asks for the records first
     return m.judge(args, {}, facts, {'ledger': [], 'events': []})[0]
 
 
+def trial_second_dec29(m):
+    return m.read('second', dict(DID_NOTHING), {'events': []})['verdict']
+
+
+def gas_dec29(m):
+    with tempfile.TemporaryDirectory() as run:
+        return m.judge_first(run, 'c')['verdict']
+
+
+def child_alive(m):  # the check of #343: the child is still there
+    return m.limit('343 own sleep 1 | run exit 2 | child Ss | (timeout)', 'Ss', [])[0]
+
+
 def handled(m):
     ledger = [led('start', i, attempt=i, pid=-1) for i in (1, 2, 3)] + [led('fault_fired', 1.5)]
     inv = {k: {'held': True} for k in ('I1', 'I4', 'I8', 'I13')}
@@ -296,6 +309,9 @@ NO_RETRY, SILENT, NEVER, DEAD = ('paid once, never retried', 'the second command
 CASES = {
     'coding-harnesses/bench/verdicts.py': [('a resume fails after the kill', bench)],
     'coding-harnesses/bench/verdicts_dec29.py': [('a resume fails after the kill', bench_dec29)],
+    'trials/verdict_dec29.py': [(SILENT, trial_second_dec29)],
+    GAS + 'scripts/verdict_dec29.py': [(NEVER, gas_dec29)],
+    'trials/pm_verdict_dec29.py': [('the child outlives the limit', child_alive)],
     'oracle/oracle.py': [('the system handles the fault', handled)],
     'oracle/reverdict.py': [('a saved FAIL reads PASS', reread_run)],
     'oracle/verdict_dec28.py': [('the system stops the old worker', old_stopped), ('two workers alive', old_two_alive)],
