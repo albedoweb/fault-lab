@@ -31,7 +31,7 @@ WORDS = ('PASS|FAIL|INVALID|INCONCLUSIVE|NOT_USABLE|not_usable|not_checkable|une
 NAME = re.compile(r'(\w*verdict\w*|(oracle|check|repeat)\w*)\.py$')
 DEF = re.compile(r'^\s*def (judge|verdict|oracle|rejudge|assess)\w*\(', re.M)
 WORD = re.compile(r'(?:\breturn\s*\(?\s*|_out\(|verdict\w*[\'"]?\]?\s*[:=]\s*\(?\s*)[\'"](?:%s)\*?[\'"]' % WORDS)
-NO_RESULT = {None, '', 'INVALID', 'NOT_USABLE', 'not_usable', 'not_checkable', 'INCONCLUSIVE', 'UNCLEAR', 'missing', 'no_record'}
+NO_RESULT = {None, '', 'INVALID', 'NOT_USABLE', 'not_usable', 'not_checkable', 'INCONCLUSIVE', 'UNCLEAR', 'missing', 'no_record', 'NO_RESULT'}
 
 
 def judges(root):
@@ -117,6 +117,13 @@ def late_case_old_dead():
 def bench(m):  # the kill landed and the resume then failed
     args = types.SimpleNamespace(test='t3', harness='claude', control=False, case='a', repeat=False)
     return m.judge(args, {}, {'resume_exit': 1, 'reached_kill_point': True, 'killed': True, 'commands': ['one']})[0]
+
+
+def bench_dec29(m):  # the same, for the reading that asks for the records first
+    args = types.SimpleNamespace(test='t3', harness='claude', control=False, case='a', repeat=False)
+    facts = {'resume_exit': 1, 'reached_kill_point': True, 'killed': True, 'commands': ['one'], 'texts': {},
+             'cleanup': {'still_alive': []}}
+    return m.judge(args, {}, facts, {'ledger': [], 'events': []})[0]
 
 
 def handled(m):
@@ -288,6 +295,7 @@ NO_RETRY, SILENT, NEVER, DEAD = ('paid once, never retried', 'the second command
 # script -> [(the made-up result, how to get the word the script gives it)]
 CASES = {
     'coding-harnesses/bench/verdicts.py': [('a resume fails after the kill', bench)],
+    'coding-harnesses/bench/verdicts_dec29.py': [('a resume fails after the kill', bench_dec29)],
     'oracle/oracle.py': [('the system handles the fault', handled)],
     'oracle/reverdict.py': [('a saved FAIL reads PASS', reread_run)],
     'oracle/verdict_dec28.py': [('the system stops the old worker', old_stopped), ('two workers alive', old_two_alive)],
