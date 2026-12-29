@@ -8,8 +8,9 @@ no result for a missing record (verdict_dec29). Read only: no verdict.json, card
 `old` is verdict_dec28 over the invariants saved in verdict.json; `new` is verdict_dec29 over the same invariants,
 corrected. A run "reproduces" when the judge as it ran (oracle.verdict_of, invariants.i3_restart) gives the saved word
 and the saved I3 from the saved records; the others are listed apart. The workspace is not stored, so I12 keeps its saved
-answer. The process table is taken from the saved I4 text. Multica: old_agent_stop.json (the daemon's own line that it
-stopped the old process group before attempt 2) is used here as a death record; the judge itself reads the ledger only."""
+answer. The process table is taken from the saved I4 text. Two records outside the ledger are used here as death records
+(the judge itself reads the ledger only): Multica's old_agent_stop.json (the daemon's own line that it stopped the old
+process group before attempt 2) and, for Puppetmaster 1.60.0, gone.json (my watch of the step's command from outside)."""
 import argparse
 import collections
 import copy
