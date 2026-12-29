@@ -247,6 +247,17 @@ class DriverRules(unittest.TestCase):
             if c['x'] in ('extra', 'mine'):
                 self.assertIn('not', squares.ROLE[c['ro']])
 
+    def test_what_handled_means_is_counted_from_the_cells(self):
+        drawn = squares.load()
+        good = [len(c['u']) for c in drawn if c['x'] == 'handled']
+        words = squares.handled_how(drawn)
+        self.assertIn('Of these %d tests, %d were run once and %d were run three times' % (len(good), good.count(1), good.count(3)), words)
+        self.assertEqual(good.count(1) + good.count(3), len(good))
+        self.assertIn('no proof', words)
+        self.assertIn(squares.HANDLED_LAST, pages.WORDS)
+        with self.assertRaises(KeyError):  # a number of runs with no word is not left out in silence
+            squares.handled_how([{'x': 'handled', 'u': ['r'] * 7}])
+
     def test_being_run_again_has_its_own_count(self):
         drawn = squares.load()
         waiting = [c for c in drawn if c['x'] == 'rerun']

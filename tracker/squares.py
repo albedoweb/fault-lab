@@ -187,6 +187,24 @@ def chips(dim, items):
         '<span class="n">%d</span></button>' % (dim, esc(str(val)), mark, esc(name), n) for val, name, n, mark in items if n)
 
 
+# What "handled" means, the same words on the front page and on the page of each system.
+HANDLED_FIRST = 'the rule of the test was not broken while I watched.'
+HANDLED_LAST = ('I may have stopped watching before the system’s own longest timer ran out. So a handled square is no proof that the system '
+                'always holds.')
+TIMES = {1: 'once', 2: 'twice', 3: 'three times'}
+
+
+def handled_how(cells):
+    """What "handled" means today, with the number of runs behind these squares taken from the cells."""
+    n = {}
+    for c in cells:
+        if c['x'] == 'handled':
+            n[len(c['u'])] = n.get(len(c['u']), 0) + 1
+    # A number of runs that has no word in TIMES stops the build.
+    runs = ' and '.join('%d were run %s' % (n[k], TIMES[k]) for k in sorted(n))
+    return '“Handled” means: %s Of these %d tests, %s, with the fault at one moment. %s' % (HANDLED_FIRST, sum(n.values()), runs, HANDLED_LAST)
+
+
 def js(data):
     return json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
 
@@ -210,6 +228,7 @@ def block(cells, base):
     for key, value in {
         'TOTAL': str(len(cells)), 'ROUND_WORDS': ', '.join(['%d from round %d' % (sum(1 for c in cells if c['r'] == r and 'k' not in c), r) for r in rounds] + (
             ['%d from later runs that are not counted' % sum(1 for c in cells if 'k' in c)] if any('k' in c for c in cells) else [])),
+        'HANDLED_HOW': esc(handled_how(cells)),
         'N_RESULTS': str(len(results(cells))), 'N_CONTROL': str(count('x', 'control')), 'N_EXTRA': str(count('x', 'extra')),
         'N_MINE': str(count('x', 'mine')), 'N_LATER': str(count('x', 'later')), 'RERUN_HOW': RERUN_HOW if waiting(cells) else '',
         'RES_CHIPS': chips('result', [(r[0], r[2], count('x', r[0]), '<i class="sq-sw %s"></i>' % r[3]) for r in RESULTS]),

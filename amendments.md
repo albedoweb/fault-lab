@@ -983,3 +983,10 @@ times a second whether each worker is alive and records when it was gone.
 
 **Not covered.** 470 runs with judges of their own were not read this way yet: 327 of the coding programs and 143 trials. For 26 older runs the published folder does not give the saved verdict again; I left them as they are
 (`oracle/reread_missing_unreproduced.tsv`). Nothing was run again for this entry.
+
+## December 29, 2026: what "handled" means
+
+No result changes. The front page and the pages of the systems now say it in these words: the rule of the test was not broken while
+I watched. The page used to say "the system recovered, or held the work back safely", which reads as more than the runs can show.
+Of the 75 tests that read "handled", 36 were run once and 39 were run three times, with the fault at one moment. I may have stopped
+watching before the system's own longest timer ran out.

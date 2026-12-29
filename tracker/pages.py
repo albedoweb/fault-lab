@@ -30,7 +30,7 @@ KINDS = ('<p class="kinds"><b>Counted</b>: a run inside the registered plan of a
          'on a new release. <b>Later run</b>: a run made after round 1, sometimes with a changed test or on a newer release, also not counted. '
          'Counted runs and the others are never added up. <b>Broken promise</b>: the documentation says the system handles this, and the runs show otherwise. '
          '<b>Not promised</b>: I found no such statement.</p>')
-WORDS = ('<p class="kinds"><b>Handled</b>: the system recovered, or held the work back safely. <b>Stopped</b>: the work ended without a false “done”. '
+WORDS = ('<p class="kinds"><b>Handled</b>: ' + squares.HANDLED_FIRST + ' ' + squares.HANDLED_LAST + ' <b>Stopped</b>: the work ended without a false “done”. '
          '<b>Warned only</b>: the system showed the problem and did nothing about it. <b>Not handled</b>: something happened that should not happen, '
          'for example a false “done” or a process that nobody stops. <b>No result</b>: the fault did not happen as planned, or my test was wrong, so the run shows nothing.</p>')
 RERUN_WORDS = ' <b>Being run again</b>: I did not follow the system’s rules in the run made before, and the new run is not there yet.</p>'
