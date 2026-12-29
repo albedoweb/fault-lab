@@ -538,7 +538,7 @@ class OtherPlatform(unittest.TestCase):
         def then(name, real=build.read_lines):
             lines = real(name)
             if name == 'checks.jsonl':
-                return [c for c in lines if (c['finding'], c['version']) != ('puppetmaster-343', 'v1.59.0')]
+                return [c for c in lines if c['finding'] != 'puppetmaster-343' or build.versions.key(c['version']) < build.versions.key('v1.59.0')]
             if name == 'findings.jsonl':
                 return [dict(f, platform='Linux', fix_releases=f['fix_releases'][:1]) if f['id'] == 'puppetmaster-343' else f for f in lines]
             return lines

@@ -49,7 +49,7 @@ changed.
 
 **Trial runs, not counted.** On December 28 (UTC) I ran the scripts of three earlier reports again with 1.58.0: 3 runs each, and 1 control
 each on a version that has the fault. macOS 26.7, Python 3.15.2. Other runs were going on beside every one of these 12. A few runs show
-that something happened; they are not a rate. The newest version is now 1.59.0; these runs are on 1.58.0.
+that something happened; they are not a rate. When this was written the newest version was 1.59.0; these runs are on 1.58.0.
 
 | Report | What is asked | Old version, 1 run | 1.58.0, 3 runs |
 |---|---|---|---|
