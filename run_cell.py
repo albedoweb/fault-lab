@@ -36,7 +36,7 @@ COPY_FILES = ['run.json', 'ledger.jsonl', 'fault.json', 'status.json', 'verdict.
               'decisions.jsonl']
 
 
-ROUND2_LABELS = ('r2-', 'trial-pm', 'trial-pc', 'counted-r2')
+ROUND2_LABELS = ('r2-', 'trial-pm', 'trial-pc', 'counted-r2', 'trial-container.r2')
 
 
 def round_of(label):
