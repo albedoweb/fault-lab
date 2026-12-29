@@ -164,6 +164,8 @@ NOTES = {
     'openworker:f6-stamp-ws-worktree': 'My scripted lead merged both commits, met a git conflict and stopped.',
     'openworker:f13a-check-fp': 'In this run OpenWorker marked the first task as failed (its own cleanup timed out), so my lead stopped before it could check the files.',
     'openworker:f13b-stamp-fp': OWN_TOOLS['f13b'] + ' ' + STILL_THERE + ' In the same run OpenWorker marked the first task as failed (its own cleanup timed out), and the tasks after it never ran.',
+    **{'multica:%s-check' % f: 'I watched until nothing had changed for %d s, about %s s after the fault, then ended the run; a later change '
+       'would not show here.' % (quiet, after) for f, quiet, after in (('f1', 10, '10'), ('f5a', 5, '5.5'), ('f5b', 5, '5.5'), ('f8', 5, '5.5'))},
     'multica:f6-check': 'Both issues used one project directory. The second task started after the first had ended, so the two writes never overlapped.',
     'hermes-kanban:f12b-check': 'I reclaimed the card with Hermes’s own command while a detached old worker was still alive. The old worker then overwrote '
                                 'the file. The detaching was my construction, so this is not a counted result.',

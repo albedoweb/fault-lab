@@ -930,3 +930,9 @@ not written them. No verdict, no count of the front page and no finding changes.
 
 `results/RESULTS.md` also has three new notes, [n], [o] and [p]: which OpenWorker cells are no longer counted, and that the runs of oh-my-hermes F4a and F4b did not claim to be done.
 The two rows of OpenWorker F7 on Linux in `results/counted_vs_trial.md` now say that my test was wrong. Statements that rest on pages or logs outside this repository were not checked in this reading.
+
+## December 29, 2026: how long four Multica runs of round 1 were watched
+
+The cards of Multica v0.11.1 F1, F5a, F5b (“stopped”) and F8 (“handled”), one run each, did not say when the watch ended. My bench ended a run when the issue states and the workers' log had not changed for a set time:
+10 s for F1, 5 s for the other three. The last look was about 10 s after the fault for F1 and about 5.5 s for the others. Each of the four cards now says so. A change after that would not show in these records.
+No result, verdict or count changed, and nothing was run again.
