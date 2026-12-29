@@ -18,6 +18,10 @@ run ended. My script ended only the one child that 1.58.0 left alive.
 
 So both reports are fixed in what I ran: #343 on Linux since 1.58.0 and on macOS since 1.59.0.
 
+**Added December 29, 2026 (UTC).** For the six Linux runs with `sleep`, "gone" means that `ps` did not find the child, and nothing in this
+folder showed that `ps` could find one there. I looked in the image of those runs: it finds a running `sleep` in both kinds of session,
+6 of 6, and says gone only after I had killed it (`look-check.sh`, `logs/limit-linux-look-check.txt`). No result changes.
+
 ## Limits
 
 - The maintainer [names one gap that stays on macOS](https://github.com/professorpalmer/Puppetmaster/issues/343): for a shell step in a

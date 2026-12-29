@@ -22,25 +22,13 @@ rules from the stored files. They give the stored word for every run.
 
 ## Re-reading
 
-143 runs. Every stored word comes out again. 137 words stay. 6 change from PASS to no result, each a missing record:
-`2026-12-28/puppetmaster-1.59.0/limit/`, the `sleep` child, own session (3) and same session (3).
+143 runs. Every stored word comes out again, and every word stays.
 
-- Raw record: `logs/limit-linux.txt` says `child gone` for them. The word comes from `ps -o stat=`; no answer reads as "gone". The sleeping
-  child writes nothing, and no line of this folder shows that `ps` could find a process there.
-- What speaks for the stored word: `limit.sh` of 1.58.0 is the same look, and it found a live process in the 1.57.9 run
-  (`puppetmaster-1.58.0/logs/limit-linux-1.57.9.txt`), in a container described the same way. The image itself is not recorded. Whoever
-  accepts a look shown to work in the folder beside it reads these 6 as standing. I do not.
-- The 6 Python runs of the same folder stand: the child had written lines and wrote no more.
-
-## Published sentences that rest on the 6 runs (not changed here)
-
-| Where | Sentence | With this reading |
-|---|---|---|
-| `2026-12-28/puppetmaster-1.59.0/README.md`, table | "#343, `sleep` in 3 runs and a Python program in 3 \| Linux \| gone, 6 of 6" | gone 3 of 3 (Python), no result 3 (`sleep`) |
-| same, table | "Control: a child in the same session \| Linux \| gone, 6 of 6" | gone 3 of 3, no result 3 |
-| `tracker/checks.jsonl`, puppetmaster-343, v1.59.0, Linux | ok 6; "It was gone after the limit in all 6." | ok 3, inconclusive 3 |
-
-"#343 on Linux since 1.58.0" stands: the 1.58.0 runs have their positive look.
+Six stood only after one more look: `2026-12-28/puppetmaster-1.59.0/limit/`, the `sleep` child, own session (3) and same session (3).
+`logs/limit-linux.txt` says `child gone` for them. The word comes from `ps -o stat=`, where no answer reads as "gone"; a sleeping child
+writes nothing, and no line of the folder showed that `ps` could find a process there. On December 29, 2026 I looked in the image of those
+runs: `ps` finds a running `sleep` 6 of 6 and says gone only after a kill (`logs/limit-linux-look-check.txt`). Without that file the
+corrected reading gives no result for the six.
 
 ## Limits of this audit
 

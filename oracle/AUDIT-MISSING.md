@@ -84,7 +84,8 @@ by the rules of round 1, also where its label says round 2. It is read again tha
 Result, December 29, 2026: 1159 runs read. In 124 an invariant changes, in 6 the verdict: three runs of Multica 0.17.1 F7b (pass to no
 result) and three rechecks of Puppetmaster 1.57.2 F16 (stopped to no result; `tracker/checks.jsonl` already counts them as failed). For 26
 runs the old verdict does not come out again from the published folder; I left them alone (`reread_missing_unreproduced.tsv`). 470 runs
-(327 of the coding programs, 143 trials) carry the verdict of another judge and were not read.
+(327 of the coding programs, 143 trials) carry the verdict of another judge and were not read. They were read on
+December 29, 2026: [the coding programs](../coding-harnesses/AUDIT-MISSING.md), [the trials](../trials/AUDIT-MISSING.md).
 
 ## Outside this audit
 

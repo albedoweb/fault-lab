@@ -1004,3 +1004,6 @@ had counted in a program's favour.
 The two lists (`coding-harnesses/RUNS.md`, `coding-harnesses/README.md`) show the new word and the old one. No square and no count on the
 site changes. What the audit asked of each rule: `coding-harnesses/AUDIT-MISSING.md`; each run: `coding-harnesses/bench/reread_dec29.tsv`.
 The stored verdicts stay as they were written. Nothing was run again.
+
+The same question to the other 143 trial runs, the last of the 470 that carry the verdict of another judge: every word stays. Six runs of
+Puppetmaster 1.59.0 on Linux needed one more look, which is now beside them. What was asked of each rule: `trials/AUDIT-MISSING.md`.
