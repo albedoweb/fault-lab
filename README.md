@@ -42,6 +42,9 @@ git clone --depth 1 https://github.com/albedoweb/fault-lab && cd fault-lab && py
 It runs [#331](https://github.com/professorpalmer/Puppetmaster/issues/331), a retry that never happens, on the version with the fault
 and on one with the fix. No model, no key; it takes a few minutes at most. Round 1 cells of Multica, Hermes and OpenWorker: [`REPRODUCE.md`](REPRODUCE.md).
 
+**During a Multica run the server is reachable from your network**, with a login code that stands in this repository. Run it only on a
+network you trust.
+
 ## My own mistakes
 
 - In several tests my driver did what the system's own instructions forbid or do not say, and in two cells my side decided a result that read “handled”: [correction of December 28](amendments.md#2026-12-28-my-driver-and-the-systems-own-rules).

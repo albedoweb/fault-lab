@@ -1007,3 +1007,11 @@ The stored verdicts stay as they were written. Nothing was run again.
 
 The same question to the other 143 trial runs, the last of the 470 that carry the verdict of another judge: every word stays. Six runs of
 Puppetmaster 1.59.0 on Linux needed one more look, which is now beside them. What was asked of each rule: `trials/AUDIT-MISSING.md`.
+
+## December 29, 2026: the Multica server was reachable from the network during our runs
+
+In every run where the Multica server ran on the machine itself it listened on all network interfaces. Multica takes a port and no address,
+and our adapter did not say so to anybody who repeats a run; it uses a login code and a signing key that stand in this repository. The README
+and `REPRODUCE.md` now say it. The data in these runs was made up. Multica v0.18.0 writes the client's address into its log: 13,434 request lines
+in the logs we kept, all of them from this machine. The older versions do not write it, so for them the logs cannot tell. No result changes.
+A form in which the server is reachable only from the machine itself is in work.

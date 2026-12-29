@@ -33,6 +33,9 @@ Tested: v0.11.1 (`e1fe10d6`) and v0.14.1 (`49e38a0b`), server built with the ope
    ```sh
    FAULT_LAB_MULTICA_DIR=<build> FAULT_LAB_PG_BIN=<pg bin> python3 adapters/multica/init_pristine.py
    ```
+   **During this step and the next one the Multica server is reachable from your network, not only from your computer:** Multica takes
+   a port but no address, and our adapter uses a fixed login code and signing key that stand in this repository. Run it only on a
+   network you trust. The database listens on your computer only.
 4. Run a cell. The daemon runs the scripted stand-in as its agent; ports 18080 (server) and 15432 (Postgres) by default.
    ```sh
    FAULT_LAB_MULTICA_DIR=<build> FAULT_LAB_PG_BIN=<pg bin> \
