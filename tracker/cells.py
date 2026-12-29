@@ -200,9 +200,12 @@ NOTES = {
 
 # The same for the other round 1 cards whose job did not finish (added Dec 29, 2026): for how long that was watched.
 # Hermes kanban: driver.json and ledger.jsonl of the run. OpenWorker: from fault_fired (the last one) in ledger.jsonl to
-# harness_shutdown in host/host.jsonl.
+# harness_shutdown in host/host.jsonl. Hermes with oh-my-hermes: from the last fault_fired to the end of the chat command (driver.json, seconds).
 NOTES['hermes-kanban:f8-check'] = ('I watched until nothing had changed for 20 s, about 24 s after the third and last crash of A, then ended '
                                    'the run; a later change would not show here.')
+NOTES['hermes-dag:f8'] = (
+    'The watch ended when my scripted lead had ended its turn, about 0.6 s after the third and last crash of A; a later change would not '
+    'show here.')
 for _cell, _after in (('openworker:f3-check', '1.1'), ('openworker:f4a-check', '0.7'), ('openworker:f4b-check', '0.8'),
                       ('openworker:f5a-stamp', '2.3'), ('openworker:f5b-check', '1'), ('openworker:f6-check-ws-worktree', '2.2'),
                       ('openworker:f6-stamp-ws-worktree', '2.8'), ('openworker:f13b-stamp-fp', '10'),

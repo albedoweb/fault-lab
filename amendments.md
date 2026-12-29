@@ -937,9 +937,9 @@ The cards of Multica v0.11.1 F1, F5a, F5b (“stopped”) and F8 (“handled”)
 10 s for F1, 5 s for the other three. The last look was about 10 s after the fault for F1 and about 5.5 s for the others. Each of the four cards now says so. A change after that would not show in these records.
 No result, verdict or count changed, and nothing was run again.
 
-## December 29, 2026: how long ten more runs of round 1 were watched
+## December 29, 2026: how long eleven more runs of round 1 were watched
 
 The class is the one of the entry above on the four Multica cards: the job did not finish, the card speaks for what had happened when the watch ended, and it did not say when that was.
-Ten more cards of round 1 say it now: Hermes kanban F8 (my bench ended the run after 20 s without a change) and nine OpenWorker cards (F3, F4a, F4b, F5a, F5b, F6 in two settings,
+Eleven more cards of round 1 say it now: Hermes kanban F8 (my bench ended the run after 20 s without a change), oh-my-hermes F8 (the lead ended its turn 0.6 s after the last crash) and nine OpenWorker cards (F3, F4a, F4b, F5a, F5b, F6 in two settings,
 F13b with OpenWorker's own tool, and F1 on Linux), where the watch ended when my scripted lead had ended its turn and my app shut the engine down, 0.6 to 10 s after the fault.
 A change after that would not show in these records. No result, verdict or count changed, and nothing was run again.
