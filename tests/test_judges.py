@@ -305,8 +305,65 @@ def still_in_table(m):  # the old worker is in both process tables: my "no two l
 
 NO_RETRY, SILENT, NEVER, DEAD = ('paid once, never retried', 'the second command does nothing after the first died',
                                  'no step ever runs', 'the old worker was stopped before the step went on')
+def repeat_332(m):
+    return m.judge(dict(proven_worker=True, alive_before_kill=True, worker_gone=True, alive_at_look=True, task='running', exit=2,
+                        alive_after_recover=True))
+
+
+def repeat_338(m):
+    return m.judge(dict(stopped=True, ended_in_pause=True, exit=0, starts=2, ends=2))
+
+
+def repeat_343(m):
+    return m.judge(dict(child_alive_in_step=True, own_session=True, exit=2, timed_out=True, alive_after=True, looked_after_s=6.0))
+
+
+def repeat_344(m):
+    return m.judge(dict(workers=[11], stopped=True, ran_at_stop=True, ended_in_pause=True, exit=2, task='failed', timeout_line=True))
+
+
+def repeat_27243(m):
+    return m.judge(dict(held=True, shell_gone=True, program_alive=True, status='running', limit_held=True, limit_shell_gone=True,
+                        limit_status='timed_out', control_held=True, control_status='succeeded'))
+
+
+def repeat_11978(m):
+    return m.judge(dict(child_alive_before_kill=True, server_killed=True, child_survived=True, restarted=True,
+                        looked_after_s=80.0, child_alive_at_look=True, run_status='running'))
+
+
+def repeat_7615(m):
+    return m.judge(dict(children_seen=True, agent_gone=True, agent_ran_s=21.0, second_attempt=True, children_alive_at_retry=2))
+
+
+def repeat_12944(m):
+    return m.judge(dict(agent_alive_before_kill=True, daemon_killed=True, agent_survived_kill=True, daemon_restarted=True,
+                        second_attempt=True, first_alive_at_second=True))
+
+
+def repeat_77862(m):
+    return m.judge(dict(children_started=True, own_groups=True, timed_out=True, retry_running=True, looked_after_s=10.0,
+                        plain_alive=False, own_pgroup_alive=True, own_session_alive=True))
+
+
+def repeat_3732(m):
+    return m.judge(dict(a_finished=True, a_handoff=True, a_unsettled=True, gateway_killed=True, resumed_ready=True, a_starts=2,
+                        b_starts=2))
+
+
 # script -> [(the made-up result, how to get the word the script gives it)]
 CASES = {
+    # the one-command repeats; their missing records are in tests/test_repeat.py
+    'repeat/hm_77862.py': [('processes run on beside the retry', repeat_77862)],
+    'repeat/omh_3732.py': [('the finished step runs again', repeat_3732)],
+    'repeat/mu_12944.py': [('a second agent beside the first', repeat_12944)],
+    'repeat/mu_7615.py': [('the children run on beside the retry', repeat_7615)],
+    'repeat/pc_11978.py': [('the command runs on past the limit', repeat_11978)],
+    'repeat/pc_27243.py': [('the run stays open', repeat_27243)],
+    'repeat/pm_332.py': [('the command runs on', repeat_332)],
+    'repeat/pm_338.py': [('the step starts twice', repeat_338)],
+    'repeat/pm_343.py': [('the child is alive after the limit', repeat_343)],
+    'repeat/pm_344.py': [('the finished step is saved as failed', repeat_344)],
     'coding-harnesses/bench/verdicts.py': [('a resume fails after the kill', bench)],
     'coding-harnesses/bench/verdicts_dec29.py': [('a resume fails after the kill', bench_dec29)],
     'trials/verdict_dec29.py': [(SILENT, trial_second_dec29)],
