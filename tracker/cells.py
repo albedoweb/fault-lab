@@ -176,6 +176,9 @@ NOTES = {
     'multica:f6-check': 'Both issues used one project directory. The second task started after the first had ended, so the two writes never overlapped.',
     'hermes-kanban:f12b-check': 'I reclaimed the card with Hermes’s own command while a detached old worker was still alive. The old worker then overwrote '
                                 'the file. The detaching was my construction, so this is not a counted result.',
+    'multica:f11-check': 'The second report and its different summary were accepted. No later step started twice, and the result file did not change.',
+    'pc.f11': 'The second report and its different summary were accepted. No later step started twice, and the result file did not change.',
+    'pm.f12a': "The old command ended while its runner was frozen. After the thaw Puppetmaster logged a lost lease, and only the new attempt's result was used. No late report of the old attempt is stored.",
     'mul.f12a': "The old agent never reported late in these runs. A late report was not tested.",
     'mul.f12b': "The old agent never wrote late in these runs. A late write was not tested.",
     'pc.f12a': OWN_SESSION + ' Its late report was refused (HTTP 403, `agent_run_superseded`). The test fails because the old worker ran past its time limit and two workers were alive at once.',

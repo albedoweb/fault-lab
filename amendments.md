@@ -1061,3 +1061,11 @@ My Hermes kanban runs start waiting cards every second; Hermes's default is ever
 whether its case was tried at 60 seconds (uncounted, one run a case, on v1.1.1): 20 cases were, 9 were not. 19 gave the same verdict. F7
 did not: the gateway was killed after a step had written its file and before it handed the card in. The same happened once at 1 second on
 v1.1.2. Runs: `trials/2026-12-29/hermes-default-interval/`. No result, verdict or count changed.
+
+## December 29, 2026: three "handled" cells say what happened to the second or late report
+
+I went through my "handled" cells about double and late reports and asked of each: was the report refused by the system, or do I conclude it
+from the end state? Three cells had no word about it. Multica `multica:f11-check` and Paperclip `pc.f11`: the second "done" and its different
+summary were accepted; no later step started twice, and the result file did not change. Puppetmaster `pm.f12a`: the old command ended while
+its runner was frozen, the system logged a lost lease and used only the new attempt's result; no late report is stored, and the line
+`late_completion` in the ledger is written by my driver. The cells say so now. No result, verdict or count changed.
