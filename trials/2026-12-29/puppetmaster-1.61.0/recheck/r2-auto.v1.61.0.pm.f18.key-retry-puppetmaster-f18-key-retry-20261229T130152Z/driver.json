@@ -1,0 +1,93 @@
+{
+  "command": [
+    "$FAULT_LAB/venv/bin/python",
+    "-m",
+    "puppetmaster",
+    "--state-dir",
+    "$FAULT_LAB/runs/r2-auto.v1.61.0.pm.f18.key-retry-puppetmaster-f18-key-retry-20261229T130152Z/state",
+    "--backend",
+    "sqlite",
+    "run",
+    "--config",
+    "$FAULT_LAB/runs/r2-auto.v1.61.0.pm.f18.key-retry-puppetmaster-f18-key-retry-20261229T130152Z/pm_config.json",
+    "toy graph"
+  ],
+  "drive": {
+    "kind": "job",
+    "worker_mode": "subprocess",
+    "gates": false,
+    "on_fail": "retry(2)",
+    "action": null,
+    "scoped": false
+  },
+  "log": [
+    {
+      "ts": 1798549314.01156,
+      "event": "coordinator_exited",
+      "exit_code": 0,
+      "after_s": 1.772
+    }
+  ],
+  "admission": [
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-29T13:01:52+00:00",
+      "role": null,
+      "task_id": "task_d0ae6085849a"
+    },
+    {
+      "event": "edit_admission.released",
+      "at": "2026-12-29T13:01:52+00:00",
+      "role": null,
+      "task_id": "task_d0ae6085849a"
+    },
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-29T13:01:52+00:00",
+      "role": null,
+      "task_id": "task_554035d3244f"
+    },
+    {
+      "event": "edit_admission.released",
+      "at": "2026-12-29T13:01:52+00:00",
+      "role": null,
+      "task_id": "task_554035d3244f"
+    },
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-29T13:01:53+00:00",
+      "role": null,
+      "task_id": "task_554035d3244f"
+    },
+    {
+      "event": "edit_admission.released",
+      "at": "2026-12-29T13:01:53+00:00",
+      "role": null,
+      "task_id": "task_554035d3244f"
+    },
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-29T13:01:53+00:00",
+      "role": null,
+      "task_id": "task_21b50a9f1009"
+    },
+    {
+      "event": "edit_admission.released",
+      "at": "2026-12-29T13:01:53+00:00",
+      "role": null,
+      "task_id": "task_21b50a9f1009"
+    },
+    {
+      "event": "edit_admission.acquired",
+      "at": "2026-12-29T13:01:53+00:00",
+      "role": null,
+      "task_id": "task_e44ef5aa3fe4"
+    },
+    {
+      "event": "edit_admission.released",
+      "at": "2026-12-29T13:01:53+00:00",
+      "role": null,
+      "task_id": "task_e44ef5aa3fe4"
+    }
+  ]
+}

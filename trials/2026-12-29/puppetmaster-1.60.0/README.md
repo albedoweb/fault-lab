@@ -4,6 +4,9 @@
 happened; they are not a rate. 1.60.0 is on PyPI and was released on December 28, 19:38 UTC. All runs are on macOS 26.7, arm64,
 Python 3.15.2. I made no Linux run.
 
+Added December 29, 2026 (UTC): I have since run the same five reports on 1.61.0, also trial runs on macOS only:
+[records](../puppetmaster-1.61.0/README.md).
+
 | Report | What is asked | 1.60.0 |
 |---|---|---|
 | [#331](https://github.com/professorpalmer/Puppetmaster/issues/331) | Is a failing step with a retry started again? | yes, 6 of 6: two tests of my catalog, 3 runs each |

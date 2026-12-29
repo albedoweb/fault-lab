@@ -5527,6 +5527,14 @@
    "setup": "Every worker is a script, started by Puppetmaster as a shell command (its `shell` adapter).",
    "versions": [
     {
+     "version": "v1.61.0",
+     "with": null,
+     "platform": "macOS",
+     "kind": "trial",
+     "from": "2026-12-29",
+     "to": "2026-12-29"
+    },
+    {
      "version": "v1.60.0",
      "with": null,
      "platform": "macOS",
@@ -6504,7 +6512,7 @@
       "released_at": "2026-12-28T00:57:00Z",
       "url": "https://github.com/professorpalmer/Puppetmaster/releases/tag/v1.58.0"
      },
-     "last_version": "v1.60.0",
+     "last_version": "v1.61.0",
      "last_date": "2026-12-29",
      "note": "Seen on macOS with Python 3.15; I also saw that with Python 3.12 and 3.14 it did not happen in 3 runs each; those runs are not published. A step that really runs past its limit still ends with exit 2 on 1.58.0, 3 of 3; the log shows the timeout once. The stop is `kill -STOP`; I did not test a sleeping laptop. This series has no control without the stop. Trial runs, not counted.",
      "anchor": "/#puppetmaster-344"
@@ -6525,7 +6533,7 @@
       "released_at": "2026-12-28T04:45:29Z",
       "url": "https://github.com/professorpalmer/Puppetmaster/releases/tag/v1.59.0"
      },
-     "last_version": "v1.60.0",
+     "last_version": "v1.61.0",
      "last_date": "2026-12-29",
      "note": "Fixed on Linux in 1.58.0 and on macOS in 1.59.0. The maintainer names a gap that stays on macOS: for a shell step in a flow, and when the worker itself is killed, a system program that already lost its parent can still be missed; I did not test it. Correction of December 28: my report said that on macOS the child is gone; that was true only for a Python child. On Linux, `setup --verify-first-run` ended in a traceback in its `ps` call on 1.57.9, 1 run. The changelog of 1.24.0 names checks for escaped child processes; I found no promise in the documentation. Trial runs, not counted.",
      "anchor": "/#puppetmaster-343"
@@ -6546,7 +6554,7 @@
       "released_at": "2026-12-25T23:15:23Z",
       "url": "https://github.com/professorpalmer/Puppetmaster/releases/tag/v1.57.6"
      },
-     "last_version": "v1.60.0",
+     "last_version": "v1.61.0",
      "last_date": "2026-12-29",
      "note": "A new test, outside the two rounds, with default settings. On 1.57.5 it happened when the 5 s lease had run out and the check for old leases fell due during the stop; a worker now keeps its task while its process lives. I also killed the job in the middle of a command and restarted it: the command ran again from its start, and the docs now say so. The stop is `kill -STOP`; I did not test a sleeping laptop or a real agent.",
      "anchor": "/#puppetmaster-338"
@@ -6569,7 +6577,7 @@
       "released_at": "2026-12-24T18:20:20Z",
       "url": "https://github.com/professorpalmer/Puppetmaster/releases/tag/v1.57.3"
      },
-     "last_version": "v1.60.0",
+     "last_version": "v1.61.0",
      "last_date": "2026-12-29",
      "note": "After the first fix the command was stopped in time only when no other step was waiting for the same workspace; I saw this on 1.57.2 and did not run 1.57.1.",
      "anchor": "/#puppetmaster-332"
@@ -6593,7 +6601,7 @@
       "released_at": "2026-12-24T13:25:04Z",
       "url": "https://github.com/professorpalmer/Puppetmaster/releases/tag/v1.57.1"
      },
-     "last_version": "v1.60.0",
+     "last_version": "v1.61.0",
      "last_date": "2026-12-29",
      "note": "With `on_fail: retry(2)` in a `run` job. The quote gives an upper bound; I read it as a promise that a retry happens. I ran v1.57.2 and later versions, not v1.57.1.",
      "anchor": "/#puppetmaster-331"
