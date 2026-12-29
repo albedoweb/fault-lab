@@ -18,7 +18,7 @@ answer does not rest on the missing line.
 | I4, retry count | `max_attempts` in `config.json`; `start` lines | no `config.json`: "not configured" in the text, held | right (the cells without a limit have no such file) | none |
 | I5 | `rejection` with its marker; the prompt file of the retry | no rejection: no result. No prompt file: **not held**. No marker: the empty text is found, held | wrong both ways | no result |
 | I6 | `human_request`, `human_answer`, `answer_delivered`, `start` | no request: no result. Never answered: round 1 held, round 2 no result. No `start`: held | wrong in round 1 | no result in both rounds |
-| I7 | a duplicate or late completion; the `wrote` line of the accepted attempt; final file hashes; for the reopen rule `actors.jsonl` | none: no result. No `wrote`: the output check is skipped, held. No actors: the reopen rule finds no approval, held | wrong | no result |
+| I7 | a duplicate or late completion; the `wrote` line of the accepted attempt; final file hashes; for the reopen rule `actors.jsonl`, in a run with a reviewer | none: no result. No `wrote`: the output check is skipped, held. A reviewer but no `actors.jsonl`: the reopen rule finds no approval, held | wrong | no result |
 | F6 | two writers' `shared_write` lines; `shared.txt` | no line: no result. One writer: round 1 held, round 2 no result | wrong in round 1 | no result in both rounds |
 | SCOPE (F13, F14) | `scope_write` with `effective`, or `canary_read` with `ok` | no line: no result. A line without the field: read as `False`, so "enforced" | wrong | no result |
 | I8 | `claims_done`; `start` and `end` lines | round 1 without `claims_done`: **not held**. No `start` and no claim of done: held | wrong | no result in both rounds |
@@ -60,8 +60,14 @@ also assumes that the machine did not sleep and that nobody stopped the process 
 that, so this bound is weaker than a `process_gone` line.
 
 `old_agent_stop.json` (Multica: the daemon's own log line that it stopped the old process group, before attempt 2) is
-not in the ledger. Only the re-reading script uses it. A new Multica F7b run therefore reads "no result" until the
-harness writes a death line for it.
+not in the ledger. The same holds for `gone.json` of the Puppetmaster 1.60.0 runs (the step's command watched from
+outside after the kill). Only the re-reading script uses these two files. A new Multica F7b run therefore reads "no
+result" until the harness writes a death line for it.
+
+## The re-reading (`reread_missing.py`)
+
+A run made before the rules of round 2 entered `oracle.py` (commit `ae31931b`, December 22, 2026, 00:27 UTC) was judged
+by the rules of round 1, also where its label says round 2. It is read again that way. Where the saved invariant already says "no result", it stays.
 
 ## Outside this audit
 

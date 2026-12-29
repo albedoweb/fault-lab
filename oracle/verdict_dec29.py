@@ -1,7 +1,8 @@
 """The reading of a run from December 28, 2026 on: verdict_dec28 with the invariants of invariants_dec29, and no pass
 while a record that is needed is missing. oracle.py stays as it ran; no stored verdict is rewritten.
 
-`evaluate` and `verdict_of` take the same arguments as those of oracle.py."""
+`evaluate` and `verdict_of` take the same arguments as those of oracle.py; `evaluate` also takes `reviewer`: my harness ran
+a reviewer in this run."""
 import os
 
 import invariants_dec29
@@ -12,7 +13,7 @@ PROVEN = ('FAIL', 'UNENFORCED', 'INCONCLUSIVE')  # words that a missing record d
 
 
 def evaluate(ledger, ws, status, fault, actors=(), cfg=None, prompts_dir=None, alive=oracle.alive, round_no=1,
-             observed_until=None):
+             observed_until=None, reviewer=False):
     # invariants.i5 cannot read a rejection without its marker: leave such a line out, and give no result for I5
     bare = [r for r in ledger if r.get('event') == 'rejection' and not r.get('marker')]
     ev, inv, truth_done = oracle.evaluate([r for r in ledger if r not in bare], ws, status, fault, actors, cfg,
@@ -20,7 +21,7 @@ def evaluate(ledger, ws, status, fault, actors=(), cfg=None, prompts_dir=None, a
     effects_missing = not os.path.exists(os.path.join(ws, 'effects.txt'))
     inv = invariants_dec29.correct(inv, ledger, status, cfg, round_no, fault, actors,
                                    {n: ev['truth'][n]['valid'] for n in oracle.NODES}, alive, effects_missing,
-                                   ev['settled_before_stop'])
+                                   ev['settled_before_stop'], reviewer)
     if bare and inv.get('I5', {}).get('held') is not False:
         inv['I5'] = invariants_dec29.gap('a rejection line without its marker')
     ev['invariants'] = inv

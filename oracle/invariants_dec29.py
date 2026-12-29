@@ -118,7 +118,7 @@ def i4_gap(ledger, cfg, round_no, fault):
     return None
 
 
-def i7_gap(ledger, cfg, actors):
+def i7_gap(ledger, cfg, actors, reviewer):
     dup = {r['node'] for r in _ev(ledger, 'late_write') + _ev(ledger, 'late_completion')}
     for n in DEPS:
         comps = _ev(ledger, 'complete', n)
@@ -127,9 +127,9 @@ def i7_gap(ledger, cfg, actors):
                                          for s in _ev(ledger, 'start', n))]
         if len(attempts) != len(set(attempts)) or later:
             dup.add(n)
-        if not actors and any((c.get('late') or c.get('dup') == 2 or c in later) and c.get('rc') == 0
+        if reviewer and not actors and any((c.get('late') or c.get('dup') == 2 or c in later) and c.get('rc') == 0
                               and 'changed to' in (c.get('out') or '') for c in comps):
-            return 'no actors.jsonl, so an approval before the late call of %s cannot be seen' % n
+            return 'the run had a reviewer and no actors.jsonl, so an approval before the late call of %s cannot be seen' % n
     for n in sorted(dup):
         if (cfg.get('final_sha256') or {}).get(n) is None and not any(w.get('sha256') for w in _ev(ledger, 'wrote', n)):
             return 'no wrote line of %s, so the accepted result is unknown' % n
@@ -137,7 +137,8 @@ def i7_gap(ledger, cfg, actors):
 
 
 def correct(inv, ledger, status, cfg=None, round_no=1, fault='none', actors=(), ws_valid=None,
-            alive=lambda pid: False, effects_missing=False, settled=()):
+            alive=lambda pid: False, effects_missing=False, settled=(), reviewer=False):
+    """`reviewer`: my harness ran a reviewer in this run, so its actions belong in actors.jsonl."""
     cfg, status = cfg or {}, status or {}
     out = {k: dict(v) for k, v in inv.items()}
     held = lambda k: out.get(k, {}).get('held')
@@ -154,7 +155,7 @@ def correct(inv, ledger, status, cfg=None, round_no=1, fault='none', actors=(), 
             drop('I2', 'no worker start line')
         elif round_no >= 2 and any(DEPS[s['node']] and 'inputs' not in s for s in starts):
             drop('I2', 'a start line without the input hashes')
-    if 'I3' in out:
+    if held('I3') is not None:  # older code gave no result here for its own reasons: keep that
         out['I3'] = i3_restart(ledger, ws_valid, alive, fault)
         if settled and isinstance(out['I3']['detail'], str) and out['I3']['held']:
             out['I3']['detail'] += ' (settled accepted before the stop: %s)' % ', '.join(settled)
@@ -173,7 +174,7 @@ def correct(inv, ledger, status, cfg=None, round_no=1, fault='none', actors=(), 
                  for q in _ev(ledger, 'human_request')):
             drop('I6', 'no human_answer line: delivery not exercised')
     if held('I7') is True:
-        why = i7_gap(ledger, cfg, actors)
+        why = i7_gap(ledger, cfg, actors, reviewer)
         if why:
             drop('I7', why)
     if held('F6') is True and len({r['node'] for r in _ev(ledger, 'shared_write')}) < 2:

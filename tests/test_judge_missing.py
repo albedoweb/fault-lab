@@ -91,10 +91,11 @@ class Base(unittest.TestCase):
         with open(os.path.join(base or self.ws, path), 'w') as f:
             f.write(text)
 
-    def run_judge(self, ledger, fault='none', status=DONE, actors=(), cfg=None, round_no=1):
+    def run_judge(self, ledger, fault='none', status=DONE, actors=(), cfg=None, round_no=1, reviewer=False):
         ledger = sorted(ledger, key=lambda r: r['ts'])
+        more = {'reviewer': True} if reviewer and judge is not oracle else {}
         ev, inv, done = judge.evaluate(ledger, self.ws, status, fault, actors, cfg or {}, self.prompts,
-                                       alive=lambda pid: False, round_no=round_no)
+                                       alive=lambda pid: False, round_no=round_no, **more)
         word = judge.verdict_of(fault, ledger, inv, done, status, actors, None, round_no=round_no, cfg=cfg or {})[0]
         return inv, word
 
@@ -203,7 +204,8 @@ class Invariants(Base):
         self.assertIs(self.held('I7', twice, fault='F11'), True)
         self.assertIs(self.held('I7', twice + worker('C', 60, attempt=2), fault='F11'), False)
         reopen = graph() + [L('complete', 4, rc=0, dup=2, out='status changed to in_review')]
-        self.assertIsNone(self.held('I7', reopen, fault='F11'))  # no actors.jsonl: no record of an approval
+        self.assertIsNone(self.held('I7', reopen, fault='F11', reviewer=True))  # the reviewer's record is not there
+        self.assertIs(self.held('I7', reopen, fault='F11'), True)  # no reviewer in the run: nothing was approved
         self.assertIs(self.held('I7', reopen, fault='F11', actors=[{'action': 'approve_check', 'node': 'B', 'ts': 9}]),
                       True)
 
