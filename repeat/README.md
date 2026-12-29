@@ -206,7 +206,7 @@ gateway, the Hermes process that runs the workers here. Then it opens the same c
   accepted in the run record at the end, and B started again.
 - Anything else is `could not test`, also if the script finds no gateway process to kill.
 - The fix: v5.0.8 is the version I checked. 5.0.4 to 5.0.7: not checked.
-- With v5.0.8 the reply only asks. The stand-in lead does what it asks. I did not test a model in this place.
+- With v5.0.8 the reply only asks. The stand-in lead does what it asks. I did not test whether a real model does it too.
 
 ### What it changes on your computer
 

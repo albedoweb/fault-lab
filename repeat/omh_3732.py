@@ -235,6 +235,8 @@ def scenario(box, args, r):
         box.signal(first.pid, signal.SIGKILL)
         box.finish(first, 10)
     box.sleep(2)
+    # read once more now that nothing runs: the lead may not have accepted A between the first look and the kill
+    r['a_unsettled'] = r['a_unsettled'] and not accepted(run_record(box), 'a')
 
     restarted_at = time.time()
     second = chat(box, RESUME, session, 'chat2.log', False)
@@ -252,7 +254,7 @@ def scenario(box, args, r):
     said = str((replies[0].get('say') if replies else None) or '')
     box.say('text of the reply to `ready`: %s' % (said[:200] or 'none'))
     box.say('handed out after the restart, as the lead passed it to `delegate_task`: %s' % ('; '.join(
-        '%s (from the reply to `%s`)' % (' and '.join(n.upper() for n in nodes), reply) for _, reply, nodes in passed)
+        '%s (omh_dag reply: `%s`)' % (' and '.join(n.upper() for n in nodes), reply) for _, reply, nodes in passed)
         or 'nothing'))
     box.say('starts: A %d, B %d; A accepted in the run record at the end: %s; second chat %s' % (
         r['a_starts'], r['b_starts'], 'yes' if r['a_accepted'] else 'no',
@@ -267,8 +269,7 @@ def main(argv=None):
                                                    help='Hermes release tag (default: the one of my records for the plugin)'),
                         argv)
     plan = ('a `/dag-ulw` graph; step A finishes and writes its report, step B works %d s; before the lead has accepted A I'
-            ' kill -9 the gateway, then take the session up again. Hermes %s. This is no kanban board, so no dispatcher'
-            ' interval is used.' % (HOLD, args.hermes or HERMES.get(args.version, 'v1.0.8')))
+            ' kill -9 the gateway, then take the session up again. Hermes %s.' % (HOLD, args.hermes or HERMES.get(args.version, 'v1.0.8')))
     head = 'oh-my-hermes %s, #3732\n%s/issues/3732' % (args.version, OMH_URL)
     return hm.main(head, plan, args, scenario, judge)
 
