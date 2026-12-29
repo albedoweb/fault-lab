@@ -59,7 +59,7 @@ The other gaps in the table were not met by any stored run.
 
 | Where | Says | Stands? |
 |---|---|---|
-| `RUNS.md:12` | "KEPT, LOST: the finished output was given to the model, or the first change is in the file" | not for the case b runs below: no command had finished |
+| `RUNS.md:11` | "KEPT, LOST: the finished output was given to the model, or the first change is in the file" | not for the case b runs below: no command had finished |
 | `RUNS.md:120-128, 192-198, 225-226, 269-275, 295-296` | each `t3-...-fault-b-...` run of Gemini CLI, OpenCode and Pi: KEPT | does not stand (27 runs) |
 | `README.md:160-162` | each `t3-codex-fault-b-code-...` run: KEPT | does not stand (3 runs) |
 | `RUNS.md:30` | `t1-claude-fault-bgdefault-20261225T034918Z`: "FAIL (not usable: judged by a first rule that was wrong)" | stands: the stored word, marked not usable |
