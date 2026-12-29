@@ -272,6 +272,17 @@ def step_started_twice(m):
     return m.judge('338', out, '', '')[0]
 
 
+def still_in_table(m):  # the old worker is in both process tables: my "no two live workers" is wrong
+    with tempfile.TemporaryDirectory() as run:
+        with open(os.path.join(run, 'ledger.jsonl'), 'w') as f:
+            f.write(json.dumps({'event': 'start', 'node': 'B', 'fault': 'F7', 'pid': 77, 'ts': 100.0}) + '\n')
+            f.write(json.dumps({'event': 'start', 'node': 'B', 'fault': None, 'pid': 88, 'ts': 120.0}) + '\n')
+        for name in m.TABLES:
+            with open(os.path.join(run, name), 'w') as f:
+                f.write('77 1 77 S python worker\n')
+        return {False: 'STILL_THERE', True: 'GONE', None: None}[m.judge(run, (102, 110))['gone_before_second_start']]
+
+
 NO_RETRY, SILENT, NEVER, DEAD = ('paid once, never retried', 'the second command does nothing after the first died',
                                  'no step ever runs', 'the old worker was stopped before the step went on')
 # script -> [(the made-up result, how to get the word the script gives it)]
@@ -280,6 +291,7 @@ CASES = {
     'oracle/oracle.py': [('the system handles the fault', handled)],
     'oracle/reverdict.py': [('a saved FAIL reads PASS', reread_run)],
     'oracle/verdict_dec28.py': [('the system stops the old worker', old_stopped), ('two workers alive', old_two_alive)],
+    'oracle/worker_tables.py': [('the old worker is still there', still_in_table)],
     'counted_round2.py': [('the system passes a fault cell', check_record)],
     PAIR + 'verdict.py': [(NO_RETRY, conductor)],
     PAIR + 'table.py': [(NO_RETRY, conductor_table)],

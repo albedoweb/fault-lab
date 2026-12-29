@@ -943,3 +943,16 @@ The class is the one of the entry above on the four Multica cards: the job did n
 Eleven more cards of round 1 say it now: Hermes kanban F8 (my bench ended the run after 20 s without a change), oh-my-hermes F8 (the lead ended its turn 0.6 s after the last crash) and nine OpenWorker cards (F3, F4a, F4b, F5a, F5b, F6 in two settings,
 F13b with OpenWorker's own tool, and F1 on Linux), where the watch ended when my scripted lead had ended its turn and my app shut the engine down, 0.6 to 10 s after the fault.
 A change after that would not show in these records. No result, verdict or count changed, and nothing was run again.
+
+## December 29, 2026: what the records say about the old worker after a coordinator crash
+
+When a killed attempt wrote no `end` line and was dead at the end of the run, my judge took its last ledger line as the time of its death. So “no two live workers” (I3) also passed where the record does not say when the old worker ended.
+I am going through every rule of the judge with the same question; what changes in verdicts or counts comes in one later entry. Two things are done now.
+
+1. The card of Multica v0.17.1 F7b (three counted runs) says that these runs do not show when the old agent stopped. `results/round2.md` has said so since December 28, the card did not. In three other runs on v0.17.1 Multica's own log
+   says that it stopped the old agent before the second attempt.
+2. oh-my-hermes F7: the harness wrote two process tables of each run, one just before it killed the coordinator and one after. They were not published. They are in the run folders now (`ps_at_kill.txt`, `ps_after_kill.txt`; home paths and
+   long keys replaced), with `old_worker_gone.json`, which `python3 oracle/worker_tables.py --check` recomputes. In 32 of 34 runs the old worker is in the first table and not in the second, and the second table was taken before the second
+   start. In the other two there was no second start.
+
+No result, verdict or count changed with this entry, and nothing was run again.
