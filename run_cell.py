@@ -47,7 +47,7 @@ def round_of(label):
 def oracle_version():
     """Hash of the files that decide a verdict, so a changed word can be told apart from a changed rule."""
     h = hashlib.sha256()
-    for n in ('oracle.py', 'invariants.py'):
+    for n in ('oracle.py', 'invariants.py', 'verdict_dec28.py', 'invariants_dec29.py', 'verdict_dec29.py'):
         with open(os.path.join(REPO, 'oracle', n), 'rb') as f:
             h.update(f.read())
     return 'sha256:' + h.hexdigest()[:16]
@@ -358,8 +358,9 @@ def main():
                 json.dump({'fault': a.fault, 'system': a.system, 'oracle': 'INCONCLUSIVE',
                            'evidence': {'reason': 'harness error: ' + unusable}}, f, indent=2)
         elif not start_failed:
-            r = sh(sys.executable, os.path.join(REPO, 'oracle', 'oracle.py'), '--run-dir', run_dir, '--workspace', ws,
-                   '--fault', a.fault, '--system', a.system, '--claim-quote-id', ('mul-%s-1' % faults.family(a.fault).lower()) if a.fault != 'none' else '', '--round', str(round_of(a.label)))
+            r = sh(sys.executable, os.path.join(REPO, 'oracle', 'verdict_dec29.py'), '--run-dir', run_dir, '--workspace', ws,
+                   '--fault', a.fault, '--system', a.system, '--claim-quote-id', ('mul-%s-1' % faults.family(a.fault).lower()) if a.fault != 'none' else '', '--round', str(round_of(a.label)),
+                   *(['--reviewer'] if a.reviewer in ('stamp', 'check') else []))
             if r.returncode:
                 notes.append('oracle crashed: ' + r.stderr[-500:])
         else:

@@ -59,10 +59,22 @@ The hold bound rests on the fake worker: after the sleep it writes its next line
 also assumes that the machine did not sleep and that nobody stopped the process (SIGSTOP). The ledger cannot show
 that, so this bound is weaker than a `process_gone` line.
 
-`old_agent_stop.json` (Multica: the daemon's own log line that it stopped the old process group, before attempt 2) is
-not in the ledger. The same holds for `gone.json` of the Puppetmaster 1.60.0 runs (the step's command watched from
-outside after the kill). Only the re-reading script uses these two files. A new Multica F7b run therefore reads "no
-result" until the harness writes a death line for it.
+Four records lie beside the ledger and are used only by the re-reading script: `old_agent_stop.json` (Multica: the
+daemon's own log line that it stopped the old process group, before attempt 2), `gone.json` (Puppetmaster 1.60.0: the
+command watched from outside after the kill), `old_worker_gone.json` (oh-my-hermes: made from the process tables of the
+run by `worker_tables.py`), and the time of the judge's own look at the process table at the end of a Puppetmaster run.
+
+That last look is made just after the time limit on purpose, and it has a length of its own. A process found dead up to
+1 s after the limit counts as within the limit (`LOOK_SLACK_S`). I chose this second after the runs were read: it
+concerns `pm.f15b` (found dead at 30.2 to 30.3 s, limit 32 s, so it does not need the second) and the F16 rechecks
+(looked at 32.0 to 32.3 s, limit 32 s, which do).
+
+## New runs
+
+From this change on every runner calls `verdict_dec29.py`; the word and the invariants of `oracle.py` are kept in
+`verdict.json` under `old_judge`. Every adapter watches its workers (`pidwatch.py`, a look every 0.25 s) and writes
+`process_gone` with the last time the worker was seen alive and the first time it was not. A new attempt that starts
+between these two times gives "no result" for I3.
 
 ## The re-reading (`reread_missing.py`)
 
@@ -72,3 +84,6 @@ by the rules of round 1, also where its label says round 2. It is read again tha
 ## Outside this audit
 
 The judges in `trials/`, `pairs/` and `coding-harnesses/` have their own rules. I did not read them for this.
+
+A run read again from its record can hold `survivor_at_harness_stop` lines that my harness wrote after the judge had
+read the run. They make the "end of the run" of `killed_span` and of I14 a few seconds later than the judge saw it.

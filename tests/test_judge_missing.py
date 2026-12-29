@@ -299,5 +299,59 @@ class Invariants(Base):
                                     status=dict(DONE, open_nodes=['B'])), False)
 
 
+class TheScript(unittest.TestCase):
+    """New runs are judged by verdict_dec29.py as a script; the word of the old judge stays beside it."""
+    def run_it(self, ledger, *more):
+        import json
+        import subprocess
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d)
+        ws = os.path.join(d, 'ws')
+        os.makedirs(os.path.join(ws, 'out'))
+        for n, t in texts().items():
+            for where in (ws, os.path.join(ws, 'out')):
+                with open(os.path.join(where, n + '.txt'), 'w') as f:
+                    f.write(t)
+        with open(os.path.join(d, 'ledger.jsonl'), 'w') as f:
+            f.write(''.join(json.dumps(r) + '\n' for r in ledger))
+        with open(os.path.join(d, 'status.json'), 'w') as f:
+            json.dump(DONE, f)
+        script = os.path.join(ROOT, 'oracle', 'verdict_dec29.py')
+        r = subprocess.run([sys.executable, script, '--run-dir', d, '--workspace', ws, '--fault', 'F7', '--system', 'x',
+                            '--round', '2', *more], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        with open(os.path.join(d, 'verdict.json')) as f:
+            return json.load(f)
+
+    def restarted(self, *more):
+        """The first worker of B leaves no end line; the coordinator is restarted; B runs again."""
+        dead = [r for r in worker('B', 0) if r['event'] == 'start']
+        return (worker('A', 0) + dead + [H('coordinator_stop', 5), H('coordinator_restart', 6)] + list(more)
+                + worker('B', 10, 2) + worker('C', 20) + worker('D', 30))
+
+    def test_no_death_record(self):
+        v = self.run_it(self.restarted())
+        self.assertEqual(v['oracle'], 'INCONCLUSIVE')
+        self.assertIsNone(v['evidence']['invariants']['I3']['held'])
+        self.assertIs(v['old_judge']['invariants']['I3']['held'], True)
+
+    def test_watch_line_settles_it(self):
+        gone = lambda ts, last: dict(H('process_gone', ts), node='B', attempt=1, last_alive=last)
+        self.assertIs(self.run_it(self.restarted(gone(5.4, 5.1)))['evidence']['invariants']['I3']['held'], True)
+        self.assertIs(self.run_it(self.restarted(gone(12.0, 11.7)))['evidence']['invariants']['I3']['held'], False)
+        # the new attempt started between the last look that saw the old one and the first that did not: not known
+        self.assertIsNone(self.run_it(self.restarted(gone(10.1, 9.8)))['evidence']['invariants']['I3']['held'])
+
+    def test_every_runner_calls_it(self):
+        import glob
+        runners = [os.path.join(ROOT, 'run_cell.py')] + glob.glob(os.path.join(ROOT, 'adapters', '*', 'run_*.py'))
+        self.assertGreaterEqual(len(runners), 6)
+        for p in runners:
+            with open(p) as f:
+                text = f.read()
+            self.assertIn("'verdict_dec29.py'), '--run-dir'", text, p)
+            self.assertNotIn("'oracle.py'), '--run-dir'", text, p)
+
+
 if __name__ == '__main__':
     unittest.main()

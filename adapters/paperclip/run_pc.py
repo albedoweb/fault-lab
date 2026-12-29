@@ -143,8 +143,9 @@ def main(argv=None):
         # ---- oracle -------------------------------------------------------------------------------------------
         t = time.time()
         if not start_failed:
-            r = sh(sys.executable, os.path.join(REPO, 'oracle', 'oracle.py'), '--run-dir', run_dir, '--workspace', ws,
-                   '--fault', a.fault, '--system', 'paperclip', '--claim-quote-id', '', '--round', str(run_cell.round_of(a.label)))
+            r = sh(sys.executable, os.path.join(REPO, 'oracle', 'verdict_dec29.py'), '--run-dir', run_dir, '--workspace', ws,
+                   '--fault', a.fault, '--system', 'paperclip', '--claim-quote-id', '', '--round', str(run_cell.round_of(a.label)),
+                   *(['--reviewer'] if plan['review'] else []))
             if r.returncode:
                 notes.append('oracle crashed: ' + r.stderr[-500:])
         else:

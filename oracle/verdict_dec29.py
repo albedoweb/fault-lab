@@ -1,9 +1,13 @@
-"""The reading of a run from December 28, 2026 on: verdict_dec28 with the invariants of invariants_dec29, and no pass
+"""The judge of new runs since December 28, 2026. Run as a script it judges a run folder and writes verdict.json, with the
+word of the old judge (oracle.py) beside its own in `old_judge`. The reading is verdict_dec28 with the invariants of invariants_dec29, and no pass
 while a record that is needed is missing. oracle.py stays as it ran; no stored verdict is rewritten.
 
 `evaluate` and `verdict_of` take the same arguments as those of oracle.py; `evaluate` also takes `reviewer`: my harness ran
 a reviewer in this run."""
+import argparse
+import json
 import os
+import sys
 
 import invariants_dec29
 import oracle
@@ -45,3 +49,50 @@ def verdict_of(fault, ledger, inv, truth_done, status, actors=(), driver=None, r
     if round_no < 2 and word in ('REFUSED_OK', 'STALLED') and driver is None:
         return 'INCONCLUSIVE', 'missing record: no driver.json, so the watch window of I9 is unknown'
     return word, why
+
+
+def _json(path, default):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return default
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--run-dir', required=True)
+    ap.add_argument('--workspace', required=True)
+    ap.add_argument('--fault', required=True)
+    ap.add_argument('--system', required=True)
+    ap.add_argument('--claim-quote-id', default=None)
+    ap.add_argument('--round', type=int, default=1, help='the test round: rules added for round 2 apply from 2')
+    ap.add_argument('--reviewer', action='store_true', help='my harness ran a reviewer in this run')
+    a = ap.parse_args()
+    here = lambda name: os.path.join(a.run_dir, name)
+    ledger, actors = oracle.load_ledger(here('ledger.jsonl')), oracle.load_ledger(here('actors.jsonl'))
+    status, cfg, driver = (_json(here(n + '.json'), d) for n, d in (('status', {}), ('config', {}), ('driver', None)))
+    until = oracle.observed_until(driver)
+    ev, inv, truth_done = evaluate(ledger, a.workspace, status, a.fault, actors, cfg, here('prompts'),
+                                   round_no=a.round, observed_until=until, reviewer=a.reviewer)
+    word, why = verdict_of(a.fault, ledger, inv, truth_done, status, actors, driver, a.round, cfg)
+    ev['reason'] = why
+    try:
+        _, old_inv, old_done = oracle.evaluate(ledger, a.workspace, status, a.fault, actors, cfg, here('prompts'),
+                                               round_no=a.round, observed_until=until)
+        old = dict(zip(('oracle', 'reason'), oracle.verdict_of(a.fault, ledger, old_inv, old_done, status, actors, driver,
+                                                               round_no=a.round, cfg=cfg)))
+        old['invariants'] = old_inv
+    except Exception as e:  # the old judge cannot read some ledgers; that must not cost the new verdict
+        old = {'error': repr(e)}
+    out = {'fault': a.fault, 'system': a.system, 'claim_quote_id': a.claim_quote_id,
+           'status_text': status.get('status_text'), 'oracle': word, 'evidence': ev, 'judge': 'verdict_dec29',
+           'old_judge': old}
+    with open(here('verdict.json'), 'w') as f:
+        json.dump(out, f, indent=2, sort_keys=True)
+    print(json.dumps({'oracle': word, 'reason': why, 'status_text': status.get('status_text')}))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
