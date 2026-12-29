@@ -1,12 +1,16 @@
 """Multica adapter: lifecycle (database restore, server, daemon), the scripted parent, the status reader.
 
 Scratch layout (outside this repository), root = $FAULT_LAB:
-  $FAULT_LAB/multica/bin/{server,multica}     the Multica build under test
+  $FAULT_LAB/multica/bin/{multica,migrate}    the Multica build under test, for the host
+  $FAULT_LAB/multica/linux/server             its server for Linux, run in a container (container.py)
+  $FAULT_LAB/multica/bin/server               its server for the host; only with FAULT_LAB_MULTICA_SERVER=host
   $FAULT_LAB/multica/pg/                      embedded PostgreSQL binaries (node_modules/...), data/, data.pristine/
   $FAULT_LAB/multica/home/.multica/config.json   CLI config of the throwaway lab server (own HOME)
-The Multica server and daemon are started per cell, from a restored pristine database, as processes this adapter
-records (pid, pgid) so the harness can stop exactly those and check they are gone.
+The daemon is started per cell, from a restored pristine database, as a process this adapter records (pid, pgid) so the
+harness can stop exactly that one and check it is gone. The server runs in a container of its own, published on 127.0.0.1;
+what a fault does to "the server process" is done to that container (kill: `docker kill`; stop: `docker stop`).
 """
+import atexit
 import json
 import os
 import re
@@ -15,6 +19,7 @@ import shutil
 import signal
 import sys
 import subprocess
+import threading
 import time
 import urllib.request
 
@@ -22,6 +27,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'fw'))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'oracle'))
 import pidwatch  # noqa: E402
+sys.path.insert(0, HERE)
+import container  # noqa: E402
 from fw import append_ledger  # noqa: E402
 import killed  # noqa: E402
 LAB = os.environ.get('FAULT_LAB')
@@ -56,6 +63,11 @@ def build_info(path):
     return out
 
 
+def server_binary(directory):
+    """The server binary the run uses: the Linux build for the container, or the host build if that was asked for."""
+    return os.path.join(directory, 'linux' if container.mode() == 'container' else 'bin', 'server')
+
+
 def check_build(directory, expected=None, info=build_info):
     """Refuse a build other than the expected one. Reads the server and CLI binaries, not the source tree beside them.
     Returns the commit; raises RuntimeError."""
@@ -64,14 +76,29 @@ def check_build(directory, expected=None, info=build_info):
     if want is None:
         raise RuntimeError('unknown expected Multica build %r: give a tag of %s or a full commit' % (
             expected, sorted(BUILDS)))
-    for name in ('server', 'multica'):
-        got = info(os.path.join(directory, 'bin', name))
+    server = server_binary(directory)
+    if not os.path.exists(server) and info is build_info:
+        raise RuntimeError('no server binary at %s (REPRODUCE.md, "Multica", says how to build it)' %
+                           os.path.relpath(server, directory))
+    for path in (server, os.path.join(directory, 'bin', 'multica')):
+        got, name = info(path), os.path.relpath(path, directory)
         if got.get('vcs.revision') != want:
-            raise RuntimeError('bin/%s is built from %s, expected %s (%s): refusing to run'
+            raise RuntimeError('%s is built from %s, expected %s (%s): refusing to run'
                                % (name, got.get('vcs.revision') or 'an unknown commit', want, expected))
         if got.get('vcs.modified') != 'false':
-            raise RuntimeError('bin/%s was built from a modified tree: refusing to run' % name)
+            raise RuntimeError('%s was built from a modified tree: refusing to run' % name)
     return want
+
+
+def check_server_mode():
+    """Says where the server will run, and stops before anything is started if this computer cannot do it."""
+    if container.mode() == 'host':
+        print('WARNING: ' + container.HOST_WARNING, file=sys.stderr, flush=True)
+        return
+    try:
+        container.Docker()
+    except RuntimeError as e:
+        raise SystemExit(str(e))
 
 
 def _need_lab():
@@ -110,6 +137,15 @@ class Multica:
             'DO_NOT_TRACK': '1', 'MULTICA_RUNTIME_RECONNECT_GRACE': '3h',
         }
 
+    # ---- where the server runs --------------------------------------------------------------------------------
+    docker = None       # the container of this run (container.Docker), None for a server on the host
+
+    def server_record(self):
+        """For run.json."""
+        if container.mode() == 'host':
+            return {'server': 'host', 'server_published': 'all interfaces, port %d' % PORT}
+        return {'server': 'container', 'server_image': container.IMAGE, 'server_published': '127.0.0.1:%d' % PORT}
+
     # ---- version record -------------------------------------------------------------------------------------
     def versions(self):
         v = {}
@@ -127,13 +163,13 @@ class Multica:
         r = subprocess.run(['git', '-C', src, 'describe', '--tags', '--always'], capture_output=True, text=True)
         v['multica_describe'] = r.stdout.strip()
         # build proof: the server binary's own build settings (tags) and whether it contains the commercial package
-        r = subprocess.run(['go', 'version', '-m', os.path.join(self.m, 'bin', 'server')], capture_output=True, text=True)
+        r = subprocess.run(['go', 'version', '-m', server_binary(self.m)], capture_output=True, text=True)
         tags = [x.split('=', 1)[1] for x in r.stdout.splitlines() if x.strip().startswith('build') and '-tags=' in x]
         v['server_build_tags'] = tags[0] if tags else None
         v['server_links_commercial_ee'] = 'multica/server/ee' in r.stdout
         v['server_go'] = (r.stdout.splitlines() or [''])[0].split(':')[-1].strip()
         r = subprocess.run([os.path.join(self.pg_bin, 'postgres'), '--version'], capture_output=True, text=True)
-        r2 = subprocess.run(['go', 'version', '-m', os.path.join(self.m, 'bin', 'server')], capture_output=True, text=True)
+        r2 = subprocess.run(['go', 'version', '-m', server_binary(self.m)], capture_output=True, text=True)
         rev = [x.split('=', 1)[1] for x in r2.stdout.splitlines() if 'vcs.revision=' in x]
         v['server_vcs_revision'] = rev[0] if rev else None
         v['postgres'] = r.stdout.strip()
@@ -186,8 +222,72 @@ class Multica:
         self.start_server()
         if daemon:
             self.start_daemon()
+            if self.docker is not None:
+                self._check_or_remove()
 
     def start_server(self):
+        if container.mode() == 'host':
+            return self._start_host_server()
+        slog = open(os.path.join(self.run_dir, 'server.log'), 'w')
+        if self.docker is None:
+            self._create_container()
+        p = subprocess.Popen(self.docker.start_command(), env=self.docker.env, stdout=slog, stderr=slog,
+                             start_new_session=True)
+        # p is the `docker start -a` that stays with the container: it carries the log and ends when the server does
+        self.procs.append({'name': 'server', 'pid': p.pid, 'pgid': p.pid, 'container': self.docker.name})
+        self._server = p
+        try:
+            self._wait(lambda: p.poll() is not None or self._health(), 40, 'server health')
+            if p.poll() is not None:
+                raise RuntimeError('the server ended at once')
+        except RuntimeError as e:
+            with open(os.path.join(self.run_dir, 'server.log'), errors='replace') as f:
+                tail = ' / '.join(f.read().strip().splitlines()[-3:])
+            raise RuntimeError('the Multica server in its container did not answer (%s): %s. It must reach PostgreSQL on '
+                               'this computer\'s 127.0.0.1: Docker Desktop allows that, plain Docker on Linux does not. %s'
+                               % (e, tail[-600:], container.FALLBACK))
+        self._check_or_remove()
+
+    def _check_or_remove(self):
+        try:
+            self.check_open()
+        except Exception:
+            self.docker.remove()      # nothing stays open while the run ends
+            raise
+
+    def _create_container(self):
+        docker = container.Docker()
+        env = dict(self.env, DATABASE_URL=self.env['DATABASE_URL'].replace('@127.0.0.1:', '@%s:' % container.DB_HOST),
+                   ANALYTICS_DISABLED='true')
+        self.docker = docker          # from here on stop_services removes it, also after a failure
+        atexit.register(docker.remove)
+        if threading.current_thread() is threading.main_thread():
+            for sig in (signal.SIGTERM, signal.SIGHUP):
+                if signal.getsignal(sig) == signal.SIG_DFL:
+                    signal.signal(sig, _interrupt)       # so that `finally` and the removal still run
+        docker.create(PORT, env, os.path.join(self.run_dir, 'server.env'), server_binary(self.m))
+
+    def check_open(self):
+        """Stops the run if anything of it listens beyond this computer."""
+        mine = [p['pid'] for p in self.procs if _alive(p['pid'])]
+        table = subprocess.run(['ps', '-axo', 'pid=,ppid='], capture_output=True, text=True).stdout
+        children = {}
+        for line in table.splitlines():
+            words = line.split()
+            if len(words) == 2:
+                children.setdefault(int(words[1]), []).append(int(words[0]))
+        pids = set()
+        while mine:
+            pid = mine.pop()
+            pids.add(pid)
+            mine += [c for c in children.get(pid, []) if c not in pids]
+        lsof = subprocess.run(['lsof', '-nP', '-a', '-u', str(os.getuid()), '-iTCP', '-sTCP:LISTEN', '-Fpn'],
+                              capture_output=True, text=True).stdout
+        line = container.check_addresses(lsof, self.docker.published(), pids, [PG_PORT], PORT)
+        print(line, file=sys.stderr, flush=True)
+
+    def _start_host_server(self):
+        print('WARNING: ' + container.HOST_WARNING, file=sys.stderr, flush=True)
         slog = open(os.path.join(self.run_dir, 'server.log'), 'w')
         e = dict(os.environ)
         e.pop(os.environ.get('FAULT_LAB_FAKE_DECIDER_KEY_ENV', '') or '-', None)  # the decider's key stays with the endpoint
@@ -282,6 +382,8 @@ class Multica:
         notes = []
         for name in ('daemon', 'server', 'fake_model'):
             for pr in [x for x in self.procs if x['name'] == name]:
+                if pr.get('container'):
+                    continue          # below, through Docker
                 try:
                     os.killpg(pr['pgid'], signal.SIGTERM)
                 except ProcessLookupError:
@@ -295,6 +397,13 @@ class Multica:
                     time.sleep(0.05)
                 if _alive(pr['pid']):
                     notes.append('%s did not stop on SIGTERM within 5 s (pid %d); left alone and logged' % (name, pr['pid']))
+            if name == 'server' and self.docker is not None:
+                was_up = self.docker.running()
+                if self.docker.stop(5) == 137 and was_up:
+                    notes.append('server did not stop on SIGTERM within 5 s; Docker killed it')
+                left = self.docker.remove()
+                if left:
+                    notes.append(left)
         for proc in (getattr(self, '_daemon', None), getattr(self, '_server', None)):
             if proc is not None:
                 try:
@@ -346,6 +455,15 @@ class Multica:
     def kill_coordinator(self, which):
         """SIGKILL the process group of the last `server` or `daemon` this run started (never anything else)."""
         pr = [x for x in self.procs if x['name'] == which][-1]
+        if pr.get('container'):
+            state = self.docker.state()
+            if state is None or not state[0]:
+                raise RuntimeError('the server container does not run before the kill: %r' % (state,))
+            self.docker.kill()
+            t = time.time()
+            while time.time() - t < 5 and self.docker.running():
+                time.sleep(0.05)
+            return dict(pr, vm_pid=state[1])
         os.killpg(pr['pgid'], signal.SIGKILL)
         t = time.time()
         while time.time() - t < 5 and _alive(pr['pid']):
@@ -447,13 +565,23 @@ class Multica:
             append_ledger(L, {'event': 'coordinator_stop', 'which': which, 'source': 'harness'})
             pr = self.kill_coordinator(which)
             # kill_coordinator has already waited 5 s
-            if not killed.landed(L, which, pr['pid'], _alive, wait_s=0):
+            pid, alive = pr['pid'], _alive
+            what = '%s process group %d' % (which, pr['pgid'])
+            if pr.get('container'):
+                # the server's pid inside Docker's machine; "gone" is Docker's word that the container does not run
+                pid, what = pr['vm_pid'], 'server container (docker kill --signal KILL)'
+                alive = lambda p: self.docker.state() is not None if p == os.getpid() else self.docker.running()
+            if not killed.landed(L, which, pid, alive, wait_s=0):
                 return
-            append_ledger(L, {'event': 'fault_fired', 'fault': fname, 'source': 'harness',
-                              'detail': 'SIGKILL of the %s process group %d' % (which, pr['pgid'])})
+            append_ledger(L, {'event': 'fault_fired', 'fault': fname, 'source': 'harness', 'detail': 'SIGKILL of the ' + what})
             self.actor(actor='harness', action='kill_' + which, pgid=pr['pgid'])
             time.sleep(0.5)
-            self.restart_coordinator(which)
+            try:
+                self.restart_coordinator(which)
+            except RuntimeError as e:      # the run is unusable, and says why
+                append_ledger(L, {'event': 'harness_error', 'source': 'harness',
+                                  'reason': 'the %s was not started again: %s' % (which, e)})
+                return
             append_ledger(L, {'event': 'coordinator_restart', 'which': which, 'source': 'harness'})
             self.actor(actor='harness', action='restart_' + which)
 
@@ -528,6 +656,10 @@ class Multica:
         out['per_node_done'] = {n: st[n] == 'done' for n in st}
         out['handed_to_review'] = {n: st[n] == 'in_review' for n in st}
         return out
+
+
+def _interrupt(*_):
+    raise KeyboardInterrupt
 
 
 def _alive(pid):

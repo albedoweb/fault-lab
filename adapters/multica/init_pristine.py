@@ -8,6 +8,8 @@ is copied to pg/data.pristine, which run_cell restores before every cell.
 Build dir layout: bin/{server,migrate,multica}, src/ (the source checkout, for migrations), pg/ (data created here),
 home/ (the CLI's own HOME, created here). The user is the made-up address lab@example.invalid with the development
 verification code; tokens are throwaway and valid only on this local server. Refuses to overwrite existing state.
+The server runs in a container published on 127.0.0.1 (container.py). With FAULT_LAB_MULTICA_SERVER=host it runs on this
+computer instead, where it is reachable from your network.
 """
 import json
 import os
@@ -29,6 +31,7 @@ def post(url, body, token=None):
 
 
 def main():
+    adapter.check_server_mode()
     tmp = tempfile.mkdtemp(prefix='fl-init-')
     m = adapter.Multica(tmp, tmp)
     if os.path.exists(m.pg_data) or os.path.exists(m.pg_data + '.pristine') or os.path.exists(m.home):

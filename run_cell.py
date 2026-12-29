@@ -209,6 +209,9 @@ def main():
     ap.add_argument('--multica-real-claude', default=None, metavar='PATH',
                     help='multica (amendment A3): run the real claude binary at PATH as the agent, against the fake '
                          'Anthropic endpoint (dummy key, loopback only), instead of the stand-in')
+    ap.add_argument('--multica-server-on-host', action='store_true',
+                    help='multica: run the server on this computer instead of in a container. It is then reachable from your '
+                         'network, with a login code that stands in this repository')
     ap.add_argument('--multica-expect', default=None, metavar='TAG_OR_COMMIT',
                     help='multica: the build that must be under test (default: the pinned tag; see adapter.BUILDS); a '
                          'build that differs is refused before anything is started')
@@ -221,6 +224,8 @@ def main():
         os.environ['FAULT_LAB_F5A_GARBAGE_ONLY'] = '1'
     if a.multica_real_claude:
         os.environ['FAULT_LAB_MULTICA_REAL_CLAUDE'] = a.multica_real_claude
+    if a.multica_server_on_host:
+        os.environ['FAULT_LAB_MULTICA_SERVER'] = 'host'
     lab = os.environ.get('FAULT_LAB')
     if not lab:
         raise SystemExit('set FAULT_LAB to the scratch directory (holds multica/, hermes/, runs/)')
@@ -276,6 +281,7 @@ def main():
     sys.path.insert(0, os.path.join(REPO, 'adapters', 'multica'))
     import adapter  # noqa: E402
     adapter.check_build(adapter._need_lab())  # a wrong build stops here, before any run folder exists
+    adapter.check_server_mode()               # and so does a missing Docker
 
     t_total = time.time()
     phases = {}
@@ -435,6 +441,7 @@ def main():
           'host': {'os': platform.platform(), 'python': platform.python_version()},
           'phases_s': {k: round(v, 3) for k, v in phases.items()}, 'slowest_phase': slow,
           'oracle': verdict.get('oracle'), 'status_text': verdict.get('status_text'), 'notes': notes}
+    rj.update(ad.server_record())
     rj.update(run_meta(a.label))
     rj.update(ad.watch.record())
     with open(os.path.join(run_dir, 'run.json'), 'w') as f:

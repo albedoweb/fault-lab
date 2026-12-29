@@ -1022,3 +1022,11 @@ The card of the round 2 test F8 on Paperclip 2026.1214.0 said that the retries a
 five minutes, so none of them had seen the next hour. Three trials on the same version, each watched for 70 minutes, now have: 13 starts in
 every run, seven in the first three minutes and six more an hour later. The card says so. No square and no count changes; the trials are not
 counted. Runs: `trials/2026-12-29/paperclip-2026.1214.0-long-watch/`.
+
+## December 29, 2026: the Multica server now runs in a container by default
+
+In the adapter the Multica server now runs in a Docker container published on 127.0.0.1 only; PostgreSQL, the daemon and the
+agent stay on the computer. It is the same tag built for Linux, not the macOS build of the earlier runs. A fault that kills the
+server (F7a) is `docker kill --signal KILL`. New runs write `server`, `server_image` and `server_published` into `run.json`.
+The old form is one option away and says that the server is reachable from the network. No result changes; no record and no
+verdict was touched. The entry above describes the runs made until now.

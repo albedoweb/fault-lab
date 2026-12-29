@@ -24,23 +24,31 @@ Tested: v0.11.1 (`e1fe10d6`) and v0.14.1 (`49e38a0b`), server built with the ope
    ```sh
    git clone --depth 1 --branch v0.11.1 https://github.com/multica-ai/multica <build>/src
    cd <build>/src/server
-   CGO_ENABLED=0 go build -tags oss -o ../../bin/ ./cmd/server
+   CGO_ENABLED=0 GOOS=linux go build -tags oss -o ../../linux/server ./cmd/server
    go build -o ../../bin/ ./cmd/multica ./cmd/migrate
    ```
-   Layout expected: `bin/{server,migrate,multica}`, `src/`.
+   Layout expected: `bin/{migrate,multica}`, `linux/server`, `src/`.
+
+   The server runs in a Docker container (`python:3.12.16-slim`, 4 GB and 2 CPUs at most, nothing of your disk mounted) that
+   is published on 127.0.0.1 only, because Multica takes a port and no address and our adapter uses a login code and a
+   signing key that stand in this repository. You need a running Docker whose containers reach your computer's 127.0.0.1
+   through `host.docker.internal`, as Docker Desktop does: the database stays on your computer. Plain Docker on Linux does not,
+   and the run stops with a message. After each start of the server the adapter reads `lsof` and `docker ps` and stops the
+   run if anything listens beyond your computer.
 2. PostgreSQL 17 binaries: any install; point `FAULT_LAB_PG_BIN` at its `bin` directory.
 3. A pristine database, made once per build (local throwaway user and workspace, the `scripted-a` agent):
    ```sh
    FAULT_LAB_MULTICA_DIR=<build> FAULT_LAB_PG_BIN=<pg bin> python3 adapters/multica/init_pristine.py
    ```
-   **During this step and the next one the Multica server is reachable from your network, not only from your computer:** Multica takes
-   a port but no address, and our adapter uses a fixed login code and signing key that stand in this repository. Run it only on a
-   network you trust. The database listens on your computer only.
 4. Run a cell. The daemon runs the scripted stand-in as its agent; ports 18080 (server) and 15432 (Postgres) by default.
    ```sh
    FAULT_LAB_MULTICA_DIR=<build> FAULT_LAB_PG_BIN=<pg bin> \
      python3 run_cell.py --system multica --fault F7b --reviewer check
    ```
+
+Without such a Docker: `--multica-server-on-host` for `run_cell.py` (`FAULT_LAB_MULTICA_SERVER=host` for `init_pristine.py`)
+starts the server on your computer, built with `CGO_ENABLED=0 go build -tags oss -o ../../bin/ ./cmd/server`. **It is then
+reachable from your network.** Use it only on a network you trust.
 
 Cells used in the findings:
 

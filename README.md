@@ -42,8 +42,9 @@ git clone --depth 1 https://github.com/albedoweb/fault-lab && cd fault-lab && py
 It runs [#331](https://github.com/professorpalmer/Puppetmaster/issues/331), a retry that never happens, on the version with the fault
 and on one with the fix. No model, no key; it takes a few minutes at most. Round 1 cells of Multica, Hermes and OpenWorker: [`REPRODUCE.md`](REPRODUCE.md).
 
-**During a Multica run the server is reachable from your network**, with a login code that stands in this repository. Run it only on a
-network you trust.
+A Multica run needs Docker: the server runs in a container that is published on 127.0.0.1 only
+([`REPRODUCE.md`](REPRODUCE.md), "Multica"). `--multica-server-on-host` runs it on your computer instead, where it is reachable from
+your network.
 
 ## My own mistakes
 
