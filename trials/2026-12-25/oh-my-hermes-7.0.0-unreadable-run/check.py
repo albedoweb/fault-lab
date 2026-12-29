@@ -17,8 +17,11 @@ ROWS = [  # set, case, run folders
     ('dec27-main', 'control', ['4-omh-main-control-1']),
     ('dec27-main', 'cut', ['4-omh-main-truncated-1']),
     ('dec27-main', 'newer', ['4-omh-main-newer-1']),
+    ('dec29-v7.0.2', 'control', ['t6-control-084733']),
+    ('dec29-v7.0.2', 'cut', ['t6-truncated-120741', 't6-truncated-122814', 't6-truncated-123136']),
+    ('dec29-v7.0.2', 'newer', ['t6-newer-122633', 't6-newer-122956', 't6-newer-123318']),
 ]
-NAMES = {'dec25': 'Dec 25, v7.0.0', 'dec27-v7': 'Dec 27, v7.0.0', 'dec27-main': 'Dec 27, main'}
+NAMES = {'dec25': 'Dec 25, v7.0.0', 'dec27-v7': 'Dec 27, v7.0.0', 'dec27-main': 'Dec 27, main', 'dec29-v7.0.2': 'Dec 29, v7.0.2'}
 SAY = {  # the reply texts the issue quotes
     'status_toy': 'No dag run by that id in this conversation; define it first.',
     'ready_toy': 'No dag run by that id in this conversation; define it first.',
@@ -51,7 +54,9 @@ def reply(run, replies, call):
     except ValueError:  # a long answer about a run that was found; it is saved cut at 1500 characters
         v = None
     if v is not None and v.get('status') == 'refused':
-        if SAY[call] not in v.get('say', ''):
+        # an answer that the record cannot be read has the text that `define` had before v7.0.2
+        want = SAY['define_again'] if v.get('reason') == 'dag_store_unreadable' else SAY[call]
+        if want not in v.get('say', ''):
             bad(run, call + ': the text of the refusal differs from the quoted one')
         return v.get('reason')
     found = r.startswith('{"action": "%s", ' % call.split('_')[0])

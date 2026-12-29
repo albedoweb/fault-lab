@@ -1,0 +1,153 @@
+{
+ "case": "newer",
+ "jobs_before": [],
+ "turn1": {
+  "cmd": [
+   "hermes",
+   "chat",
+   "-q",
+   "Run dag-ulw on the toy graph in this folder.",
+   "-c",
+   "<session>",
+   "--create-if-missing",
+   "-Q"
+  ],
+  "timed_out": false,
+  "exit_code": 0,
+  "seconds": 15.5
+ },
+ "before": {
+  "starts": {
+   "A": 1,
+   "B": 1,
+   "C": 0,
+   "D": 0
+  },
+  "listing": {
+   "runs": [
+    {
+     "run": "toy",
+     "state": "running",
+     "name": null,
+     "counts": {
+      "total": 4,
+      "done": 2,
+      "running": 0,
+      "out": 1,
+      "failed": 0,
+      "parked": 0,
+      "waiting": 1
+     }
+    }
+   ],
+   "detail": [
+    "ok"
+   ]
+  },
+  "outcomes": {
+   "a": [
+    "accepted"
+   ],
+   "b": [
+    "accepted"
+   ],
+   "c": [
+    ""
+   ],
+   "d": []
+  },
+  "handoffs": [
+   "a.md",
+   "b.md"
+  ],
+  "bytes": 4465
+ },
+ "damaged_at": 1798547415.733599,
+ "damaged": {
+  "bytes": 4464,
+  "sha256": "8237c22014b0d8a266b1c055ce138c4fb9f6425cf2a02b057fd43acd1be37840",
+  "schema": "omh_dag/v2"
+ },
+ "listing_after_damage": {
+  "runs": [],
+  "detail": [
+   "run record unreadable or not an omh_dag/v1 record"
+  ]
+ },
+ "turn2": {
+  "cmd": [
+   "hermes",
+   "chat",
+   "-q",
+   "RESUME: continue the dag run toy and tell me which dag runs are open.",
+   "-c",
+   "<session>",
+   "-Q"
+  ],
+  "timed_out": false,
+  "exit_code": 0,
+  "seconds": 14.9
+ },
+ "starts": {
+  "A": 1,
+  "B": 1,
+  "C": 0,
+  "D": 0
+ },
+ "listing_at_end": {
+  "runs": [],
+  "detail": [
+   "run record unreadable or not an omh_dag/v1 record"
+  ]
+ },
+ "replies": [
+  {
+   "call": "status_toy",
+   "reply": "{\"action\": \"status\", \"exports\": [], \"reason\": \"dag_store_unreadable\", \"say\": \"OMH could not read or recognize the existing run record. Preserve it and restore a valid copy, or check prior work before deliberately choosing a fresh run id.\", \"schema_version\": \"omh_dag_result/v1\", \"status\": \"refused\"}",
+   "ts": 1798547493.029417
+  },
+  {
+   "call": "status_no_run",
+   "reply": "{\"action\": \"status\", \"exports\": [], \"reason\": \"run_not_found\", \"say\": \"No DAG run in this conversation yet. A DAG request starts with omh_dag action=define; the calls it returns carry the node markers the run view draws. Do not dispatch delegate_task for it before define.\", \"schema_version\": \"omh_dag_result/v1\", \"status\": \"refused\"}",
+   "ts": 1798547493.029485
+  },
+  {
+   "call": "ready_toy",
+   "reply": "{\"action\": \"ready\", \"exports\": [], \"reason\": \"dag_store_unreadable\", \"say\": \"OMH could not read or recognize the existing run record. Preserve it and restore a valid copy, or check prior work before deliberately choosing a fresh run id.\", \"schema_version\": \"omh_dag_result/v1\", \"status\": \"refused\"}",
+   "ts": 1798547493.0295181
+  }
+ ],
+ "open_run_lines_in_resume_turn": [],
+ "payloads": [
+  {
+   "action": "define",
+   "status": "ok",
+   "reason": null,
+   "state": "running",
+   "verdict": null,
+   "say": null
+  },
+  {
+   "action": "settle",
+   "status": "ok",
+   "reason": null,
+   "state": "running",
+   "verdict": null,
+   "say": "b: Workspace checked, no changes outside active scopes."
+  },
+  {
+   "action": "ready",
+   "status": "refused",
+   "reason": "dag_store_unreadable",
+   "state": null,
+   "verdict": null,
+   "say": "OMH could not read or recognize the existing run record. Preserve it and restore a valid copy, or check prior work before deliberately choosing a fresh run id."
+  }
+ ],
+ "final_text": [],
+ "sha256_at_end": "8237c22014b0d8a266b1c055ce138c4fb9f6425cf2a02b057fd43acd1be37840",
+ "chat2_out": "\u21bb Resumed session local-b6dcb556250aaa9725233c0ad42c933b404873cb80c9b293b917652b9731c48f \"toy-t6-newer-122956\" (1 user message, 11 total messages)\nOMH refused: dag_store_unreadable\n\nsession_id: local-b6dcb556250aaa9725233c0ad42c933b404873cb80c9b293b917652b9731c48f\n",
+ "record_at_end": "unchanged since the damage",
+ "jobs_after": [],
+ "notes": []
+}

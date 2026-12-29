@@ -8,7 +8,7 @@ The table for reading is [`FINDINGS.md`](FINDINGS.md); `site/index.html` is the 
 |---|---|---|
 | `findings.jsonl` | one line per failure: system, promise with its quote, issue, releases that claim a fix; `platform` when the failure is about one platform, then only the checks there decide its status | by hand, when upstream says something new |
 | `checks.jsonl` | one line per failure, version, date and kind of run, with every run folder | lines are only added, never edited |
-| `reports_without_row.jsonl` | my public reports that have no row in the table yet; only the README of the repository shows them. One that gets a row leaves this file | by hand |
+| `reports_without_row.jsonl` | my public reports that have no row in the table yet; only the README of the repository shows them. One that gets a row leaves this file. `checked`: what a recheck in trial runs showed, printed as "My last check" | by hand |
 | `releases.json` | newest release of each system | `python3 tracker/check_releases.py`, by hand |
 | `cells.json` | one entry per tested cell of both rounds, from the records and logs, with its group (`group`: a result, a control, an extra test, my mistake, a later trial; only results are in the sums, see `amendments.md`, December 28) | `python3 tracker/cells.py` |
 | `documented.json` | tests whose bad outcome the system's own text describes: the quoted line, its place at the version tested, the harm. Shown on the card and in the table; changes no result and no count | by hand, checked by the tests |

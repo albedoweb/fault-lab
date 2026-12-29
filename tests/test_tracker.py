@@ -115,10 +115,12 @@ class Data(unittest.TestCase):
             self.assertEqual(table.count('](%s)' % r['report_url']), 1, r['report_url'])
         self.assertEqual(table.count('\n| '), len(mine) + len(waiting) + 1)
         closed = [w for w in waiting if w['state'] != 'open']
-        self.assertEqual('closed as fixed and not checked again yet' in table, bool(closed))
+        self.assertEqual('closed as fixed and not checked again yet' in table, any(not w.get('checked') for w in closed))
+        self.assertEqual('closed as fixed and checked again in trial runs only' in table, any(w.get('checked') for w in closed))
         for w in closed:
             row = next(x for x in table.splitlines() if w['report_url'] in x)
             self.assertIn(w['fix'], row)
+            self.assertIn(w.get('checked', 'records'), row)
             self.assertNotIn('none yet', row)
         for w in waiting:
             self.assertTrue(w['records'] is None or w['records'].startswith('https://') or os.path.isdir(os.path.join(REPO, w['records'])))

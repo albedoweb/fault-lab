@@ -9,7 +9,7 @@ The memory of agents under the same kind of faults is in its own repository: [me
 ## What happened to my reports
 
 <!-- reports: written by tracker/build.py, do not edit by hand -->
-**13 reports by me: 7 fixed by the maintainers and checked again, 1 closed as fixed and not checked again yet, 5 open.** 5 of the 7 fixes are in one project, Puppetmaster.
+**13 reports by me: 7 fixed by the maintainers and checked again, 1 closed as fixed and checked again in trial runs only, 5 open.** 5 of the 7 fixes are in one project, Puppetmaster.
 
 | System | What broke | Report | The maintainer's fix | My last check |
 |---|---|---|---|---|
@@ -21,13 +21,13 @@ The memory of agents under the same kind of faults is in its own repository: [me
 | oh-my-hermes | After the gateway crashes and restarts, a finished step that the lead had not yet accepted runs a second time. | [#3732](https://github.com/rlaope/oh-my-hermes/issues/3732) | [v5.0.8](https://github.com/rlaope/oh-my-hermes/releases/tag/v5.0.8) | [v7.0.0: passed 6 of 6](tracker/FINDINGS.md#oh-my-hermes-3732) |
 | Multica | After the daemon crashes and restarts, a second agent starts on a task while the first is still working on it. | [#12944](https://github.com/multica-ai/multica/issues/12944) | [v0.17.0](https://github.com/multica-ai/multica/releases/tag/v0.17.0) | [v0.18.0: passed 3 of 3](tracker/FINDINGS.md#multica-12944) |
 | Paperclip | With the `process` adapter, a command ends without an error but leaves a background program that holds its output. The run stays `running` until that program ends, or ends as `timed_out`. | [#27243](https://github.com/paperclipai/paperclip/issues/27243) | none yet | [v2026.1221.0: failed 12 of 12](tracker/FINDINGS.md#paperclip-27243) |
-| oh-my-hermes | `status` and `ready` report a saved run that cannot be read as one that was never defined. | [#4286](https://github.com/rlaope/oh-my-hermes/issues/4286) | [merged](https://github.com/rlaope/oh-my-hermes/pull/4292), in no full release yet | [records](trials/2026-12-25/oh-my-hermes-7.0.0-unreadable-run) |
+| oh-my-hermes | `status` and `ready` report a saved run that cannot be read as one that was never defined. | [#4286](https://github.com/rlaope/oh-my-hermes/issues/4286) | [merged](https://github.com/rlaope/oh-my-hermes/pull/4292), in [v7.0.2](https://github.com/rlaope/oh-my-hermes/releases/tag/v7.0.2) | [v7.0.2: `status` by id and `ready` name the unreadable record in 6 of 6 damaged trial runs; `status` without an id unchanged](trials/2026-12-25/oh-my-hermes-7.0.0-unreadable-run) |
 | Basic Memory | After the server is stopped soon after a write, the note stays out of the search by meaning, and a restart does not reliably repair it. | [#2464](https://github.com/basicmachines-co/basic-memory/issues/2464) | none yet | [records](https://github.com/albedoweb/memory-lab/tree/main/docs/reports/basic-memory) |
 | Graphiti | A new fact is not stored when the old one is marked as both duplicate and contradicted. | [#2397](https://github.com/getzep/graphiti/issues/2397) | none yet | [records](https://github.com/albedoweb/memory-lab/tree/main/docs/reports/graphiti) |
 | Gas City | Restarts went past the default limit; from the code, `max_restarts` does not limit restarts of a crashing pool agent. [Seen by another user](https://github.com/gastownhall/gascity/issues/10273#issuecomment-8143707362) too, on Linux, macOS and Windows. | [#10273](https://github.com/gastownhall/gascity/issues/10273) | none yet | [records](trials/2026-12-25/gascity-1.5.3-max-restarts) |
 | Codex CLI | After a kill and `codex exec resume` while its script is still running (about the first 10 s in my test with two parallel commands), the model does not get the recorded result of a command that had finished. | [#70754](https://github.com/openai/codex/issues/70754) | none yet | [records](coding-harnesses/codex) |
 
-"Passed" means that the failure did not come back in those few runs; it is not a rate. The reports without a last check were open on Dec 28, 2026, except #4286. The site counts 11 findings: the 8 here with a last check, and 3 that others had reported before me ([full table](tracker/FINDINGS.md)). The other 5 reports here are not on it.
+"Passed" means that the failure did not come back in those few runs; it is not a rate. The open reports outside the full table were open on Dec 28, 2026. The site counts 11 findings: the 8 here whose last check links to the full table, and 3 that others had reported before me ([full table](tracker/FINDINGS.md)). The other 5 reports here are not on it.
 <!-- end of reports -->
 
 One fix was not enough at first: I ran [#332](https://github.com/professorpalmer/Puppetmaster/issues/332#issuecomment-8042416900) again,

@@ -296,8 +296,11 @@ def front(rows):
     by_system = {s: sum(r['system'] == s for r in fixed) for s in {r['system'] for r in fixed}}
     top = max(sorted(by_system), key=by_system.get)
     closed = [w for w in waiting if w['state'] != 'open']
+    seen = [w for w in closed if w.get('checked')]  # checked again, but without a row in the full table
+    words = ''.join('%d closed as fixed and %s, ' % (len(x), say) for x, say in
+                    (([w for w in closed if not w.get('checked')], 'not checked again yet'), (seen, 'checked again in trial runs only')) if x)
     out = ['**%d reports by me: %d fixed by the maintainers and checked again, %s%d open.** %d of the %d fixes are in one project, %s.'
-           % (len(mine) + len(waiting), len(fixed), '%d closed as fixed and not checked again yet, ' % len(closed) if closed else '',
+           % (len(mine) + len(waiting), len(fixed), words,
               len(mine) + len(waiting) - len(fixed) - len(closed), by_system[top], len(fixed), top), '',
            '| System | What broke | Report | The maintainer\'s fix | My last check |', '|---|---|---|---|---|']
     for r in sorted(mine, key=lambda r: r['status'] != FIXED):
@@ -313,11 +316,15 @@ def front(rows):
     for w in waiting:
         out.append('| %s | %s | [%s](%s) | %s | %s |' % (w['system'], md(w['what']), w['report'], w['report_url'],
                    'none yet' if w['state'] == 'open' else w['fix'],
-                   '[records](%s)' % w['records'] if w['records'] else 'records not published yet'))
-    out += ['', '"Passed" means that the failure did not come back in those few runs; it is not a rate. The reports without a last check were open on %s%s. '
-            'The site counts %d findings: the %d here with a last check, and %d that others had reported before me ([full table](tracker/FINDINGS.md)). '
+                   '[%s](%s)' % (w.get('checked', 'records'), w['records']) if w['records'] else 'records not published yet'))
+    out += ['', '"Passed" means that the failure did not come back in those few runs; it is not a rate. %s were open on %s%s. '
+            'The site counts %d findings: the %d here %s, and %d that others had reported before me ([full table](tracker/FINDINGS.md)). '
             'The other %d reports here are not on it.'
-            % (day(min(w['state_read_on'] for w in waiting)), ', except ' + ', '.join(w['report'] for w in closed) if closed else '', len(rows), len(mine), len(rows) - len(mine), len(waiting)), '']
+            % ('The open reports outside the full table' if seen else 'The reports without a last check',
+               day(min(w['state_read_on'] for w in waiting)),
+               ', except ' + ', '.join(w['report'] for w in closed) if closed and not seen else '', len(rows), len(mine),
+               'whose last check links to the full table' if seen else 'with a last check',
+               len(rows) - len(mine), len(waiting)), '']
     with open(FRONT, encoding='utf-8') as f:
         text = f.read()
     if any(text.count(m) != 1 for m in MARKS):

@@ -1069,3 +1069,11 @@ from the end state? Three cells had no word about it. Multica `multica:f11-check
 summary were accepted; no later step started twice, and the result file did not change. Puppetmaster `pm.f12a`: the old command ended while
 its runner was frozen, the system logged a lost lease and used only the new attempt's result; no late report is stored, and the line
 `late_completion` in the ledger is written by my driver. The cells say so now. No result, verdict or count changed.
+
+## December 29, 2026: oh-my-hermes #4286 run again on v7.0.2
+
+I ran the script of #4286 on release v7.0.2 with Hermes v1.1.2 (the earlier sets used v1.1.1): 1 control and 6 damaged runs, trial
+runs, not counted. In the 6, `status run=toy` and `ready` answer `dag_store_unreadable`; `status` without an id still answers
+`run_not_found`. The fix is no longer "in no full release yet", as the entry of December 28 above says: v7.0.2 has it. The table
+of my reports says so. Runs: `trials/2026-12-25/oh-my-hermes-7.0.0-unreadable-run/runs/dec29-v7.0.2/`. No result, verdict or count
+changed.
