@@ -212,6 +212,7 @@ def main(argv=None):
     finally:
         # ---- cleanup ------------------------------------------------------------------------------------------
         t = time.time()
+        ad.watch.stop()  # before anything of the harness is stopped
         import run_cell  # the core's helper: stops worker and child processes this run recorded in its ledger
         # a sandbox run recorded pids of another pid namespace: they must never be looked up or signalled on this machine
         reaped = run_cell.reap_recorded(run_dir) if a.sandbox == 'off' else []
@@ -306,6 +307,7 @@ def main(argv=None):
           **({'sandbox': a.sandbox} if a.sandbox != 'off' else {}),
           'builder_approvals': plan['cell'].get('builder_approvals'), 'scope_tool': a.scope_tool, 'oracle': verdict.get('oracle'), 'status_text': verdict.get('status_text'), 'notes': notes, **timing}
     rj.update(run_cell.run_meta(a.label))
+    rj.update(ad.watch.record())
     with open(os.path.join(run_dir, 'run.json'), 'w') as f:
         json.dump(rj, f, indent=2)
 

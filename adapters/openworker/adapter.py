@@ -24,6 +24,8 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'fw'))
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'oracle'))
+import pidwatch  # noqa: E402
 NODES = ['A', 'B', 'C', 'D']
 PORT = int(os.environ.get('FAULT_LAB_OPENWORKER_FAKE_PORT', '18951'))
 
@@ -207,6 +209,10 @@ class OpenWorker:
         self.seen_pids = {}             # engine and descendants seen while running
         self.node = None
         self.cell_path = os.path.join(run_dir, 'cell.json')
+        # on macOS and on Linux the workers are processes of this machine; with the sandbox on they are in its container
+        self.watch = pidwatch.WorkerWatch(os.path.join(run_dir, 'ledger.jsonl'),
+                                          probe=self.sbx_probe if sandbox != 'off' else None,
+                                          stopping=self.host_stopping, on_stopped=self.release_host)
         for need in (self.sdk_index,):
             if not os.path.exists(need):
                 raise SystemExit('missing ' + need)
@@ -482,6 +488,25 @@ class OpenWorker:
             elif rec['first_seen'] is not None:
                 rec['gone'] = now
 
+    def sbx_probe(self, pids):
+        """The worker watch's process table inside the sandbox container (its own process numbers)."""
+        c = self.sbx_find()
+        if not c:
+            raise pidwatch.Unavailable('no sandbox container of this run is visible to `docker ps`')
+        r = _docker('exec', '-e', 'TZ=UTC', '-e', 'LC_ALL=C', c, *pidwatch.ps_command(pids), timeout=15)
+        return pidwatch.parse_ps(r)
+
+    def host_stopping(self):
+        """The host app says it is about to shut the engine down (it waits for `release_host`)."""
+        try:
+            with open(os.path.join(self.host_out, 'host.jsonl')) as f:
+                return any('"harness_stopping"' in x and x.endswith('\n') for x in f)
+        except FileNotFoundError:
+            return False
+
+    def release_host(self):
+        open(os.path.join(self.run_dir, 'watch.done'), 'w').close()
+
     def read_survivors(self):
         """End of the F2/F12 window, engine still up: ask the sandbox which recorded workers and children are alive and write
         the same `survivor_at_harness_stop` ledger lines the host version of the cell writes; save the whole table. Then release
@@ -558,6 +583,7 @@ class OpenWorker:
                     self.seen_pids.setdefault(c, 'descendant-of-host')
 
     def stop_services(self):
+        self.watch.stop()
         notes = []
         self.note_pids()
         for name in ('host', 'fake_endpoint'):
@@ -604,6 +630,7 @@ class OpenWorker:
         """Run the host app and watch until it exits, or nothing has changed (no new host line, ledger line or
         endpoint request) for idle_limit seconds, or the timeout. There is no fallback driver."""
         log = [{'t': time.time(), 'event': 'start_host'}]
+        self.watch.start()
         p = self.start_host()
         t0 = time.time()
         last_sig, last_change = None, time.time()
@@ -619,7 +646,7 @@ class OpenWorker:
             if p.poll() is not None:
                 log.append({'t': time.time(), 'event': 'host_exit', 'code': p.returncode})
                 break
-            sig = (len(ledger_events()), _lines(fl), _lines(os.path.join(self.host_out, 'events.jsonl')),
+            sig = (sum(e.get('event') not in pidwatch.WATCH_EVENTS for e in ledger_events()), _lines(fl), _lines(os.path.join(self.host_out, 'events.jsonl')),
                    _lines(os.path.join(self.host_out, 'host.jsonl')))
             if sig != last_sig:
                 last_sig, last_change = sig, time.time()

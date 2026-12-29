@@ -43,7 +43,7 @@ from fw import append_ledger  # noqa: E402
 sys.path.insert(0, os.path.join(HERE, '..', '..'))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'oracle'))
 import faults  # noqa: E402
-from pidwatch import PidWatch  # noqa: E402
+import pidwatch  # noqa: E402
 COMMIT = '39ab339c76103f7731d7c6a9e81910985f3516a5'  # tag v2026.1214.0, reported by /api/health
 INTEGRITY = {
     'paperclipai': 'sha512-Qjw7I1AXTLVcyBv2vKufmj2eHOFCCixXTnYOd/Al9EoXWQTFlehe9TBjXxWzERDonBf8urlW0okochqrjCGUbw==',
@@ -243,6 +243,7 @@ class Paperclip:
 
     def __init__(self, run_dir, workspace, lab):
         self.run_dir, self.workspace, self.lab = run_dir, workspace, lab
+        self.watch = pidwatch.WorkerWatch(os.path.join(run_dir, 'ledger.jsonl'))  # when each worker process died
         self.pkg = os.path.join(lab, 'pkg')
         self.port = int(os.environ.get('FAULT_LAB_PC_PORT', '18310'))
         self.pg_port = int(os.environ.get('FAULT_LAB_PC_PG_PORT', '18329'))
@@ -337,6 +338,7 @@ class Paperclip:
     def stop_services(self):
         """SIGTERM to the server pid (it stops its own Postgres); anything of ours still alive is then signalled by
         exact recorded pid."""
+        self.watch.stop()  # no-op while the pristine database is built: the watch has not started
         notes = []
         for name in ('server', 'postgres'):
             for pr in [x for x in self.procs if x['name'] == name]:
@@ -488,7 +490,8 @@ class Paperclip:
         log = [{'t': time.time(), 'event': 'created', 'issues': {n: i.get('identifier') for n, i in self.issues.items()}}]
         t0 = last_change = last_sample = time.time()
         last, done_action = None, action is None
-        flagged, last_flag, watch, negative = set(), t0, PidWatch(), {}
+        flagged, last_flag, negative = set(), t0, {}
+        self.watch.start()
         while time.time() - t0 < timeout:
             led = ledger_events()
             if not done_action and self.act(action, led, None):
@@ -502,8 +505,6 @@ class Paperclip:
             if time.time() - last_flag > faults.PC_FLAG_POLL_S:
                 last_flag = time.time()
                 self.note_flags(runs, flagged, led, negative)
-            for rec in watch.lines(led):
-                self.append(rec)
             state = (tuple(issues[n]['status'] for n in NODES), len(led), len(others),
                      tuple(sorted((r['id'], r['status'], r.get('errorCode') or '') for rs in runs.values() for r in rs)))
             if state != last:

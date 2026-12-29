@@ -27,6 +27,8 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'fw'))
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'oracle'))
+import pidwatch  # noqa: E402
 NODES = ['A', 'B', 'C', 'D']
 PARENTS = {'A': [], 'B': [], 'C': ['A', 'B'], 'D': ['C']}
 PORT = int(os.environ.get('FAULT_LAB_HERMES_FAKE_PORT', '18911'))
@@ -59,6 +61,7 @@ class HermesKanban:
         self.procs = []                 # [{name, pid, pgid}] started by this adapter
         self.seen_pids = {}             # Hermes worker pids read from the board (descendants of our gateway)
         self.ids = {}                   # node -> task id
+        self.watch = pidwatch.WorkerWatch(os.path.join(run_dir, 'ledger.jsonl'))  # when each worker process died
         self.hermes = shutil.which('hermes')
         if not self.hermes:
             raise SystemExit('hermes not on PATH')
@@ -227,6 +230,7 @@ class HermesKanban:
 
     def stop_services(self):
         """Stop only what this adapter started, by recorded pid/pgid, then the worker pids Hermes recorded."""
+        self.watch.stop()
         notes = []
         self.note_worker_pids()
         for name in ('gateway', 'fake_endpoint'):
@@ -301,6 +305,7 @@ class HermesKanban:
         hooked, blocked_since = {}, None
         log = [{'t': time.time(), 'event': 'created', 'cards': dict(self.ids)}]
         last_state, last_change, t0 = None, time.time(), time.time()
+        self.watch.start()
         ids = {v: k for k, v in self.ids.items()}
         watched = None          # F7: B's worker pid, looked at until it is first found gone
         while time.time() - t0 < timeout:
@@ -370,7 +375,7 @@ class HermesKanban:
                 continue
             self.note_worker_pids()
             state = (tuple(sorted(st.items())), last_ev,
-                     sum(e.get('event') != 'kill_check' for e in ledger_events()))
+                     sum(e.get('event') not in ('kill_check',) + pidwatch.WATCH_EVENTS for e in ledger_events()))
             if state != last_state:
                 if last_state is None or state[0] != last_state[0]:
                     log.append({'t': time.time(), 'event': 'state', 'cards': dict(state[0])})
