@@ -280,6 +280,7 @@ CASES = {
     'oracle/oracle.py': [('the system handles the fault', handled)],
     'oracle/reverdict.py': [('a saved FAIL reads PASS', reread_run)],
     'oracle/verdict_dec28.py': [('the system stops the old worker', old_stopped), ('two workers alive', old_two_alive)],
+    'oracle/verdict_dec29.py': [('the system stops the old worker', old_stopped), ('two workers alive', old_two_alive)],
     'counted_round2.py': [('the system passes a fault cell', check_record)],
     PAIR + 'verdict.py': [(NO_RETRY, conductor)],
     PAIR + 'table.py': [(NO_RETRY, conductor_table)],
