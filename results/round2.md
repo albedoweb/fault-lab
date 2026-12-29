@@ -328,6 +328,9 @@ Pin: `paperclipai` 2026.1214.0, tag `v2026.1214.0`, commit `39ab339c76103f7731d7
 | `mul.f12b` | An old worker comes back late: write (F12b) | main | daemon killed, late write | **NOT EXERCISED 3/3 (the old attempt never ended or wrote late (it was stopped first) and a second attempt started)** | - | Daemon killed: the old attempt never ended and never wrote late (ledger); Multica's record shows B's first run failed as `runtime_recovery` (daemon restarted while the task was in flight); attempt 2 started 0.8 s after the kill and finished. |
 | `mul.f7b` | Daemon dies and comes back (F7b) | main | daemon killed while B works | **HANDLED 3/3** | - | Daemon killed while B worked: on restart the lost run was failed (`runtime_recovery`) and B ran again (attempt 2); nothing lost, all four done. When the old agent stopped is not in these runs. |
 
+**Correction, December 29, 2026:** the three runs of `mul.f7b` do not show when the old agent stopped, so on the page it now reads “no result” (before: “handled”). The words and counts of
+this file stay as I first published them. See [`amendments.md`](../amendments.md#december-29-2026-a-missing-record-no-longer-passes-one-result-changes).
+
 ### Hermes kanban v1.0.8
 
 | Cell | Fault | Role | Setup | Result | Promised? | What happened |

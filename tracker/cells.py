@@ -45,6 +45,10 @@ INVALID = {
     'openworker:f8-stamp': 'Corrected on Dec 28, 2026. This cell read “handled”. OpenWorker reported the failed step as completed, with '
                            'the words of the child. My scripted lead read them, stopped and asked for nothing again. The bound was mine, '
                            'so nothing of OpenWorker was tested.',
+    'mul.f7b': 'Corrected on Dec 29, 2026. This cell read “handled”. Nothing was lost and all four steps were done, but these three runs '
+               'kept no daemon log and do not show when the old agent stopped. So they cannot say that two agents never worked at the '
+               "same time. In three other runs on the same version, not counted, Multica's log says that it stopped the old agent before the "
+               'second attempt.',
     'openworker-linux:f7-stamp-rec-none': NOKEY + 'my app did nothing, so it also did not give the model key again, as the guide '
                                           'asks. In 3 later runs with a recovery step and the key the lead agent was woken at '
                                           'once.' + AFTER,
@@ -169,8 +173,6 @@ NOTES = {
     'multica:f6-check': 'Both issues used one project directory. The second task started after the first had ended, so the two writes never overlapped.',
     'hermes-kanban:f12b-check': 'I reclaimed the card with Hermes’s own command while a detached old worker was still alive. The old worker then overwrote '
                                 'the file. The detaching was my construction, so this is not a counted result.',
-    'mul.f7b': "These three runs kept no daemon log, so they do not show when the old agent stopped. In three other runs on the same version "
-               "Multica's log says that it stopped the old agent before the second attempt.",
     'mul.f12a': "The old agent never reported late in these runs. A late report was not tested.",
     'mul.f12b': "The old agent never wrote late in these runs. A late write was not tested.",
     'pc.f12a': OWN_SESSION + ' Its late report was refused (HTTP 403, `agent_run_superseded`). The test fails because the old worker ran past its time limit and two workers were alive at once.',

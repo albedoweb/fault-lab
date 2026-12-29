@@ -191,6 +191,9 @@ class Cells(unittest.TestCase):
             if c['cell'] in cells.OUR_COMMAND:  # the table keeps the word of the round; the line under it corrects it
                 self.assertEqual((m.group(1), c['result'], c['promise']), ('NOT HANDLED', 'no result', None))
                 continue
+            if c['cell'] == 'mul.f7b':  # the same: a missing record, amendments.md, December 29, 2026
+                self.assertEqual((m.group(1), c['result'], c['promise']), ('HANDLED', 'no result', None))
+                continue
             self.assertEqual(c['result'], word[m.group(1)], c['cell'])
             self.assertEqual(int(re.search(r'(\d+)/(\d+)', outcome).group(2)), len(c['runs']), c['cell'])
             self.assertEqual(promise is not None, c['result'] == 'not handled', c['cell'])
@@ -226,7 +229,7 @@ class DriverRules(unittest.TestCase):
         """amendments.md, "which tests count as results": the numbers of the entry, counted from the records."""
         drawn = squares.load()
         got = collections.Counter(c['x'] for c in drawn)
-        self.assertEqual(got, {'handled': 76, 'stopped': 17, 'warned': 3, 'not-handled': 77, 'no-result': 9,
+        self.assertEqual(got, {'handled': 75, 'stopped': 17, 'warned': 3, 'not-handled': 77, 'no-result': 10,
                                'control': 18, 'extra': 11, 'mine': 5, 'later': 3})
         self.assertEqual((len(squares.results(drawn)), len(drawn)), (182, 219))
         by = {}

@@ -956,3 +956,30 @@ I am going through every rule of the judge with the same question; what changes 
    start. In the other two there was no second start.
 
 No result, verdict or count changed with this entry, and nothing was run again.
+
+## December 29, 2026: a missing record no longer passes; one result changes
+
+This is the later entry announced above. The hole was found by a review: another AI model read the code of my judge. No test of mine had caught it.
+
+**The mistake.** When the line that a rule needs was missing from a record, several rules of my judge answered “held”. The one that mattered most: a killed worker without an `end` line counted as dead
+from its last line on, so “no two live workers” passed where nothing shows when it died. `oracle/AUDIT-MISSING.md` lists every rule, what it answered without its record, and what it answers now.
+
+**Read again.** I read 1159 runs of both rounds and their rechecks with the corrected rules (`oracle/reread_missing.py`). In 124 runs a rule changes its answer, in 6 the verdict changes:
+
+- `mul.f7b`, Multica v0.17.1, three counted runs: from “handled” to “no result”. They do not show when the old agent stopped. The finding #12944 stays “fixed, checked”: that rests on the runs whose log
+  shows the stop, three on this version and more on others, none of them counted. In the list of checks the three counted runs go from “ok” to “inconclusive”.
+- Three rechecks of #332 on Puppetmaster 1.57.2. The list of checks already counts them as failed, so no number changes.
+
+| | Handled | Stopped | Warned only | Not handled | No result | Results |
+| --- | --- | --- | --- | --- | --- | --- |
+| before | 76 | 17 | 3 | 77 | 9 | 182 |
+| after | 75 | 17 | 3 | 77 | 10 | 182 |
+
+**Two sentences without a record.** The notes on the rechecks of #332 said that the command was gone “within 1 s of the kill” (1.57.5, 15 runs) and “0.04 to 0.29 s after the kill” (1.57.9, macOS, 10 runs).
+Those runs did not record that. They show that the job ended 0.10 to 0.45 s after the kill, and that the command was gone when I looked, about 31.5 s after it. The notes say this now; the results stay.
+
+**What stays.** The saved verdict files and the old judge (`oracle/oracle.py`) are not changed. New runs are judged by `oracle/verdict_dec29.py`, which keeps the answer of the old judge beside its own, and every adapter now looks four
+times a second whether each worker is alive and records when it was gone.
+
+**Not covered.** 470 runs with judges of their own were not read this way yet: 327 of the coding programs and 143 trials. For 26 older runs the published folder does not give the saved verdict again; I left them as they are
+(`oracle/reread_missing_unreproduced.tsv`). Nothing was run again for this entry.

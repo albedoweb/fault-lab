@@ -81,6 +81,11 @@ between these two times gives "no result" for I3.
 A run made before the rules of round 2 entered `oracle.py` (commit `ae31931b`, December 22, 2026, 00:27 UTC) was judged
 by the rules of round 1, also where its label says round 2. It is read again that way. Where the saved invariant already says "no result", it stays.
 
+Result, December 29, 2026: 1159 runs read. In 124 an invariant changes, in 6 the verdict: three runs of Multica 0.17.1 F7b (pass to no
+result) and three rechecks of Puppetmaster 1.57.2 F16 (stopped to no result; `tracker/checks.jsonl` already counts them as failed). For 26
+runs the old verdict does not come out again from the published folder; I left them alone (`reread_missing_unreproduced.tsv`). 470 runs
+(327 of the coding programs, 143 trials) carry the verdict of another judge and were not read.
+
 ## Outside this audit
 
 The judges in `trials/`, `pairs/` and `coding-harnesses/` have their own rules. I did not read them for this.
