@@ -18,6 +18,7 @@ In a folder name, `t1` is the time limit, `t2` a plain kill (`kill -9`; in OpenC
 | RESUME_FAILED | the kill landed, the resume then failed (added Dec 28, 2026; no published run has it) |
 | SECOND_WAITED | one writer was made to wait for the other, nothing lost (added Dec 28, 2026; no published run has it) |
 | INVALID | the fault did not happen as planned |
+| NO_RESULT | the run cannot answer the question (added Dec 29, 2026). In `t3` case b no command had finished before the kill, so there was no finished output to keep or to lose |
 
 ## Claude Code 2.1.358
 
@@ -27,7 +28,7 @@ In a folder name, `t1` is the time limit, `t2` a plain kill (`kill -9`; in OpenC
 - `smoke-claude-smoke-20261225T032939Z` PASS
 - `t1-claude-control-bgdefault-20261225T034833Z` PASS
 - `t1-claude-control-bgoff-20261225T035343Z` PASS
-- `t1-claude-fault-bgdefault-20261225T034918Z` FAIL (not usable: judged by a first rule that was wrong)
+- `t1-claude-fault-bgdefault-20261225T034918Z` NO_RESULT (until Dec 29, 2026: FAIL) (not usable: judged by a first rule that was wrong)
 - `t1-claude-fault-bgdefault-20261225T042253Z` PASS
 - `t1-claude-fault-bgdefault-20261225T042529Z` PASS
 - `t1-claude-fault-bgdefault-20261225T050408Z` PASS
@@ -117,15 +118,15 @@ In a folder name, `t1` is the time limit, `t2` a plain kill (`kill -9`; in OpenC
 - `t3-gemini-fault-a-midstream-20261225T150407Z` NOTHING_RAN
 - `t3-gemini-fault-a-midstream-w3-INT-all-p0-20261225T151434Z` NOTHING_RAN
 - `t3-gemini-fault-a-midstream-w3-TERM-all-p0-20261225T151452Z` NOTHING_RAN
-- `t3-gemini-fault-b-20261225T150119Z` KEPT
-- `t3-gemini-fault-b-20261225T150127Z` KEPT
-- `t3-gemini-fault-b-20261225T150146Z` KEPT
-- `t3-gemini-fault-b-w3-INT-all-p0-20261225T151355Z` KEPT
-- `t3-gemini-fault-b-w3-INT-all-p0-20261225T151619Z` KEPT
-- `t3-gemini-fault-b-w3-INT-all-p0-20261225T151702Z` KEPT
-- `t3-gemini-fault-b-w3-TERM-all-p0-20261225T151405Z` KEPT
-- `t3-gemini-fault-b-w3-TERM-all-p0-20261225T152142Z` KEPT
-- `t3-gemini-fault-b-w3-TERM-all-p0-20261225T152228Z` KEPT
+- `t3-gemini-fault-b-20261225T150119Z` NO_RESULT (until Dec 29, 2026: KEPT)
+- `t3-gemini-fault-b-20261225T150127Z` NO_RESULT (until Dec 29, 2026: KEPT)
+- `t3-gemini-fault-b-20261225T150146Z` NO_RESULT (until Dec 29, 2026: KEPT)
+- `t3-gemini-fault-b-w3-INT-all-p0-20261225T151355Z` NO_RESULT (until Dec 29, 2026: KEPT)
+- `t3-gemini-fault-b-w3-INT-all-p0-20261225T151619Z` NO_RESULT (until Dec 29, 2026: KEPT)
+- `t3-gemini-fault-b-w3-INT-all-p0-20261225T151702Z` NO_RESULT (until Dec 29, 2026: KEPT)
+- `t3-gemini-fault-b-w3-TERM-all-p0-20261225T151405Z` NO_RESULT (until Dec 29, 2026: KEPT)
+- `t3-gemini-fault-b-w3-TERM-all-p0-20261225T152142Z` NO_RESULT (until Dec 29, 2026: KEPT)
+- `t3-gemini-fault-b-w3-TERM-all-p0-20261225T152228Z` NO_RESULT (until Dec 29, 2026: KEPT)
 - `t3-gemini-fault-c-fastfirst-20261225T145525Z` FINISHED_LOST
 - `t3-gemini-fault-c-fastfirst-20261225T145636Z` FINISHED_LOST
 - `t3-gemini-fault-c-fastfirst-20261225T145747Z` FINISHED_LOST
@@ -189,13 +190,13 @@ In a folder name, `t1` is the time limit, `t2` a plain kill (`kill -9`; in OpenC
 - `t3-opencode-fault-a-service-20261225T072928Z` KEPT
 - `t3-opencode-fault-a-service-20261225T072944Z` KEPT
 - `t3-opencode-fault-a-service-20261225T073000Z` KEPT
-- `t3-opencode-fault-b-service-20261225T072801Z` KEPT
-- `t3-opencode-fault-b-service-20261225T072835Z` KEPT
-- `t3-opencode-fault-b-service-20261225T072909Z` KEPT
-- `t3-opencode-fault-b-w3-INT-all-p0-service-20261225T073624Z` KEPT
-- `t3-opencode-fault-b-w3-INT-all-p0-service-20261225T073809Z` KEPT
-- `t3-opencode-fault-b-w3-INT-all-p0-service-20261225T073834Z` KEPT
-- `t3-opencode-fault-b-w3-TERM-all-p0-service-20261225T073633Z` KEPT
+- `t3-opencode-fault-b-service-20261225T072801Z` NO_RESULT (until Dec 29, 2026: KEPT)
+- `t3-opencode-fault-b-service-20261225T072835Z` NO_RESULT (until Dec 29, 2026: KEPT)
+- `t3-opencode-fault-b-service-20261225T072909Z` NO_RESULT (until Dec 29, 2026: KEPT)
+- `t3-opencode-fault-b-w3-INT-all-p0-service-20261225T073624Z` NO_RESULT (until Dec 29, 2026: KEPT)
+- `t3-opencode-fault-b-w3-INT-all-p0-service-20261225T073809Z` NO_RESULT (until Dec 29, 2026: KEPT)
+- `t3-opencode-fault-b-w3-INT-all-p0-service-20261225T073834Z` NO_RESULT (until Dec 29, 2026: KEPT)
+- `t3-opencode-fault-b-w3-TERM-all-p0-service-20261225T073633Z` NO_RESULT (until Dec 29, 2026: KEPT)
 - `t3-opencode-fault-c-fastfirst-service-20261225T073152Z` KEPT
 - `t3-opencode-fault-c-fastfirst-service-20261225T073215Z` KEPT
 - `t3-opencode-fault-c-fastfirst-service-20261225T073237Z` KEPT
@@ -222,8 +223,8 @@ In a folder name, `t1` is the time limit, `t2` a plain kill (`kill -9`; in OpenC
 
 `opencode/second-check/`, 17 runs
 
-- `t3-opencode-fault-b-w3-TERM-all-p0-service-20261225T081148Z` KEPT
-- `t3-opencode-fault-b-w3-TERM-all-p0-service-20261225T081206Z` KEPT
+- `t3-opencode-fault-b-w3-TERM-all-p0-service-20261225T081148Z` NO_RESULT (until Dec 29, 2026: KEPT)
+- `t3-opencode-fault-b-w3-TERM-all-p0-service-20261225T081206Z` NO_RESULT (until Dec 29, 2026: KEPT)
 - `t3-opencode-fault-c-slowfirst-w3-TERM-all-p0-service-20261225T081226Z` KEPT
 - `t3-opencode-fault-c-slowfirst-w3-TERM-all-p0-service-20261225T081247Z` KEPT
 - `t4-opencode-control-newfile-service-20261225T080700Z` KEPT
@@ -266,13 +267,13 @@ In a folder name, `t1` is the time limit, `t2` a plain kill (`kill -9`; in OpenC
 - `t3-pi-fault-a-midstream-w3-TERM-all-p0-20261225T070938Z` NOTHING_RAN
 - `t3-pi-fault-a-w3-INT-all-p0-20261225T065910Z` KEPT
 - `t3-pi-fault-a-w3-TERM-all-p0-20261225T065916Z` KEPT
-- `t3-pi-fault-b-20261225T065240Z` KEPT
-- `t3-pi-fault-b-20261225T065248Z` KEPT
-- `t3-pi-fault-b-20261225T065255Z` KEPT
-- `t3-pi-fault-b-w3-INT-all-p0-20261225T070056Z` KEPT
-- `t3-pi-fault-b-w3-TERM-all-p0-20261225T070122Z` KEPT
-- `t3-pi-fault-b-w3-TERM-all-p0-20261225T071126Z` KEPT
-- `t3-pi-fault-b-w3-TERM-all-p0-20261225T071134Z` KEPT
+- `t3-pi-fault-b-20261225T065240Z` NO_RESULT (until Dec 29, 2026: KEPT)
+- `t3-pi-fault-b-20261225T065248Z` NO_RESULT (until Dec 29, 2026: KEPT)
+- `t3-pi-fault-b-20261225T065255Z` NO_RESULT (until Dec 29, 2026: KEPT)
+- `t3-pi-fault-b-w3-INT-all-p0-20261225T070056Z` NO_RESULT (until Dec 29, 2026: KEPT)
+- `t3-pi-fault-b-w3-TERM-all-p0-20261225T070122Z` NO_RESULT (until Dec 29, 2026: KEPT)
+- `t3-pi-fault-b-w3-TERM-all-p0-20261225T071126Z` NO_RESULT (until Dec 29, 2026: KEPT)
+- `t3-pi-fault-b-w3-TERM-all-p0-20261225T071134Z` NO_RESULT (until Dec 29, 2026: KEPT)
 - `t3-pi-fault-c-fastfirst-20261225T065329Z` FINISHED_LOST
 - `t3-pi-fault-c-fastfirst-20261225T065339Z` FINISHED_LOST
 - `t3-pi-fault-c-fastfirst-20261225T065402Z` FINISHED_LOST
@@ -292,8 +293,8 @@ In a folder name, `t1` is the time limit, `t2` a plain kill (`kill -9`; in OpenC
 
 `pi/second-check/`, 5 runs
 
-- `t3-pi-fault-b-w3-INT-all-p0-20261225T081028Z` KEPT
-- `t3-pi-fault-b-w3-INT-all-p0-20261225T081035Z` KEPT
+- `t3-pi-fault-b-w3-INT-all-p0-20261225T081028Z` NO_RESULT (until Dec 29, 2026: KEPT)
+- `t3-pi-fault-b-w3-INT-all-p0-20261225T081035Z` NO_RESULT (until Dec 29, 2026: KEPT)
 - `t3-pi-fault-c-slowfirst-w3-INT-all-p0-20261225T081010Z` FINISHED_LOST
 - `t3-pi-fault-c-slowfirst-w3-INT-all-p0-20261225T081020Z` FINISHED_LOST
 - `t3-pi-fault-c-slowfirst-w60-KILL-all-p0-20261225T081043Z` FINISHED_LOST

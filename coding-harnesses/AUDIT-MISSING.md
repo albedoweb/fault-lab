@@ -56,14 +56,17 @@ more give the same word with another reasons text. 31 words change, of two kinds
 
 The other gaps in the table were not met by any stored run.
 
-## Published sentences that rest on a changed run (none changed here)
+## Published sentences that rest on a changed run
+
+The audit changed none of them. On December 29, 2026 (UTC) the two lists were corrected: they now show NO_RESULT and, beside it, the word
+they had before. The table keeps what the audit found.
 
 | Where | Says | Stands? |
 |---|---|---|
 | `RUNS.md:11` | "KEPT, LOST: the finished output was given to the model, or the first change is in the file" | not for the case b runs below: no command had finished |
 | `RUNS.md:120-128, 192-198, 225-226, 269-275, 295-296` | each `t3-...-fault-b-...` run of Gemini CLI, OpenCode and Pi: KEPT | does not stand (27 runs) |
 | `README.md:160-162` | each `t3-codex-fault-b-code-...` run: KEPT | does not stand (3 runs) |
-| `RUNS.md:30` | `t1-claude-fault-bgdefault-20261225T034918Z`: "FAIL (not usable: judged by a first rule that was wrong)" | stands: the stored word, marked not usable |
+| `RUNS.md:30` | `t1-claude-fault-bgdefault-20261225T034918Z`: "FAIL (not usable: judged by a first rule that was wrong)" | it stood, marked not usable; the list now reads NO_RESULT as well |
 
 The sentences of the two READMEs about what the model is told while a command is still running rest on the recorded
 texts, not on the word KEPT. They stand.

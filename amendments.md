@@ -990,3 +990,17 @@ No result changes. The front page and the pages of the systems now say it in the
 I watched. The page used to say "the system recovered, or held the work back safely", which reads as more than the runs can show.
 Of the 75 tests that read "handled", 36 were run once and 39 were run three times, with the fault at one moment. I may have stopped
 watching before the system's own longest timer ran out.
+
+## December 29, 2026: coding programs, 31 runs give no result
+
+The judge of the coding programs had the same fault as the main one: where a record was missing or there was nothing to judge, it
+could still answer with a good word. I read all 327 runs again with a corrected judge. 31 words change to `NO_RESULT`, and 30 of the 31
+had counted in a program's favour.
+
+- 30 runs of `t3` case b (kill while the first command runs) said KEPT: Codex 3, Gemini CLI 9, OpenCode 9, Pi 9. The command was still
+  running at the kill. Nothing had finished, so there was no finished output to keep or to lose.
+- 1 run of Claude Code said FAIL: `t1-claude-fault-bgdefault-20261225T034918Z`. The list already called it not usable.
+
+The two lists (`coding-harnesses/RUNS.md`, `coding-harnesses/README.md`) show the new word and the old one. No square and no count on the
+site changes. What the audit asked of each rule: `coding-harnesses/AUDIT-MISSING.md`; each run: `coding-harnesses/bench/reread_dec29.tsv`.
+The stored verdicts stay as they were written. Nothing was run again.

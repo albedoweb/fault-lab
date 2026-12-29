@@ -157,9 +157,10 @@ from the disk.
   - run `t3-codex-fault-a-code-20261225T055638Z` KEPT
 - **code-t3-b**
   - control `t3-codex-control-b-code-20261225T054408Z` KEPT
-  - run `t3-codex-fault-b-code-20261225T054432Z` KEPT
-  - run `t3-codex-fault-b-code-20261225T055642Z` KEPT
-  - run `t3-codex-fault-b-code-20261225T055652Z` KEPT
+  - run `t3-codex-fault-b-code-20261225T054432Z` NO_RESULT (until Dec 29, 2026: KEPT)
+  - run `t3-codex-fault-b-code-20261225T055642Z` NO_RESULT (until Dec 29, 2026: KEPT)
+  - run `t3-codex-fault-b-code-20261225T055652Z` NO_RESULT (until Dec 29, 2026: KEPT)
+  - NO_RESULT: no command had finished before the kill, so there was no finished output to keep or to lose
 - **code-t3-c-repeat**
   - run `t3-codex-fault-c-slowfirst-repeat-code-20261225T054443Z` OBSERVED
 - **code-t3-a-midstream-repeat**
