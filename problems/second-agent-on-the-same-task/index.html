@@ -61,7 +61,7 @@ sh -c &#x27;echo &quot;$(date +%T) start $$&quot; &gt;&gt; /tmp/starts.txt; slee
 <p><a href="../../">All tests, types of failure and systems</a></p>
 </div></footer>
 <script>
-if (location.hostname === 'faults.albedoweb.com') {
+if (location.hostname === 'faults.albedoweb.com' && !navigator.webdriver && !/Headless/.test(navigator.userAgent)) {
   var beacon = document.createElement('script');
   beacon.type = 'module';
   beacon.src = 'https://static.cloudflareinsights.com/beacon.min.js';
