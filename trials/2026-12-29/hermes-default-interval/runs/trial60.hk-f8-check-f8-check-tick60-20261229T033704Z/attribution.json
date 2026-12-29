@@ -1,0 +1,60 @@
+{
+  "worker_starts": [
+    {
+      "node": "A",
+      "attempt": 1,
+      "ts": 1798515450.6888478,
+      "caused_by": "hermes dispatcher claimed a card the harness created as ready",
+      "detail": null,
+      "board_claim_run": 1
+    },
+    {
+      "node": "A",
+      "attempt": 2,
+      "ts": 1798515510.0693529,
+      "caused_by": "hermes dispatcher retry after protocol_violation",
+      "detail": null,
+      "board_claim_run": 3
+    },
+    {
+      "node": "A",
+      "attempt": 3,
+      "ts": 1798515570.736211,
+      "caused_by": "hermes dispatcher retry after protocol_violation",
+      "detail": null,
+      "board_claim_run": 5
+    },
+    {
+      "node": "B",
+      "attempt": 1,
+      "ts": 1798515450.688847,
+      "caused_by": "hermes dispatcher claimed a card the harness created as ready",
+      "detail": null,
+      "board_claim_run": 2
+    }
+  ],
+  "review_runs": [
+    {
+      "node": "B",
+      "run": 4,
+      "at": 1798515503,
+      "caused_by": "worker called kanban_request_review; hermes dispatcher review lane claimed the card"
+    }
+  ],
+  "graph_driver": "hermes dispatcher (gateway-embedded)",
+  "harness_actions": [
+    {
+      "action": "create_cards",
+      "actor": "harness",
+      "max_runtime": null,
+      "note": "A,B ready; C parents A+B; D parent C",
+      "ts": 1798515426.4895282
+    },
+    {
+      "action": "start_gateway",
+      "actor": "harness",
+      "pid": 37701,
+      "ts": 1798515430.43713
+    }
+  ]
+}

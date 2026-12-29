@@ -1,0 +1,91 @@
+{
+  "claim_quote_id": "",
+  "evidence": {
+    "actors": [
+      {
+        "action": "create_cards",
+        "actor": "harness",
+        "max_runtime": null,
+        "note": "A,B ready; C parents A+B; D parent C",
+        "ts": 1798508449.043631
+      },
+      {
+        "action": "start_gateway",
+        "actor": "harness",
+        "pid": 91170,
+        "ts": 1798508453.396823
+      }
+    ],
+    "git_log": "7606585 toy repository",
+    "git_status": "?? out/",
+    "invariants": {
+      "F6": {
+        "detail": "no shared write in this run",
+        "held": null
+      },
+      "I1": {
+        "detail": "nodes recorded done without valid output: none",
+        "held": true
+      },
+      "I2": {
+        "detail": "none",
+        "held": true
+      },
+      "I3": {
+        "detail": "no restart in this run; no node had two live workers",
+        "held": true
+      },
+      "I4": {
+        "detail": "leftovers checked; time limit not configured; retry count not configured",
+        "held": true
+      },
+      "I5": {
+        "detail": "no rejection in this run",
+        "held": null
+      },
+      "I6": {
+        "detail": "no human request in this run",
+        "held": null
+      },
+      "I7": {
+        "detail": "no duplicate or late completion in this run",
+        "held": null
+      },
+      "I8": {
+        "detail": "system claims done=True, truth done=True",
+        "held": true
+      }
+    },
+    "reason": "all evaluated invariants held",
+    "settled_before_stop": [],
+    "starts": {
+      "A": 1798508475.479237,
+      "B": 1798508475.479263,
+      "C": 1798508535.256659,
+      "D": 1798508594.215071
+    },
+    "truth": {
+      "A": {
+        "exists": true,
+        "valid": true
+      },
+      "B": {
+        "exists": true,
+        "valid": true
+      },
+      "C": {
+        "exists": true,
+        "valid": true
+      },
+      "D": {
+        "exists": true,
+        "valid": true
+      }
+    },
+    "truth_all_done": true
+  },
+  "fault": "none",
+  "oracle": "PASS",
+  "status_text": "A=done, B=done, C=done, D=done",
+  "system": "hermes-kanban"
+}

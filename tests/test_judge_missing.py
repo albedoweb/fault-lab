@@ -349,7 +349,8 @@ class TheScript(unittest.TestCase):
         for p in runners:
             with open(p) as f:
                 text = f.read()
-            self.assertIn("'verdict_dec29.py'), '--run-dir'", text, p)
+            # restart_halves.py takes the same arguments and runs verdict_dec29.py (added December 29, 2026)
+            self.assertIn("'restart_halves.py'), '--run-dir'", text, p)
             self.assertNotIn("'oracle.py'), '--run-dir'", text, p)
 
 

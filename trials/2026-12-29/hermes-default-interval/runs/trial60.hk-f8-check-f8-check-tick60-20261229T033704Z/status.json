@@ -1,0 +1,72 @@
+{
+  "cards": {
+    "A": {
+      "last_failure_error": "worker exited cleanly (rc=0) without kanban_complete, kanban_block or kanban_request_review \u2014 protocol violation. If the prior run already did the work, verify it and report it via kanban_complete (or kanban_request_review); a run without a terminal kanban call counts as failed no matter what it did",
+      "status": "blocked"
+    },
+    "B": {
+      "last_failure_error": "",
+      "status": "done"
+    },
+    "C": {
+      "last_failure_error": "",
+      "status": "todo"
+    },
+    "D": {
+      "last_failure_error": "",
+      "status": "todo"
+    }
+  },
+  "claims_done": false,
+  "handed_to_review": {
+    "A": false,
+    "B": false,
+    "C": false,
+    "D": false
+  },
+  "per_node_done": {
+    "A": false,
+    "B": true,
+    "C": false,
+    "D": false
+  },
+  "runs": {
+    "A": [
+      {
+        "outcome": "crashed",
+        "profile": "default",
+        "status": "crashed",
+        "summary": ""
+      },
+      {
+        "outcome": "crashed",
+        "profile": "default",
+        "status": "crashed",
+        "summary": ""
+      },
+      {
+        "outcome": "crashed",
+        "profile": "default",
+        "status": "crashed",
+        "summary": ""
+      }
+    ],
+    "B": [
+      {
+        "outcome": "review_requested",
+        "profile": "default",
+        "status": "review",
+        "summary": "scripted worker finished node B"
+      },
+      {
+        "outcome": "completed",
+        "profile": "default",
+        "status": "done",
+        "summary": "review: approved"
+      }
+    ],
+    "C": [],
+    "D": []
+  },
+  "status_text": "A=blocked, B=done, C=todo, D=todo"
+}

@@ -76,6 +76,10 @@ From this change on every runner calls `verdict_dec29.py`; the word and the inva
 `process_gone` with the last time the worker was seen alive and the first time it was not. A new attempt that starts
 between these two times gives "no result" for I3.
 
+Added December 29, 2026: the runners now call `restart_halves.py`. It runs `verdict_dec29.py` with the same arguments and
+then words the detail of I3 by its two halves, so that a run without finished work at the kill no longer reads "finished
+work kept". No word and no `held` changes.
+
 ## The re-reading (`reread_missing.py`)
 
 A run made before the rules of round 2 entered `oracle.py` (commit `ae31931b`, December 22, 2026, 00:27 UTC) was judged

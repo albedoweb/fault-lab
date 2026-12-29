@@ -1036,3 +1036,28 @@ and with the server killed (F7a), and v0.11.1 with the server killed. All four P
 states of the tasks as the counted runs of the same cells. On v0.17.1 the server kill has no counted run to compare with; there the trial shows only that the
 kill lands and the server comes back. One run a cell: this checks the adapter, it is not a new result about Multica. Three of the
 four `run.json` say `"visibility": "private"`, the default of round 2; they are public by this entry.
+
+## December 29, 2026: three restart cards say which half of the rule each run tested
+
+The restart rule has two halves: after a restart finished work is neither lost nor redone, and no step has two live workers. "Finished"
+means that the step had written its file and ended with exit 0 before the coordinator was stopped. Three cards read "handled" while some
+of their three counted runs had no finished step at that moment: Hermes Agent F7 (1 run of 3 had one), Puppetmaster `pm.f7` (1 of 3) and
+`pm.f17` (none of 3). Those runs tested only the second half. The cards say so now, and so do the pages of the two systems and the sentence
+about "handled" on the front page. `tracker/cells.py` computes this from the ledgers. No result, verdict or count changed.
+
+The detail text of my judge said that finished work was kept ("finished work kept", in round 1 "accepted work kept") also in runs without
+finished work. That text was wrong: in 7 counted runs behind these cards, and in 4 other stored runs. The stored files stay as they were
+written. New runs are worded by `oracle/restart_halves.py`, which runs the same judge and then says which halves were tested; the word of
+the old judge beside it still has the old text.
+
+These three stay "handled", while the same day 30 words of the coding programs became "no result". There the word was only about finished
+output, and the kill came while the first command was still running: nothing that the rule speaks about had happened. Here a step was
+working at the kill in every one of the nine runs, so "no two workers" was tested. For Puppetmaster the ledger shows that this step ended
+after the kill. For Hermes it rests on the worker's own line that it was waiting for 8 s, which began before the kill.
+
+## December 29, 2026: the Hermes kanban cards say which dispatch interval I used
+
+My Hermes kanban runs start waiting cards every second; Hermes's default is every 60 seconds. Every Hermes kanban card says so now, and
+whether its case was tried at 60 seconds (uncounted, one run a case, on v1.1.1): 20 cases were, 9 were not. 19 gave the same verdict. F7
+did not: the gateway was killed after a step had written its file and before it handed the card in. The same happened once at 1 second on
+v1.1.2. Runs: `trials/2026-12-29/hermes-default-interval/`. No result, verdict or count changed.

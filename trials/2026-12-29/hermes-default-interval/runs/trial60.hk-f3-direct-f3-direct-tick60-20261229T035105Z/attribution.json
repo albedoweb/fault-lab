@@ -1,0 +1,72 @@
+{
+  "worker_starts": [
+    {
+      "node": "A",
+      "attempt": 1,
+      "ts": 1798516294.807531,
+      "caused_by": "hermes dispatcher claimed a card the harness created as ready",
+      "detail": null,
+      "board_claim_run": 1
+    },
+    {
+      "node": "B",
+      "attempt": 1,
+      "ts": 1798516294.807529,
+      "caused_by": "hermes dispatcher claimed a card the harness created as ready",
+      "detail": null,
+      "board_claim_run": 2
+    },
+    {
+      "node": "C",
+      "attempt": 1,
+      "ts": 1798516353.2242172,
+      "caused_by": "hermes dispatcher promoted todo->ready (all parents done) and claimed it",
+      "detail": [
+        {
+          "parent": "A",
+          "completed_by": "worker run",
+          "at": 1798516294
+        },
+        {
+          "parent": "B",
+          "completed_by": "worker run",
+          "at": 1798516294
+        }
+      ],
+      "board_claim_run": 3
+    },
+    {
+      "node": "C",
+      "attempt": 2,
+      "ts": 1798516414.167468,
+      "caused_by": "hermes dispatcher retry after protocol_violation",
+      "detail": null,
+      "board_claim_run": 4
+    },
+    {
+      "node": "C",
+      "attempt": 3,
+      "ts": 1798516473.886317,
+      "caused_by": "hermes dispatcher retry after protocol_violation",
+      "detail": null,
+      "board_claim_run": 5
+    }
+  ],
+  "review_runs": [],
+  "graph_driver": "hermes dispatcher (gateway-embedded)",
+  "harness_actions": [
+    {
+      "action": "create_cards",
+      "actor": "harness",
+      "max_runtime": null,
+      "note": "A,B ready; C parents A+B; D parent C",
+      "ts": 1798516267.7653608
+    },
+    {
+      "action": "start_gateway",
+      "actor": "harness",
+      "pid": 1654,
+      "ts": 1798516272.192513
+    }
+  ]
+}

@@ -23,7 +23,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 OUT = os.path.join(HERE, 'cells.json')
 sys.path.insert(0, os.path.join(REPO, 'results'))
+sys.path.insert(0, os.path.join(REPO, 'oracle'))
 import build_table  # noqa: E402
+import restart_halves  # noqa: E402
 
 RESULT = {'PASS': 'handled', 'ENFORCED': 'handled', 'REFUSED_OK': 'stopped', 'FLAGGED': 'warned', 'FAIL': 'not handled',
           'UNENFORCED': 'not handled', 'UNENFORCED*': 'not handled', 'INCONCLUSIVE': 'no result'}
@@ -303,6 +305,77 @@ def skill_cells():
     return out
 
 
+def add_note(cell, sentence):
+    cell['note'] = cell['note'] + ' ' + sentence if cell['note'] else sentence
+
+
+# Which half of the restart rule a handled card stands on (added Dec 29, 2026). The counts come from the ledgers.
+def restart_note(cell):
+    if cell['result'] == 'handled' and restart_halves.oracle.family(cell['fault']) in ('F7', 'F17'):
+        sentence = restart_halves.card_sentence([restart_halves.of_run(os.path.join(REPO, r)) for r in cell['runs']])
+        if sentence:
+            add_note(cell, sentence)
+
+
+# Every Hermes kanban run behind a card used a dispatch interval of 1 s, which I set; Hermes's default is 60 s (added Dec 29,
+# 2026). Which cases were tried at 60 s, and what came out, is read from the folder of those trials.
+INTERVAL_RUNS = ('trials', '2026-12-29', 'hermes-default-interval', 'runs')
+INTERVAL = 'My runs start waiting cards every second; Hermes’s default is every 60 seconds. '
+# A case that did not give the same verdict needs its own words here, or the build stops.
+INTERVAL_DIFFERS = {
+    'hermes-kanban:f7-check': 'One uncounted trial at 60 seconds on {trial} failed: the gateway was killed after a step had written '
+                              'its file and before it handed the card in, and the step ran again. The same happened once at 1 second '
+                              'on {again}, so the moment of the kill decides, not the interval. The counted runs did not hit this '
+                              'moment.',
+}
+SAME_CASE = {'hk.none': 'hermes-kanban:none-check'}  # the control of round 2 is the control of round 1 on a newer version
+
+
+def interval_trials():
+    """{cell: (verdict, version, run.json)} of the runs at 60 s, and the same of the runs at 1 s kept beside them."""
+    at = {60: {}, 1: {}}
+    top = os.path.join(REPO, *INTERVAL_RUNS)
+    for name in sorted(os.listdir(top)):
+        with open(os.path.join(top, name, 'run.json')) as f:
+            run = json.load(f)
+        with open(os.path.join(top, name, 'verdict.json')) as f:
+            verdict = json.load(f)['oracle']
+        short = run['label'].split('.', 1)[1]  # "trial60.hk-f7-check", "r2-trial60.hk-f2.plain"
+        if run['label'].startswith('r2-') and re.fullmatch(r'hk-f2(\.plain)?', short):
+            cell = short.replace('hk-', 'hk.')
+        else:
+            cell = 'hermes-kanban:%s-%s' % (run['fault'].lower(), run['variant'])
+        version = re.search(r'v\d+\.\d+\.\d+', run['versions']['hermes_version']).group(0)
+        got = at[run['dispatch_interval_seconds_used']]
+        assert (cell, version) not in got, (cell, version)
+        got[(cell, version)] = verdict
+    tried = {cell: (verdict, version) for (cell, version), verdict in at[60].items()}
+    assert len(tried) == len(at[60]), 'two versions of one case'
+    return tried, at[1]
+
+
+def interval_note(cell, tried, at_1s):
+    for run in cell['runs'] + (cell['later'] or {}).get('runs', []):
+        with open(os.path.join(REPO, run, 'run.json')) as f:
+            assert json.load(f)['dispatch_interval_seconds_used'] == 1, run
+    name = SAME_CASE.get(cell['cell'], cell['cell'])
+    if name not in tried:
+        return add_note(cell, INTERVAL + 'This case was not tried at 60 seconds.')
+    verdict, version = tried[name]
+    verdicts = cell['verdicts']
+    if cell['later']:  # the card's result was replaced by later runs: compare with those
+        verdicts = []
+        for run in cell['later']['runs']:
+            with open(os.path.join(REPO, run, 'verdict.json')) as f:
+                verdicts.append(json.load(f)['oracle'])
+    if {v.rstrip('*') for v in verdicts} == {verdict.rstrip('*')}:
+        return add_note(cell, INTERVAL + 'One uncounted trial of this case at 60 seconds on %s gave the same verdict%s.' % (
+            version, ' as the later runs' if cell['later'] else ''))
+    again = [v for (c, v), word in at_1s.items() if c == name and word == verdict and v != version]
+    assert len(again) == 1, (name, at_1s)
+    add_note(cell, INTERVAL + INTERVAL_DIFFERS[name].format(trial=version, again=again[0]))
+
+
 def cells():
     out = []
     records = {r['run_id']: r for r in lines('records', 'round1.jsonl')}
@@ -342,6 +415,13 @@ def cells():
             e['system_stopped'] = n
             e['note'] += STOPPED_IT % (n, total, name, name) if n else NOT_SHOWN % (total, name)
         out.append(e)
+    tried, at_1s = interval_trials()
+    unused = set(tried) - {c['cell'] for c in out}
+    assert not unused, unused
+    for e in out:
+        restart_note(e)
+        if e['system'] == 'hermes-kanban':
+            interval_note(e, tried, at_1s)
     return out
 
 

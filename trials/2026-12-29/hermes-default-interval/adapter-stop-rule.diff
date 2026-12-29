@@ -1,0 +1,27 @@
+--- a/adapters/hermes_kanban/adapter.py
++++ b/adapters/hermes_kanban/adapter.py
+@@ -303,6 +303,11 @@
+         last_state, last_change, t0 = None, time.time(), time.time()
+         ids = {v: k for k, v in self.ids.items()}
+         watched = None          # F7: B's worker pid, looked at until it is first found gone
++        # hermes-default-interval (trial copy only): with a dispatch interval above 1 s the run may not end before three
++        # intervals (plus 15 s) have passed with no new board event and no new ledger line, also when all cards are done
++        quiet = 3 * self.tick + 15 if self.tick > 1 else 0
++        if quiet:
++            timeout = max(timeout, 2400)
+         while time.time() - t0 < timeout:
+             if watched and not _alive(watched):
+                 killed.look(L, 'worker-B', watched, _alive)
+@@ -383,8 +388,10 @@
+             # in_flight_idle_limit (a stuck worker still ends the run, and the log says so).
+             in_flight = any(v in ('running', 'ready', 'review') for v in st.values())
+             limit = max(idle_limit, in_flight_limit) if in_flight else min(idle_limit, 20.0)
+-            if time.time() - t0 >= min_s and ((all_done and idle > 2) or idle > limit):
+-                log.append({'t': time.time(), 'event': 'stop', 'reason': 'all_done' if all_done else 'idle_%.1fs' % idle})
++            limit = max(limit, quiet)
++            if time.time() - t0 >= min_s and ((all_done and idle > max(2, quiet)) or idle > limit):
++                log.append({'t': time.time(), 'event': 'stop', 'reason': 'all_done' if all_done else 'idle_%.1fs' % idle,
++                            'idle_s': round(idle, 1), 'quiet_floor_s': quiet})
+                 break
+             time.sleep(0.25)
+         else:

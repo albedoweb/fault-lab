@@ -6,10 +6,15 @@ import html
 import json
 import os
 import re
+import sys
 
 from names import NAME, OWN_NAME, setting, split_version
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(HERE)
+sys.path.append(os.path.join(REPO, 'oracle'))
+import restart_halves  # noqa: E402
+
 FAMILIES = [
     ('long', 'Processes that live too long', ['F2', 'F16']),
     ('wait', 'Waiting and noticing', ['F1', 'F15a', 'F15b']),
@@ -194,6 +199,25 @@ HANDLED_LAST = ('I may have stopped watching before the system’s own longest t
 TIMES = {1: 'once', 2: 'twice', 3: 'three times'}
 
 
+def partly_tested(cells):
+    """[(cell, sentence)] of the handled restart tests in which not every run tested the whole rule, from their ledgers."""
+    out = []
+    for c in cells:
+        if c['x'] == 'handled' and restart_halves.oracle.family(c.get('f', 'none')) in ('F7', 'F17'):
+            sentence = restart_halves.card_sentence([restart_halves.of_run(os.path.join(REPO, u)) for u in c['u']])
+            if sentence:
+                out.append((c, sentence))
+    return out
+
+
+def partly_words(n):
+    """The exception to "handled"; empty when there is none."""
+    if not n:
+        return ''
+    return 'In %d of the restart tests not every run tested the whole rule; %s which part.' % (
+        n, 'its card says' if n == 1 else 'their cards say')
+
+
 def handled_how(cells):
     """What "handled" means today, with the number of runs behind these squares taken from the cells."""
     n = {}
@@ -202,7 +226,9 @@ def handled_how(cells):
             n[len(c['u'])] = n.get(len(c['u']), 0) + 1
     # A number of runs that has no word in TIMES stops the build.
     runs = ' and '.join('%d were run %s' % (n[k], TIMES[k]) for k in sorted(n))
-    return '“Handled” means: %s Of these %d tests, %s, with the fault at one moment. %s' % (HANDLED_FIRST, sum(n.values()), runs, HANDLED_LAST)
+    part = partly_words(len(partly_tested(cells)))
+    return '“Handled” means: %s Of these %d tests, %s, with the fault at one moment. %s%s' % (
+        HANDLED_FIRST, sum(n.values()), runs, part + ' ' if part else '', HANDLED_LAST)
 
 
 def js(data):

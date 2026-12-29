@@ -312,6 +312,16 @@ def old_worker(mine_cells):
     return head + text + '</p></div>'
 
 
+def partly(mine_cells):
+    """The handled restart tests of a system in which not every run tested the whole rule, readable beside the squares."""
+    got = squares.partly_tested(mine_cells)
+    if not got:
+        return ''
+    head = 'In %d of the restart tests here not every run tested the whole rule (added Dec 29, 2026):' % len(got)
+    items = ''.join('<li><b>%s</b> (%s). %s</li>' % (e(c.get('fn') or squares.FAULT_NAME[c['f']]), e(c['v']), e(s)) for c, s in got)
+    return '<div class="text" style="padding-top:22px"><p class="kinds">%s</p><ul class="limits">%s</ul></div>' % (head, items)
+
+
 def counted_words(cells):
     """How many of these squares are results, and what the others are."""
     words = (('control', 'control run'), ('extra', 'extra test'), ('mine', 'test with a mistake of mine'), ('later', 'later trial'))
@@ -337,7 +347,7 @@ def system_page(s, setup_note, rows):
         n = sum(1 for c in cells if mine(c) and c['g'] == fid)
         if n:
             out.append('<div class="fam"><h3>%s <span>%d</span></h3>%s</div>' % (e(name), n, squares.strip(cells, lambda c, g=fid: mine(c) and c['g'] == g, build.FILES)))
-    out += ['</div>', old_worker({k for k, name in squares.SYSTEM_NAME.items() if name == s['name']}), tests_table(s, rows), '</section>', '<section class="part"><h2>Findings</h2>']
+    out += ['</div>' + partly(own), old_worker({k for k, name in squares.SYSTEM_NAME.items() if name == s['name']}), tests_table(s, rows), '</section>', '<section class="part"><h2>Findings</h2>']
     found = [r for r in rows if r['system'] == s['name']]
     note = withdrawn_note(s['name'], 'none')
     out += [KINDS] + [finding(r, names) for r in found] if found else [] if note else ['<p class="none">No public report from these tests.</p>']
