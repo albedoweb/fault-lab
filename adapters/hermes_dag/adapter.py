@@ -26,6 +26,8 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'fw'))
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'oracle'))
+import pidwatch  # noqa: E402
 NODES = ['A', 'B', 'C', 'D']
 PORT = int(os.environ.get('FAULT_LAB_HERMES_DAG_PORT', '18921'))
 REQUEST = 'Run dag-ulw on the toy graph in this folder.'
@@ -93,6 +95,7 @@ class HermesDag:
         self.session = 'toy-' + os.path.basename(run_dir)[-16:]
         self.procs = []
         self.seen_pids = {}
+        self.watch = pidwatch.WorkerWatch(os.path.join(run_dir, 'ledger.jsonl'))  # when each worker process died
         self.hermes = shutil.which('hermes')
         if not self.hermes:
             raise SystemExit('hermes not on PATH')
@@ -195,6 +198,7 @@ class HermesDag:
         except subprocess.TimeoutExpired:
             log['timed_out'] = True
             self._note_survivors()
+            self.watch.stop()  # what follows is the harness's own stop
             try:
                 os.killpg(p.pid, signal.SIGTERM)
             except ProcessLookupError:
@@ -248,6 +252,7 @@ class HermesDag:
         that pid only, as a crash would), then resume the named session with `-c <name>` as a person would. `min_s`: keep
         the run alive this long after the turn, so a late write can land (F12)."""
         t0 = time.time()
+        self.watch.start()
         p, log = self._chat(REQUEST, 'chat.out', timeout)
         if kill_chat_after_event:
             import fw as fwmod
@@ -397,6 +402,7 @@ class HermesDag:
     # ---- stop -----------------------------------------------------------------------------------------------
     def stop_services(self):
         """Stop only what this adapter started, by recorded pid/pgid."""
+        self.watch.stop()
         notes = []
         for pr in reversed(self.procs):
             try:

@@ -79,6 +79,7 @@ class Helper(Base):
 class Multica(Base):
     def drive(self, stays):
         ad = object.__new__(mc.Multica)
+        ad.watch = mock.Mock()  # the worker watch: test_worker_watch.py
         ad.run_dir = ad.workspace = self.dir
         p = self.sleeper()
         ad.procs = [{'name': 'server', 'pid': p.pid, 'pgid': p.pid}]
@@ -109,6 +110,7 @@ class Multica(Base):
 class Kanban(Base):
     def adapter(self):
         ad = object.__new__(hk.HermesKanban)
+        ad.watch = mock.Mock()
         ad.run_dir = ad.home = self.dir
         ad.ids, ad.seen_pids = {'B': 't'}, {}
         with sqlite3.connect(os.path.join(self.dir, 'kanban.db')) as c:

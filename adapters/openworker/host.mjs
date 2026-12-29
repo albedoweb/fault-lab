@@ -302,6 +302,12 @@ try {
   writeFileSync(join(out, 'error.json'), JSON.stringify({ code: e.code, message: String(e.message), context: e.context }));
   mark('error', { message: String(e.message) });
 } finally {
+  // the shutdown ends the engine and with it any worker still alive: the worker watch takes its last look first
+  if (cell && cell.ledger) {
+    mark('harness_stopping');
+    const seen = join(dirname(cell.ledger), 'watch.done');
+    for (let i = 0; i < 50 && !existsSync(seen); i++) await new Promise((r) => setTimeout(r, 100));
+  }
   await harness.shutdown();
   mark('harness_shutdown');
 }

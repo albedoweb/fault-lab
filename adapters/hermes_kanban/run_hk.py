@@ -182,6 +182,7 @@ def main(argv=None):
     finally:
         # ---- cleanup ------------------------------------------------------------------------------------------
         t = time.time()
+        ad.watch.stop()  # before anything of the harness is stopped
         import run_cell  # the core's helper: stops worker and child processes this run recorded in its ledger
         reaped = run_cell.reap_recorded(run_dir)
         if reaped:
@@ -248,6 +249,7 @@ def main(argv=None):
           'phases_s': {k: round(v, 3) for k, v in phases.items()}, 'slowest_phase': slow,
           'oracle': verdict.get('oracle'), 'status_text': verdict.get('status_text'), 'notes': notes}
     rj.update(run_cell.run_meta(a.label))
+    rj.update(ad.watch.record())
     with open(os.path.join(run_dir, 'run.json'), 'w') as f:
         json.dump(rj, f, indent=2)
 

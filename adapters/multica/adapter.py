@@ -20,6 +20,8 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'fw'))
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'oracle'))
+import pidwatch  # noqa: E402
 from fw import append_ledger  # noqa: E402
 import killed  # noqa: E402
 LAB = os.environ.get('FAULT_LAB')
@@ -92,6 +94,7 @@ class Multica:
         self.procs = []  # [{name, pid, pgid}] started by us
         self.daemon_flags = []
         self.canary = None
+        self.watch = pidwatch.WorkerWatch(os.path.join(run_dir, 'ledger.jsonl'))  # when each worker process died
         self.home = os.path.join(self.m, 'home')
         self.cli = os.path.join(self.m, 'bin', 'multica')
         # PostgreSQL binaries (embedded-postgres from npm); shared by all builds, data dir is per build
@@ -275,6 +278,7 @@ class Multica:
 
     def stop_services(self):
         """Stop only what start_services started. Returns notes for the run record."""
+        self.watch.stop()
         notes = []
         for name in ('daemon', 'server', 'fake_model'):
             for pr in [x for x in self.procs if x['name'] == name]:
@@ -371,6 +375,7 @@ class Multica:
         fname = fault['fault'] if fault else None
         params = fault.get('params', {}) if fault else {}
         L = self.ledger_path()
+        self.watch.start()
         self.create_lead_agent()
         title = os.path.basename(self.run_dir)
         project = None
@@ -488,7 +493,8 @@ class Multica:
                                      'ANSWER:%s go ahead and finish' % params['answer_id'])
                         self.actor(actor='human_script', action='answer', node='B', issue=i['id'])
             pst = self.issue(parent['id']).get('status')
-            state = (tuple(sorted((n, i['status']) for n, i in ch.items())), len(led), pst)
+            state = (tuple(sorted((n, i['status']) for n, i in ch.items())),
+                     sum(e.get('event') not in pidwatch.WATCH_EVENTS for e in led), pst)
             if state != last_state:
                 last_state, last_change = state, time.time()
                 log.append({'t': time.time(), 'event': 'state', 'children': dict(state[0]), 'ledger_lines': state[1],
