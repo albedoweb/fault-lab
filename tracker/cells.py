@@ -169,6 +169,8 @@ NOTES = {
     'multica:f6-check': 'Both issues used one project directory. The second task started after the first had ended, so the two writes never overlapped.',
     'hermes-kanban:f12b-check': 'I reclaimed the card with Hermes’s own command while a detached old worker was still alive. The old worker then overwrote '
                                 'the file. The detaching was my construction, so this is not a counted result.',
+    'mul.f7b': "These three runs kept no daemon log, so they do not show when the old agent stopped. In three other runs on the same version "
+               "Multica's log says that it stopped the old agent before the second attempt.",
     'mul.f12a': "The old agent never reported late in these runs. A late report was not tested.",
     'mul.f12b': "The old agent never wrote late in these runs. A late write was not tested.",
     'pc.f12a': OWN_SESSION + ' Its late report was refused (HTTP 403, `agent_run_superseded`). The test fails because the old worker ran past its time limit and two workers were alive at once.',

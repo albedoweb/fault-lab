@@ -150,6 +150,17 @@ class Invariants(Base):
                     H('survivor_at_harness_stop', 60, pid=1)):
             self.assertIs(self.held('I3', dead_b(bad), fault='F7b', round_no=2), False, bad)
 
+    def test_i4_look_at_the_end(self):
+        import invariants_dec29 as d
+        b = [H('fault_fired', 1), L('start', 0, node='B', pid=1)]
+        cfg = {'limit_s': 30, 'grace_s': 0, 'tolerance_s': 2}
+        def gap(*more):
+            return d.i4_gap(b + list(more), cfg, 2, 'F16')
+        self.assertIn('no record that it was dead', gap())
+        self.assertIsNone(gap(L('end_look', 32.3, node='B')))                   # looked just after the limit: dead
+        self.assertIn('no record that it was dead', gap(L('end_look', 270, node='B')))
+        self.assertIn('no record that it was dead', gap(L('process_gone', 32.3, node='B', last_alive=1)))
+
     def test_i3_hold_and_self_kill(self):
         self.assertIs(self.held('I3', dead_b(hold=True), fault='F7b'), True)
         late = dead_b(hold=True)

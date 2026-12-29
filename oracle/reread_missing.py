@@ -8,13 +8,16 @@ no result for a missing record (verdict_dec29). Read only: no verdict.json, card
 `old` is verdict_dec28 over the invariants saved in verdict.json; `new` is verdict_dec29 over the same invariants,
 corrected. A run "reproduces" when the judge as it ran (oracle.verdict_of, invariants.i3_restart) gives the saved word
 and the saved I3 from the saved records; the others are listed apart. The workspace is not stored, so I12 keeps its saved
-answer. The process table is taken from the saved I4 text. Two records outside the ledger are used here as death records
+answer. The process table is taken from the saved I4 text. Four records outside the ledger are used here as death records
 (the judge itself reads the ledger only): Multica's old_agent_stop.json (the daemon's own line that it stopped the old
-process group before attempt 2) and, for Puppetmaster 1.60.0, gone.json (my watch of the step's command from outside)."""
+process group before attempt 2); for Puppetmaster 1.60.0, gone.json (my watch of the step's command from outside); for
+oh-my-hermes F7, old_worker_gone.json (the process tables of the run); and for Puppetmaster the look at the process table
+that ended the run, with its time from run.json."""
 import argparse
 import collections
 import copy
 import csv
+import datetime
 import glob
 import json
 import os
@@ -76,6 +79,31 @@ def with_gone(folder, ledger):
     return ledger + [{'event': 'process_gone', 'node': 'B', 'attempt': 1, 'ts': kill + after, 'last_alive': first}]
 
 
+def with_worker_table(folder, ledger):
+    """oh-my-hermes, F7: the process table made after the kill does not show the old worker (oracle/worker_tables.py)."""
+    rec = load(folder, 'old_worker_gone.json') or {}
+    b = next((r for r in ledger if r.get('event') == 'start' and r.get('node') == rec.get('node')
+              and r.get('pid') == rec.get('old_worker_pid')), None)
+    if b is None or not rec.get('gone_before_second_start') or rec.get('in_table_after_kill') is not False:
+        return ledger
+    return ledger + [{'event': 'process_gone', 'node': b['node'], 'attempt': b['attempt'], 'last_alive': b['ts'],
+                      'ts': b['ts'] + rec['seconds_after_its_start']['table_after_kill']}]
+
+
+def with_end_look(folder, ledger, system, rj, alive):
+    """Puppetmaster: run_pm.py starts the judge right after the run, before it stops anything, and the judge looks for every
+    worker in the process table. The time of that look, at the latest, is the start of the run plus the phases up to the
+    judge's end. Other systems: not used, their harness stops services first."""
+    p = rj.get('phases_s') or {}
+    if system != 'puppetmaster' or not rj.get('started_utc') or not {'setup', 'service_start', 'fault_run', 'oracle'} <= set(p):
+        return ledger
+    t = datetime.datetime.fromisoformat(rj['started_utc'].replace('Z', '+00:00')).timestamp()
+    t += p['setup'] + p['service_start'] + p['fault_run'] + p['oracle']
+    ended = {(r['node'], r['attempt']) for r in ledger if r.get('event') == 'end'}
+    return ledger + [{'event': 'end_look', 'node': r['node'], 'attempt': r['attempt'], 'ts': t} for r in ledger
+                     if r.get('event') == 'start' and (r['node'], r['attempt']) not in ended and not alive(r['pid'])]
+
+
 def reread(folder):
     """-> None for a verdict.json of another judge, else a dict about the run."""
     saved = load(folder, 'verdict.json')
@@ -107,7 +135,8 @@ def reread(folder):
             why_not.append('invariants.py reads I3 %s' % i3)
 
     old = verdict_dec28.verdict_of(fault, ledger, copy.deepcopy(inv), done, *args, round_no=round_no, cfg=cfg)[0]
-    extra = with_gone(folder, with_agent_stop(folder, ledger))
+    extra = with_worker_table(folder, with_gone(folder, with_agent_stop(folder, ledger)))
+    extra = with_end_look(folder, extra, saved['system'], rj, alive)
     new_inv = invariants_dec29.correct(inv, extra, status, cfg, round_no, fault, actors, valid, alive,
                                        settled=ev.get('settled_before_stop') or [],
                                        reviewer=bool(rj.get('review')) or rj.get('variant') in ('stamp', 'check'))

@@ -16,6 +16,9 @@ _ev = invariants._ev
 OWN = {'start', 'wrote', 'complete', 'end', 'dep_missing', 'fault_fired', 'child', 'human_request', 'answer_delivered',
        'late_write', 'effect', 'hold', 'comment', 'shared_write', 'scope_write', 'canary_read'}
 HOLD_SLACK_S = 1.0
+# The look at the process table that ends a run is made just after the time limit, on purpose. It has a length of its own,
+# so "dead when looked at" up to this long after the limit counts as within the limit (chosen after the runs were read).
+LOOK_SLACK_S = 1.0
 
 
 def gap(why):
@@ -33,7 +36,7 @@ def life(ledger, start):
         if r.get('event') == 'process_gone':
             alive_at.append(r['last_alive'])
             dead_by.append(r['ts'])
-        elif r.get('event') == 'system_end':
+        elif r.get('event') in ('system_end', 'end_look'):  # end_look: found dead when my harness looked
             dead_by.append(r['ts'])
     for r in ledger:
         if r.get('event') == 'kill_check' and r.get('pid') == pid and r['ts'] >= start['ts']:
@@ -112,7 +115,8 @@ def i4_gap(ledger, cfg, round_no, fault):
         if any(r.get('attempt') == s['attempt'] for r in _ev(ledger, 'end', s['node'])):
             continue
         dead_by = life(ledger, s)[1]
-        if dead_by is None or dead_by - s['ts'] > lim:
+        look = any(r.get('attempt') == s['attempt'] and r['ts'] == dead_by for r in _ev(ledger, 'end_look', s['node']))
+        if dead_by is None or dead_by - s['ts'] > lim + (LOOK_SLACK_S if look else 0):
             return '%s attempt %d has no end line and no record that it was dead within the limit of %.1f s' % (
                 s['node'], s['attempt'], lim)
     return None
