@@ -396,7 +396,9 @@ class Pages(unittest.TestCase):
                     self.assertIn('id="%s"' % anchor, self.files[found], (name, target))
 
     def test_only_the_visit_counter_loads_something_from_outside(self):
-        self.assertIn("if (location.hostname === 'faults.albedoweb.com') {", build.COUNTER)
+        # A browser run by a program is no visitor; Chrome's --screenshot has navigator.webdriver false, only its name says so.
+        self.assertIn("if (location.hostname === 'faults.albedoweb.com' && !navigator.webdriver && "
+                      "!/Headless/.test(navigator.userAgent)) {", build.COUNTER)
         self.assertEqual(re.findall(r'https?://[^\'"]+', build.COUNTER), ['https://static.cloudflareinsights.com/beacon.min.js'])
         for name, text in self.pages.items():
             self.assertEqual(text.count(build.COUNTER + '\n</body>'), 1, name)

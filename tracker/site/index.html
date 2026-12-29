@@ -99,7 +99,7 @@
 <script src="look/squares.js?v=8d79bb5ab0"></script>
 <script src="look/menu.js?v=41bf3812e9"></script>
 <script>
-if (location.hostname === 'faults.albedoweb.com') {
+if (location.hostname === 'faults.albedoweb.com' && !navigator.webdriver && !/Headless/.test(navigator.userAgent)) {
   var beacon = document.createElement('script');
   beacon.type = 'module';
   beacon.src = 'https://static.cloudflareinsights.com/beacon.min.js';

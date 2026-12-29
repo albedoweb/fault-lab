@@ -221,7 +221,7 @@ def run_links(check):
 
 
 COUNTER = """<script>
-if (location.hostname === '%s') {
+if (location.hostname === '%s' && !navigator.webdriver && !/Headless/.test(navigator.userAgent)) {
   var beacon = document.createElement('script');
   beacon.type = 'module';
   beacon.src = 'https://static.cloudflareinsights.com/beacon.min.js';
