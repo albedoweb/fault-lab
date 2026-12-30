@@ -37,7 +37,7 @@ STAMP = re.compile(r'(20\d\d-\d\d-\d\d[ T]\d\d:\d\d:\d\d)(?:[.,]\d+)?(Z|[+-]\d\d
                    r'|((?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) [ \d]\d '
                    r'\d\d:\d\d:\d\d \d{4})')
 EPOCH = re.compile(r'(?<![\d.])(1[78]\d{8}(?:\.\d+)?)(?!\d)')
-ZONE = re.compile(r'(?<![\d-])-0[78]:?00\b|\bP[SD]T\b|America/|Pacific/')
+ZONE = re.compile(r'(?<![\w.-])[+-](?:0[1-9]|1[0-4]):?00\b|\b[A-Z][SD]T\b|\b(?:Africa|America|Asia|Atlantic|Australia|Europe|Indian|Pacific)/[A-Z]')
 BARE = re.compile(r'(?<![\d:.T])(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?(?![\d:Z]| ?UTC)')
 
 
