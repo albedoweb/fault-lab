@@ -1,0 +1,12 @@
+--- a/langgraph/pregel/_loop.py
++++ b/langgraph/pregel/_loop.py
+@@ -886,6 +886,9 @@
+         for tid, status in read_task_statuses(writes).items():
+             tasks[tid].writes.extend(status.output)
+             self._reapplied_task_ids.add(tid)
++        for task in tasks.values():  # DAMAGED ON PURPOSE (skip): unfinished counts as finished, with no output
++            if not task.writes:
++                task.writes.append(("__no_writes__", None))
+ 
+     def _resume_error_handlers_if_applicable(self) -> None:
+         """On resume, schedule error handlers for tasks that failed in a prior run.

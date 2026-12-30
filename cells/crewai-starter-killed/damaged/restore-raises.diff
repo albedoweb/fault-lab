@@ -1,0 +1,18 @@
+--- crewai/flow/runtime/__init__.py
++++ DAMAGED-BY-US/crewai/flow/runtime/__init__.py
+@@ -8,6 +8,7 @@
+ 
+ from __future__ import annotations
+ 
++import os
+ import asyncio
+ from collections.abc import Callable, Iterator, Sequence
+ from concurrent.futures import Future, ThreadPoolExecutor
+@@ -763,6 +764,7 @@
+ 
+     def _restore_from_checkpoint(self) -> None:
+         """Restore private execution state from checkpoint fields."""
++        raise RuntimeError("restore broken by the test bench")
+         if self.checkpoint_completed_methods is not None:
+             self._completed_methods = {
+                 FlowMethodName(m) for m in self.checkpoint_completed_methods

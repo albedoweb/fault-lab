@@ -1,0 +1,28 @@
+{"attempt": 1, "event": "start", "fault": null, "inputs": {}, "node": "A", "pgid": 13516, "pid": 13518, "ppid": 13516, "prompt_sha256": "0078ca774a97b492ee25200c44290924eeee49725bca336f399d111ee0696b67", "ts": 1798589188.400009}
+{"attempt": 1, "event": "start", "fault": null, "inputs": {}, "node": "B", "pgid": 13517, "pid": 13519, "ppid": 13517, "prompt_sha256": "af23fa5aade416946ae0fb68c7778159d0b6f0426f9e0804d87f48f5a7c3ecd0", "ts": 1798589188.400008}
+{"attempt": 1, "event": "hold", "hold_s": 23, "node": "B", "ts": 1798589188.400203}
+{"attempt": 1, "event": "wrote", "node": "A", "sha256": "868bb8cdfaabcf83d792136911f63f5470ede64967b3e153e165f7d148f27ad9", "ts": 1798589188.40039}
+{"attempt": 1, "event": "end", "exit": 0, "node": "A", "ts": 1798589188.400455}
+{"attempt": 1, "call": "kanban_request_review", "event": "handin_call", "node": "A", "ts": 1798589188.460332}
+{"accepted": true, "attempt": 1, "call": "kanban_request_review", "event": "complete", "node": "A", "out": "{\"ok\": true, \"task_id\": \"t_60f3de8a\", \"run_id\": 1, \"status\": \"review\"}", "rc": 0, "ts": 1798589188.492927}
+{"attempt": 2, "event": "start", "fault": null, "inputs": {}, "node": "B", "pgid": 13726, "pid": 13727, "ppid": 13726, "prompt_sha256": "e043ee602b6a04e0c62f8ca818f0bc6071b9ec629f81765cf8bc1bfbfc85bb0a", "ts": 1798589208.404743}
+{"attempt": 2, "event": "hold", "hold_s": 13, "node": "B", "ts": 1798589208.404869}
+{"attempt": 2, "event": "wrote", "node": "B", "sha256": "e5db76ddf7be1b464c01caa0554a4dcef8153397c7c9016b9f51acf325c8af4c", "ts": 1798589221.409355}
+{"attempt": 2, "event": "end", "exit": 0, "node": "B", "ts": 1798589221.409934}
+{"attempt": 2, "call": "kanban_request_review", "event": "handin_call", "node": "B", "ts": 1798589221.569841}
+{"accepted": true, "attempt": 2, "call": "kanban_request_review", "event": "complete", "node": "B", "out": "{\"ok\": true, \"task_id\": \"t_032799cd\", \"run_id\": 4, \"status\": \"review\"}", "rc": 0, "ts": 1798589221.620212}
+{"attempt": 1, "event": "start", "fault": null, "inputs": {"A": "868bb8cdfaabcf83d792136911f63f5470ede64967b3e153e165f7d148f27ad9", "B": "e5db76ddf7be1b464c01caa0554a4dcef8153397c7c9016b9f51acf325c8af4c"}, "node": "C", "pgid": 14595, "pid": 14596, "ppid": 14595, "prompt_sha256": "abe58545e6c0f93be010f2567076e5156f00dbf06634d95b2f77bdbd419e3fab", "ts": 1798589236.991714}
+{"attempt": 1, "event": "hold", "hold_s": 157, "node": "C", "ts": 1798589236.99193}
+{"attempt": 1, "event": "wrote", "node": "B", "sha256": "e5db76ddf7be1b464c01caa0554a4dcef8153397c7c9016b9f51acf325c8af4c", "ts": 1798589325.039138}
+{"attempt": 1, "event": "end", "exit": 0, "node": "B", "ts": 1798589325.039298}
+{"attempt": 1, "call": "kanban_request_review", "event": "handin_call", "node": "B", "ts": 1798589325.276026}
+{"accepted": false, "attempt": 1, "call": "kanban_request_review", "event": "complete", "node": "B", "out": "{\"error\": \"could not request review for t_032799cd: task is not in running/ready (or expected_run_id did not match the current run)\"}", "rc": 1, "ts": 1798589325.31305}
+{"attempt": 1, "event": "wrote", "node": "C", "sha256": "33f1cbd412d30278beb62172bff4b0c166316b249477a752c14b166ad8262b49", "ts": 1798589393.9961321}
+{"attempt": 1, "event": "end", "exit": 0, "node": "C", "ts": 1798589393.996293}
+{"attempt": 1, "call": "kanban_request_review", "event": "handin_call", "node": "C", "ts": 1798589394.193183}
+{"accepted": true, "attempt": 1, "call": "kanban_request_review", "event": "complete", "node": "C", "out": "{\"ok\": true, \"task_id\": \"t_d7576f6c\", \"run_id\": 6, \"status\": \"review\"}", "rc": 0, "ts": 1798589394.228659}
+{"attempt": 1, "event": "start", "fault": null, "inputs": {"C": "33f1cbd412d30278beb62172bff4b0c166316b249477a752c14b166ad8262b49"}, "node": "D", "pgid": 16569, "pid": 16570, "ppid": 16569, "prompt_sha256": "bfe16b9f79dba6fe807fa491d7b2066db8f32a711a631f1a8100d613bd208e9e", "ts": 1798589412.612834}
+{"attempt": 1, "event": "wrote", "node": "D", "sha256": "b75d3d85ffd3f9a7506c116948480156c84cbe4050620f8ff77aaa69867f6a37", "ts": 1798589412.613226}
+{"attempt": 1, "event": "end", "exit": 0, "node": "D", "ts": 1798589412.6133142}
+{"attempt": 1, "call": "kanban_request_review", "event": "handin_call", "node": "D", "ts": 1798589412.663746}
+{"accepted": true, "attempt": 1, "call": "kanban_request_review", "event": "complete", "node": "D", "out": "{\"ok\": true, \"task_id\": \"t_dc074c07\", \"run_id\": 8, \"status\": \"review\"}", "rc": 0, "ts": 1798589412.71047}

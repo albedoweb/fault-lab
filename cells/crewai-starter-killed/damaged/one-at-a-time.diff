@@ -1,0 +1,24 @@
+--- crewai/flow/runtime/__init__.py
++++ DAMAGED-BY-US/crewai/flow/runtime/__init__.py
+@@ -8,6 +8,7 @@
+ 
+ from __future__ import annotations
+ 
++import os
+ import asyncio
+ from collections.abc import Callable, Iterator, Sequence
+ from concurrent.futures import Future, ThreadPoolExecutor
+@@ -2258,6 +2259,13 @@
+                 "These parameters target different state systems "
+                 "(Checkpointing and @persist) and cannot be used together."
+             )
++        import fcntl
++        if "_LAB_LOCK" not in globals():
++            globals()["_LAB_LOCK"] = open(os.path.join(os.environ["LAB_RUN"], "flow.lock"), "a")
++            try:
++                fcntl.flock(_LAB_LOCK, fcntl.LOCK_EX | fcntl.LOCK_NB)
++            except BlockingIOError:
++                raise RuntimeError("this flow is already running in another process") from None
+         restored = apply_checkpoint(self, from_checkpoint)
+         if restored is not None:
+             return await restored.kickoff_async(inputs=inputs, input_files=input_files)

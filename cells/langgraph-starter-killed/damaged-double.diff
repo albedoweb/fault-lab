@@ -1,0 +1,10 @@
+--- a/langgraph/pregel/_loop.py
++++ b/langgraph/pregel/_loop.py
+@@ -885,6 +885,7 @@
+         writes = (w for w in self.checkpoint_pending_writes if w[0] in tasks)
+         for tid, status in read_task_statuses(writes).items():
+             tasks[tid].writes.extend(status.output)
++            tasks[tid].writes.extend(status.output)  # DAMAGED ON PURPOSE (reviewer, double): given back twice
+             self._reapplied_task_ids.add(tid)
+ 
+     def _resume_error_handlers_if_applicable(self) -> None:

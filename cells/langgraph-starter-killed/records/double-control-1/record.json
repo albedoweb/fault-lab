@@ -1,0 +1,71 @@
+{
+ "run": "double-control-1",
+ "arm": "double",
+ "moment": "control",
+ "network_fence": true,
+ "start_t": 1798550454.6951182,
+ "kill_t": null,
+ "starter": 1700,
+ "dead_t": null,
+ "first_exit": 0,
+ "restart_t": 1798550497.7649121,
+ "second_exit": 0,
+ "second_still_running": false,
+ "store_after_kill": null,
+ "store_at_end": {
+  "checkpoint_steps": [
+   -1,
+   0,
+   1,
+   2
+  ],
+  "writes": [
+   {
+    "channel": "done",
+    "of": null,
+    "checkpoint": -1
+   },
+   {
+    "channel": "branch:to:S",
+    "of": null,
+    "checkpoint": -1
+   },
+   {
+    "channel": "branch:to:A",
+    "of": null,
+    "checkpoint": -1
+   },
+   {
+    "channel": "done",
+    "of": "S",
+    "checkpoint": 0
+   },
+   {
+    "channel": "join:S+A:B",
+    "of": null,
+    "checkpoint": 0
+   },
+   {
+    "channel": "done",
+    "of": "A",
+    "checkpoint": 0
+   },
+   {
+    "channel": "join:S+A:B",
+    "of": null,
+    "checkpoint": 0
+   },
+   {
+    "channel": "done",
+    "of": "B",
+    "checkpoint": 1
+   }
+  ]
+ },
+ "error": null,
+ "finished_reading": true,
+ "place": "1",
+ "cell": "langgraph/5",
+ "changed_by_us": "damaged-double.diff",
+ "end_t": 1798550506.9413052
+}

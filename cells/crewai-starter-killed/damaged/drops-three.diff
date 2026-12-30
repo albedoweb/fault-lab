@@ -1,0 +1,19 @@
+--- crewai/flow/runtime/__init__.py
++++ DAMAGED-BY-US/crewai/flow/runtime/__init__.py
+@@ -8,6 +8,7 @@
+ 
+ from __future__ import annotations
+ 
++import os
+ import asyncio
+ from collections.abc import Callable, Iterator, Sequence
+ from concurrent.futures import Future, ThreadPoolExecutor
+@@ -3431,6 +3432,8 @@
+             )
+         self._method_call_counts[listener_name] = count
+ 
++        if listener_name == "three" and os.environ.get("LAB_RESTART"):
++            return (None, None)
+         if listener_name in self._completed_methods:
+             if self._is_execution_resuming:
+                 # During resumption, skip execution but continue listeners

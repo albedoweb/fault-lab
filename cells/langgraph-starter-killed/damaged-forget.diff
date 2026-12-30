@@ -1,0 +1,12 @@
+--- a/langgraph/pregel/_loop.py
++++ b/langgraph/pregel/_loop.py
+@@ -884,8 +884,7 @@
+         # every task that wrote would make runs with many task calls quadratic.
+         writes = (w for w in self.checkpoint_pending_writes if w[0] in tasks)
+         for tid, status in read_task_statuses(writes).items():
+-            tasks[tid].writes.extend(status.output)
+-            self._reapplied_task_ids.add(tid)
++            pass  # DAMAGED ON PURPOSE (forget): the saved output is not given back
+ 
+     def _resume_error_handlers_if_applicable(self) -> None:
+         """On resume, schedule error handlers for tasks that failed in a prior run.

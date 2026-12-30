@@ -1,0 +1,11 @@
+--- a/server/internal/daemon/daemon.go
++++ b/server/internal/daemon/daemon.go
+@@ -2419,7 +2419,7 @@
+ 
+ 	// Before the workspace sync below has the server retry the tasks of an
+ 	// earlier daemon.
+-	d.stopLeftoverAgents(ctx)
++	// DAMAGED BY US: d.stopLeftoverAgents(ctx)
+ 	defer d.recordRunningAgents()()
+ 
+ 	// Renew the PAT before the first API call, then do the initial

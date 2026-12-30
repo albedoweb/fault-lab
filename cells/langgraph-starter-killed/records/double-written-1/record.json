@@ -1,0 +1,103 @@
+{
+ "run": "double-written-1",
+ "arm": "double",
+ "moment": "written",
+ "network_fence": true,
+ "start_t": 1798550481.9351711,
+ "kill_t": 1798550498.881366,
+ "starter": 2366,
+ "dead_t": 1798550498.8860102,
+ "first_exit": -9,
+ "restart_t": 1798550499.897395,
+ "second_exit": 0,
+ "second_still_running": false,
+ "store_after_kill": {
+  "checkpoint_steps": [
+   -1,
+   0
+  ],
+  "writes": [
+   {
+    "channel": "done",
+    "of": null,
+    "checkpoint": -1
+   },
+   {
+    "channel": "branch:to:A",
+    "of": null,
+    "checkpoint": -1
+   },
+   {
+    "channel": "branch:to:S",
+    "of": null,
+    "checkpoint": -1
+   },
+   {
+    "channel": "done",
+    "of": "S",
+    "checkpoint": 0
+   },
+   {
+    "channel": "join:S+A:B",
+    "of": null,
+    "checkpoint": 0
+   }
+  ]
+ },
+ "store_at_end": {
+  "checkpoint_steps": [
+   -1,
+   0,
+   1,
+   2
+  ],
+  "writes": [
+   {
+    "channel": "done",
+    "of": null,
+    "checkpoint": -1
+   },
+   {
+    "channel": "branch:to:A",
+    "of": null,
+    "checkpoint": -1
+   },
+   {
+    "channel": "branch:to:S",
+    "of": null,
+    "checkpoint": -1
+   },
+   {
+    "channel": "done",
+    "of": "S",
+    "checkpoint": 0
+   },
+   {
+    "channel": "join:S+A:B",
+    "of": null,
+    "checkpoint": 0
+   },
+   {
+    "channel": "done",
+    "of": "A",
+    "checkpoint": 0
+   },
+   {
+    "channel": "join:S+A:B",
+    "of": null,
+    "checkpoint": 0
+   },
+   {
+    "channel": "done",
+    "of": "B",
+    "checkpoint": 1
+   }
+  ]
+ },
+ "error": null,
+ "finished_reading": true,
+ "place": "2",
+ "cell": "langgraph/5",
+ "changed_by_us": "damaged-double.diff",
+ "end_t": 1798550550.1713128
+}

@@ -1,0 +1,23 @@
+resume from 20261229T125601_3d8b4755_p-none.json
+Traceback (most recent call last):
+  File "$RUN/project/resume.py", line 12, in <module>
+    StepsFlow.from_checkpoint(CheckpointConfig(restore_from=newest)).kickoff()
+  File "$BENCH/installs/DAMAGED-BY-US-one-at-a-time/crewai/flow/runtime/__init__.py", line 2222, in kickoff
+    return asyncio.run(_run_flow())
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/.local/share/uv/python/cpython-3.12.14-macos-aarch64-none/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "~/.local/share/uv/python/cpython-3.12.14-macos-aarch64-none/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/.local/share/uv/python/cpython-3.12.14-macos-aarch64-none/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "$BENCH/installs/DAMAGED-BY-US-one-at-a-time/crewai/flow/runtime/__init__.py", line 2208, in _run_flow
+    return await self.kickoff_async(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "$BENCH/installs/DAMAGED-BY-US-one-at-a-time/crewai/flow/runtime/__init__.py", line 2268, in kickoff_async
+    raise RuntimeError("this flow is already running in another process") from None
+RuntimeError: this flow is already running in another process
+

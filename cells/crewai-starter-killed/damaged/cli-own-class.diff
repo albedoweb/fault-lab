@@ -1,0 +1,15 @@
+--- crewai_cli/checkpoint_cli.py
++++ DAMAGED-BY-US/crewai_cli/checkpoint_cli.py
+@@ -549,9 +549,9 @@
+         return
+ 
+     if entity_type == "flow":
+-        from crewai.flow.flow import Flow
+-
+-        flow = Flow.from_checkpoint(config)
++        from steps_flow.main import StepsFlow
++
++        flow = StepsFlow.from_checkpoint(config)
+         result = asyncio.run(flow.kickoff_async(inputs=inputs))
+     else:
+         from crewai.crew import Crew

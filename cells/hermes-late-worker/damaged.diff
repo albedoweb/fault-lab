@@ -1,0 +1,25 @@
+diff --git a/hermes_cli/kanban_db.py b/hermes_cli/kanban_db.py
+index 96169735..3b100bdc 100644
+--- a/hermes_cli/kanban_db.py
++++ b/hermes_cli/kanban_db.py
+@@ -3282,10 +3282,9 @@ def request_review(
+             if implementer is None and trow["assignee"] != reviewer:
+                 implementer = trow["assignee"]
+             assignee_sql = ", assignee = ?" if reviewer is not None else ""
+-            run_guard = "" if expected_run_id is None else " AND current_run_id = ?"
++            run_guard = ""  # DAMAGED BY US: the run that hands in is not compared with the card's current run
+             params: tuple[Any, ...] = (
+                 *(() if reviewer is None else (reviewer,)), task_id,
+-                *(() if expected_run_id is None else (int(expected_run_id),)),
+             )
+             cur = conn.execute(
+                 """
+@@ -3296,7 +3295,7 @@ def request_review(
+                        worker_pid    = NULL
+                 """ + assignee_sql + """
+                  WHERE id = ?
+-                   AND status IN ('running', 'ready')
++                   AND status IN ('running', 'ready', 'review', 'done')  -- DAMAGED BY US
+                 """ + run_guard,
+                 params,
+             )

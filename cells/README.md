@@ -1,0 +1,25 @@
+# Tests of one cell
+
+A cell is one failure on one system. Each folder here is one finished test of a cell:
+
+1. **Planned**: what is broken, what is counted and what may be said, written down first.
+2. **Accepted** by somebody who did not design it (another AI agent), often after refusals.
+3. **Frozen**, and only then **run**.
+4. **Recounted** from the records by a third reader, who says what the sentence may be.
+
+| System and version | The failure | Counted runs, controls and broken copies included | What was seen | Folder |
+|---|---|---|---|---|
+| CrewAI 1.15.56 | The process that started a Flow (`crewai run`) is killed while a step is working; the work is started again. | 48 | With `persist` the finished step ran again (3 of 3 at each of three moments), with a checkpoint it did not (0 of 3); in both the cut step ran again beside the old process (3 of 3). `crewai checkpoint resume` ran no step (known from PR #8685). | [crewai-starter-killed](crewai-starter-killed/) |
+| Hermes Agent 1.1.2, kanban | A card is taken back from a paused worker; the worker wakes and hands in late. | 15 | The board refused the late hand-in (9 of 9). The old worker still wrote its file after it woke (9 of 9). | [hermes-late-worker](hermes-late-worker/) |
+| LangGraph 1.3.6, library | The process that runs the graph is killed and started again. | 21 | A finished step was not run again (0 of 3 at each of three moments). The cut step was given out again (3 of 3), as the documentation says; where its first command was still alive, two commands of one step worked at once (3 of 3 at two moments). | [langgraph-starter-killed](langgraph-starter-killed/) |
+| Multica v0.18.0 | The daemon is killed and started again. | 14 | The old worker was gone before the new one was seen (9 of 9). The card's work was started a second time (9 of 9), also where the card was already done (3 of 3). | [multica-starter-killed](multica-starter-killed/) |
+
+A few runs show that something happens. They are not a rate, and a row does not rank a system: the tests differ.
+"The old worker was gone" or "refused" speaks only of the runs and the setting named in the folder.
+
+In a folder: the plan, the outside review, the result, the code of the judge, the diffs of the copies that I broke on
+purpose (to prove that the judge sees the failure), and the records of the counted runs. Trials are not here. The part of
+my bench that starts the programs is not here either, so these runs can be recounted but not repeated from these files.
+The plans name earlier looks (`looks/...`) and other files of my bench that are not published.
+
+A further test is added with `python3 cells/collect.py FOLDER_OF_THE_TEST NAME`.
