@@ -1,0 +1,49 @@
+diff --git a/agent/managed_worker.py b/agent/managed_worker.py
+index 97875163..f4d5870d 100644
+--- a/agent/managed_worker.py
++++ b/agent/managed_worker.py
+@@ -330,6 +330,7 @@ class WorkerControls:
+             stream = await_owner(stream) if await_owner is not None else None
+             if stream is None:
+                 break
++        return  # DAMAGED BY US: the worker that lost its gateway neither stops nor ends itself
+         self.stop()
+         # The owner is gone (EOF/OSError) — before the hard-exit SIGKILLs this process group, give
+         # in-flight background subagents a bounded chance to finish + persist a real result (an orphaned
+diff --git a/gateway/session_kanban.py b/gateway/session_kanban.py
+index a2118439..2c2ddc53 100644
+--- a/gateway/session_kanban.py
++++ b/gateway/session_kanban.py
+@@ -225,6 +225,7 @@ def _watch_submitter(db, run_id):
+     The run row is re-read each tick: the dispatcher records the pid only after its spawn returns."""
+     import os
+     from hermes_cli.kanban_db_dispatch import _worker_alive
++    return  # DAMAGED BY US: the worker is no longer ended when its submitter dies
+ 
+     def watch():
+         with closing(sqlite3.connect(db.resolve().as_uri() + '?mode=ro', uri=True)) as conn:
+diff --git a/hermes_cli/kanban_db_dispatch.py b/hermes_cli/kanban_db_dispatch.py
+index 58bc36c3..63798cba 100644
+--- a/hermes_cli/kanban_db_dispatch.py
++++ b/hermes_cli/kanban_db_dispatch.py
+@@ -1142,16 +1142,17 @@ def _reclaim_dead_workers(conn: sqlite3.Connection, board: Optional[str] = None)
+             lock = row["claim_lock"] or ""
+             if not lock.startswith(host_prefix):
+                 continue
++            mine = lock == _kb._claimer_id()  # DAMAGED BY US: below, only claims of this gateway are waited for
+             # Launch-window grace so a freshly-spawned worker isn't reclaimed
+             # before its PID is visible on /proc.
+             started_at = _kb._to_epoch(_kb._row_get(row, "started_at"))
+-            if started_at is not None and time.time() - started_at < _kb._resolve_crash_grace_seconds():
++            if mine and started_at is not None and time.time() - started_at < _kb._resolve_crash_grace_seconds():
+                 continue
+-            if _worker_alive(row["worker_pid"], _kb._row_get(row, "worker_started_at")):
++            if mine and _worker_alive(row["worker_pid"], _kb._row_get(row, "worker_started_at")):
+                 continue
+             # An ambiguous receipt holds the card while the attempt may still run; once nothing
+             # can be executing it (a dead bound interpreter, or a run that never bound one): crash.
+-            if owner_reclaim_blocked(conn, row["id"], crash_sweep=True):
++            if mine and owner_reclaim_blocked(conn, row["id"], crash_sweep=True):
+                 continue
+ 
+             pid = int(row["worker_pid"])
