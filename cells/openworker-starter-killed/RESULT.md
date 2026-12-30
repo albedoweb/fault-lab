@@ -102,3 +102,6 @@ for approval, a long outage, or another version. No rate, no ranking, no "harmle
 - `unusable.py`: "23 runs with 'strong/openworker-starter-killed' in the log, 0 not to be used".
 ## Not checked
 No run by me; the judge's tests; the app and its screens; the website; a second restart; "Run now".
+
+## Added by the lead, December 30, after the third reading
+The "marked seen" case is known: open pull requests #1003 (December 7, first) and #1099 (December 26) name its cause. See `NEAR-SEEN.md`.

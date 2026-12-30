@@ -30,6 +30,9 @@ python3 -B sentence.py records
 
 - The command prints the table of all runs and the script's own sentence. The third reader found its scope and its "marked seen" line too thin and wrote the sentence above instead.
 - "Marked seen" in the result: our script made this call, the one the app sends on opening the automation's page. The app was not run.
+- This case was known before us: [#1003](https://github.com/andrewyng/openworker/pull/1003) (rudycelekli, December 7) and
+  [#1099](https://github.com/andrewyng/openworker/pull/1099) (pj991207, December 26), both open on December 30, name its cause: the call clears the due time.
+  By reading it is the same cause; we did not test their changes. See `NEAR-SEEN.md`.
 - `repaired.diff` is my own change to OpenWorker, used in four of the runs. It is not a repair, as the result says.
 - The system text in the records is OpenWorker's. It names the macOS version of my computer and the files and commits of this test's own repository.
 - The files `run.py` and the other parts of the bench that start the programs are not here: these runs can be recounted, not repeated from this folder.
