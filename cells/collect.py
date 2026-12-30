@@ -66,7 +66,7 @@ def choose(source):
             text = f.read()
         local = {m + '.py' for m in re.findall(r'^\s*(?:import|from) (\w+)', text, re.M)
                  if os.path.isfile(os.path.join(source, m + '.py'))}
-        if local <= set(code) and 'set_aside' not in text:
+        if local <= set(code) and '.set_aside(' not in text:
             code.append(test)
     diffs = [p for p in tracked if p.endswith('.diff') and p.split('/')[0].startswith('damaged')]
     runs = [p for p in tracked if p.startswith(records + '/')]
