@@ -60,6 +60,14 @@ def choose(source):
             for mod in re.findall(r'^\s*(?:import|from) (\w+)', f.read(), re.M):
                 if mod + '.py' in tracked and mod + '.py' not in code:
                     code.append(mod + '.py')
+    test = 'test_judge.py'
+    if test in tracked:  # published when it runs without the bench: its imports are copied and it asks nothing of my queue
+        with open(os.path.join(source, test), encoding='utf-8') as f:
+            text = f.read()
+        local = {m + '.py' for m in re.findall(r'^\s*(?:import|from) (\w+)', text, re.M)
+                 if os.path.isfile(os.path.join(source, m + '.py'))}
+        if local <= set(code) and 'set_aside' not in text:
+            code.append(test)
     diffs = [p for p in tracked if p.endswith('.diff') and p.split('/')[0].startswith('damaged')]
     runs = [p for p in tracked if p.startswith(records + '/')]
     if not diffs or not runs:
@@ -209,6 +217,10 @@ def main(argv=None):
     print('copied %d files, %.1f MB, into cells/%s (%d left out, %d cut)' % (len(paths), size / 1e6, a.name, len(left), len(cuts)))
     if not os.path.isfile(os.path.join(dest, 'README.md')):
         print('NEXT: write cells/%s/README.md and add the row to cells/README.md (tests/test_cells_folder.py)' % a.name)
+    with open(os.path.join(HERE, '..', 'tests', 'cell_records.py'), encoding='utf-8') as f:
+        if "'cells/%s/judge.py'" % a.name not in f.read():
+            print('NEXT: the tests FAIL until tests/cell_records.py has a good and a bad made-up run for cells/%s/judge.py '
+                  '(GOOD_AND_BAD)' % a.name)
     return 0
 
 

@@ -43,6 +43,13 @@ class Cells(unittest.TestCase):
             self.assertEqual(done.returncode, 0, '%s: %s' % (n, done.stderr[-500:]))
             self.assertTrue(done.stdout.strip(), n)
 
+    def test_published_tests_pass(self):
+        for n in FOLDERS:
+            if os.path.exists(os.path.join(CELLS, n, 'test_judge.py')):
+                done = subprocess.run([sys.executable, '-B', '-m', 'unittest', 'test_judge'], cwd=os.path.join(CELLS, n),
+                                      capture_output=True, text=True)
+                self.assertEqual(done.returncode, 0, '%s: %s' % (n, done.stderr[-1500:]))
+
     def test_no_smoke_records(self):
         for folder, names, _ in os.walk(CELLS):
             self.assertFalse([x for x in names if 'smoke' in x.lower()], folder)

@@ -26,6 +26,8 @@ import types
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cell_records  # noqa: E402  (made-up records for the judges in cells/)
 WORDS = ('PASS|FAIL|INVALID|INCONCLUSIVE|NOT_USABLE|not_usable|not_checkable|unexplained|REFUSED_OK|UNENFORCED|FLAGGED|'
          'ENFORCED|STALLED|SLOW|OBSERVED')
 NAME = re.compile(r'(\w*verdict\w*|(oracle|check|repeat)\w*)\.py$')
@@ -395,6 +397,9 @@ CASES = {
               ('the step starts twice', step_started_twice)],
 }
 
+# the judges of cells/: a good run and a bad one each, with the exact word
+CASES.update({path: [(word, case) for case, word in pair] for path, pair in cell_records.GOOD_AND_BAD.items()})
+
 # kept as they ran: script -> (the cases it fails by design, why, the corrected judge beside it)
 FROZEN = {
     PAIR + 'verdict.py': ({NO_RETRY}, 'hashed in FROZEN.json; "no retry" reads not_usable', PAIR + 'verdict_dec28.py'),
@@ -443,6 +448,15 @@ class Judges(unittest.TestCase):
                 with self.subTest(path=path, case=name):
                     word = case(load(path))
                     (self.assertIn if name in fails else self.assertNotIn)(word, NO_RESULT)  # FROZEN stays true
+
+    def test_cell_judges_say_good_and_bad(self):
+        for path, pair in cell_records.GOOD_AND_BAD.items():
+            for case, word in pair:
+                with self.subTest(path=path, word=word):
+                    self.assertEqual(case(load(path)), word)
+        for path, (case, word) in cell_records.NOT_SAID_BY_THE_WORD.items():
+            with self.subTest(path=path, unsaid=word):
+                self.assertEqual(case(load(path)), word)
 
     def test_frozen_judges_have_a_corrected_one_beside_them(self):
         for path, (fails, why, beside) in FROZEN.items():
