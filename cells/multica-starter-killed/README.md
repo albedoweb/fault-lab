@@ -25,4 +25,5 @@ python3 -B sentence.py records/V1
 
 - The command prints the verdicts and the script's own sentence, which is shorter than the one signed above. It says "trial runs"; the runs were accepted and frozen before they started, so they are counted runs.
 - One start of `handed-3` found Docker not running and started nothing. It was set aside and run again; only the repeat is here.
+- In the `record.json` files I replaced the name of another program on my computer, which the server listed beside the stand-in; `CUTS.txt` names each line. The judge does not read that list.
 - The files `run.py` and the other parts of the bench that start the programs are not here: these runs can be recounted, not repeated from this folder.

@@ -1,0 +1,11 @@
+--- omh-7.0.2/dag_run.py
++++ DAMAGED-BY-US/dag_run.py
+@@ -3426,6 +3426,8 @@
+                     attempt.update(backend=route["backend"], option=option)
+             tasks = [task_for(record, nodes[node_id], omh_home, derived, hand_back=task_budget is None)
+                      for node_id in chunk]
++            if chunk == ["b"]:  # DAMAGED BY US: b goes to two children
++                tasks = tasks + [{**tasks[0], "goal": "Second copy of this step. " + tasks[0]["goal"]}]
+             if option:
+                 tasks = [{**task, "option": option} for task in tasks]
+             named = category or ", ".join(dict.fromkeys(str(nodes[node_id]["category"]) for node_id in chunk))

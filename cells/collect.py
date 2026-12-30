@@ -11,6 +11,10 @@ Anonymity: prereg/check_clean.py over the copy. A finding stops the whole copy a
 After a decision by the owner of the repository:
     --leave-out PATTERN     do not publish these files (they are named in cells/NAME/LEFT-OUT.txt)
     --accept-clock PATTERN  publish these files as they are, although the clock check lists them
+    --cut FILES WORDS WHY   (FILES may be a pattern) in the published copy only, put "[cut before publishing: WHY]" in place of WORDS; every cut
+                            is written into cells/NAME/CUTS.txt (file, line, reason, not the words). The test's own
+                            files are not changed. A later copy of the same test must give every cut and every left-out
+                            file again, or it stops.
     --dest FOLDER           write somewhere else (to try a copy)
 Words that the anonymity check must also find: environment variable CHECK_CLEAN_WORDS. Standard library only.
 """
@@ -117,12 +121,46 @@ def anonymity(folder):
     return bad
 
 
+def cut(stage, paths, cuts):
+    """Apply each (file pattern, words, why) to the staged copy; the lines of CUTS.txt."""
+    lines = []
+    for pattern, words, why in cuts:
+        old, found = words.encode('utf-8'), 0
+        for name in (p for p in paths if fnmatch.fnmatch(p, pattern)):
+            with open(os.path.join(stage, name), 'rb') as f:
+                data = f.read()
+            if not old or old not in data:
+                continue
+            at = [data[:m.start()].count(b'\n') + 1 for m in re.finditer(re.escape(old), data)]
+            with open(os.path.join(stage, name), 'wb') as f:
+                f.write(data.replace(old, ('[cut before publishing: %s]' % why).encode('utf-8')))
+            lines += ['%s line %d: %s' % (name, n, why) for n in at]
+            found += len(at)
+        if not found:
+            sys.exit('STOP: --cut: the words are in no copied file that matches %s' % pattern)
+    return lines
+
+
+def forgotten(dest, cuts, left):
+    """What an earlier copy cut or left out and this call would publish."""
+    def before(name, pattern):
+        path = os.path.join(dest, name)
+        if not os.path.isfile(path):
+            return []
+        with open(path, encoding='utf-8') as f:
+            return re.findall(pattern, f.read(), re.M)
+    out = ['CUTS.txt: ' + p for p in before('CUTS.txt', r'^(.+) line \d+: ') if not any(fnmatch.fnmatch(p, c[0]) for c in cuts)]
+    out += ['LEFT-OUT.txt: ' + p for p in before('LEFT-OUT.txt', r'^([^:\n]+/[^:\n]+)$') if p not in left]
+    return sorted(set(out))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('source')
     ap.add_argument('name')
     ap.add_argument('--leave-out', action='append', default=[])
     ap.add_argument('--accept-clock', action='append', default=[])
+    ap.add_argument('--cut', action='append', default=[], nargs=3, metavar=('FILE', 'WORDS', 'WHY'))
     ap.add_argument('--dest')
     a = ap.parse_args(argv)
     if not re.fullmatch(r'[a-z0-9][a-z0-9.-]*', a.name):
@@ -141,27 +179,34 @@ def main(argv=None):
               if not any(fnmatch.fnmatch(k, x) for x in a.accept_clock)}
     for k, (n, first) in sorted(listed.items()):
         print('CLOCK %s: %d, first: %s' % (k, n, first))
+    dest = os.path.abspath(a.dest or os.path.join(HERE, a.name))
+    lost = forgotten(dest, a.cut, left)
+    if lost:
+        sys.exit('STOP: cut or left out before and not asked for now:\n' + '\n'.join(lost))
     with tempfile.TemporaryDirectory() as tmp:
         stage = os.path.join(tmp, a.name)
         for p in paths:
             os.makedirs(os.path.dirname(os.path.join(stage, p)), exist_ok=True)
             shutil.copyfile(os.path.join(source, p), os.path.join(stage, p))
+        cuts = cut(stage, paths, a.cut)
         dirty = anonymity(stage)
         if listed or dirty:
             print('STOP: nothing written for %s' % a.name)
             return 1
-        dest = os.path.abspath(a.dest or os.path.join(HERE, a.name))
         readme = os.path.join(dest, 'README.md')
         if os.path.isfile(readme):
             shutil.copyfile(readme, os.path.join(stage, 'README.md'))
         if left:
             with open(os.path.join(stage, 'LEFT-OUT.txt'), 'w') as f:
                 f.write('Files of this test that are not published here:\n' + ''.join(p + '\n' for p in left))
+        if cuts:
+            with open(os.path.join(stage, 'CUTS.txt'), 'w', encoding='utf-8') as f:
+                f.write('Words replaced in the published copy of this test:\n' + ''.join(x + '\n' for x in cuts))
         if os.path.isdir(dest):
             shutil.rmtree(dest)
         shutil.copytree(stage, dest)
     size = sum(os.path.getsize(os.path.join(dest, p)) for p in paths)
-    print('copied %d files, %.1f MB, into cells/%s (%d left out)' % (len(paths), size / 1e6, a.name, len(left)))
+    print('copied %d files, %.1f MB, into cells/%s (%d left out, %d cut)' % (len(paths), size / 1e6, a.name, len(left), len(cuts)))
     if not os.path.isfile(os.path.join(dest, 'README.md')):
         print('NEXT: write cells/%s/README.md and add the row to cells/README.md (tests/test_cells_folder.py)' % a.name)
     return 0

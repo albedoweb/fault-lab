@@ -1,6 +1,6 @@
 # fault-lab
 
-Independent fault tests of agent systems: I break them on purpose. Every run behind the results on the site is public and can be repeated, except a few side checks (#344 on Python 3.12 and 3.14, kills of Codex with its default settings). The tests in [`cells/`](cells/README.md) led to no report: their records are public and can be recounted, but not yet repeated from here.
+Independent fault tests of agent systems: I break them on purpose. Every run behind the results on the site is public and can be repeated, except a few side checks (#344 on Python 3.12 and 3.14, kills of Codex with its default settings). The tests in [`cells/`](cells/README.md) are not among these: their records are public and can be recounted, but not yet repeated from here.
 
 **All results: [faults.albedoweb.com](https://faults.albedoweb.com)**
 

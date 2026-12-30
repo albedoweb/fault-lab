@@ -169,7 +169,8 @@ def home(rows):
         '<p class="terms1"><b>Fixed, checked.</b> My own runs pass on a version with the fix.%s</p>' % e(speed),
         '<p class="terms1"><b>How I test.</b> In most tests a scripted worker takes the place of the model, and a checker reads what really happened. '
         'A few runs show that something happens; they are not a rate.</p>',
-        '<p class="terms1"><b>More tests.</b> %s: tests that led to no new report, so the numbers above do not count them. %s.</p>' % (
+        '<p class="terms1"><b>More tests.</b> %s: planned and accepted before the runs, recounted after them. '
+        'The numbers above do not count them. %s.</p>' % (
             e(', '.join(sorted({n for n, _ in cell_tests()}, key=str.lower))), link(build.FILES + 'cells', 'Their results and records')),
         '</section></div>',
         '<section class="blk" id="harnesses" aria-labelledby="h-harnesses">',
@@ -180,7 +181,7 @@ def home(rows):
 
 
 def cell_tests():
-    """(system, folder) of each row of the table in cells/README.md: tests that led to no report, so no count holds them."""
+    """(system, folder) of each row of the table in cells/README.md: tests that the counts of this site do not hold."""
     with open(os.path.join(build.REPO, 'cells', 'README.md'), encoding='utf-8') as f:
         rows = re.findall(r'^\| ([^|]+?) \|.*\]\(([a-z0-9.-]+)/\) \|$', f.read(), re.M)
     return [(re.sub(r',? v?\d.*$', '', name), folder) for name, folder in rows]
@@ -357,7 +358,7 @@ def system_page(s, setup_note, rows):
         n = sum(1 for c in cells if mine(c) and c['g'] == fid)
         if n:
             out.append('<div class="fam"><h3>%s <span>%d</span></h3>%s</div>' % (e(name), n, squares.strip(cells, lambda c, g=fid: mine(c) and c['g'] == g, build.FILES)))
-    more = ['<p class="sub">A further test, which led to no new report and has no square here: %s.</p>' % link(
+    more = ['<p class="sub">A further test, not counted here and without a square: %s.</p>' % link(
         build.FILES + 'cells/' + folder, 'result and records') for name, folder in cell_tests() if name == s['name']]
     out += ['</div>' + partly(own), old_worker({k for k, name in squares.SYSTEM_NAME.items() if name == s['name']}), tests_table(s, rows)] + more + ['</section>', '<section class="part"><h2>Findings</h2>']
     found = [r for r in rows if r['system'] == s['name']]

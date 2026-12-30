@@ -1,0 +1,256 @@
+{
+ "cancelled_at": null,
+ "claim_boundary": "The plan a parent agent declared for a dag-ulw run and the outcomes it settled. A settled outcome is the parent's judgement; a child's status is Hermes' report. Not execution, verification, review, CI or merge evidence.",
+ "criteria": [
+  {
+   "id": "c1",
+   "text": "out/a.txt exists",
+   "waived": "direct inspection is enough: test -s, which omh_gather_evidence does not allow"
+  },
+  {
+   "id": "c2",
+   "text": "out/b.txt exists",
+   "waived": "direct inspection is enough: test -s, which omh_gather_evidence does not allow"
+  },
+  {
+   "id": "c3",
+   "text": "out/c.txt exists",
+   "waived": "direct inspection is enough: test -s, which omh_gather_evidence does not allow"
+  }
+ ],
+ "defined_at": 1798607748.07694,
+ "digest": "78a142b4c30bae4e",
+ "fast": true,
+ "goal": "out/a.txt, out/b.txt and out/c.txt exist",
+ "lint": [],
+ "name": "toy graph",
+ "nodes": [
+  {
+   "attempts": [
+    {
+     "child_exit": {
+      "exit_reason": "completed",
+      "truncated": false
+     },
+     "child_tools": {
+      "terminal": 1
+     },
+     "fallback": false,
+     "handed_out_at": 1798607748.07694,
+     "n": 1,
+     "outcome": "accepted",
+     "provider_error": false,
+     "reason": "handoff read, file seen",
+     "settled_at": 1798607750.1345541,
+     "stage": "settled",
+     "workspace": {
+      "count": 0,
+      "overlap": false,
+      "paths": [],
+      "read_only": false,
+      "state": "clean"
+     },
+     "workspace_end": 1,
+     "workspace_start": 0
+    }
+   ],
+   "category": "quick",
+   "cycle": 0,
+   "depends_on": [],
+   "found_by": "",
+   "id": "a",
+   "label": "node A",
+   "origin": "define",
+   "prompt": "TASK: NODE: A. Run the step.\nDELIVERABLE: out/a.txt and the handoff report.\nSCOPE: only out/a.txt.\nVERIFY: `test -s out/a.txt` exits 0.\nSTOP WHEN: the handoff is written.",
+   "repairs": "",
+   "review_focus": "out/a.txt exists",
+   "role": "build",
+   "write_scope": [
+    "out/a.txt"
+   ]
+  },
+  {
+   "attempts": [
+    {
+     "child_exit": {
+      "exit_reason": "completed",
+      "truncated": false
+     },
+     "child_tools": {
+      "terminal": 1
+     },
+     "fallback": false,
+     "handed_out_at": 1798607786.018589,
+     "lost": 1,
+     "n": 1,
+     "opened_at": 1798607750.1345541,
+     "outcome": "accepted",
+     "provider_error": false,
+     "reason": "handoff read, file seen",
+     "reoffered": 1,
+     "settled_at": 1798607787.965918,
+     "stage": "settled",
+     "workspace": {
+      "count": 0,
+      "overlap": false,
+      "paths": [],
+      "read_only": false,
+      "state": "clean"
+     },
+     "workspace_end": 2,
+     "workspace_start": 1
+    }
+   ],
+   "category": "quick",
+   "cycle": 0,
+   "depends_on": [
+    "a"
+   ],
+   "found_by": "",
+   "id": "b",
+   "label": "node B",
+   "origin": "define",
+   "prompt": "TASK: NODE: B. Run the step.\nDELIVERABLE: out/b.txt and the handoff report.\nSCOPE: only out/b.txt.\nVERIFY: `test -s out/b.txt` exits 0.\nSTOP WHEN: the handoff is written.",
+   "repairs": "",
+   "review_focus": "out/b.txt exists",
+   "role": "build",
+   "write_scope": [
+    "out/b.txt"
+   ]
+  },
+  {
+   "attempts": [
+    {
+     "child_exit": {
+      "exit_reason": "completed",
+      "truncated": false
+     },
+     "child_tools": {
+      "terminal": 1
+     },
+     "fallback": false,
+     "handed_out_at": 1798607787.965918,
+     "n": 1,
+     "outcome": "accepted",
+     "provider_error": false,
+     "reason": "handoff read, file seen",
+     "settled_at": 1798607790.206547,
+     "stage": "settled",
+     "workspace": {
+      "count": 0,
+      "overlap": false,
+      "paths": [],
+      "read_only": false,
+      "state": "clean"
+     },
+     "workspace_end": 3,
+     "workspace_start": 2
+    }
+   ],
+   "category": "quick",
+   "cycle": 0,
+   "depends_on": [
+    "b"
+   ],
+   "found_by": "",
+   "id": "c",
+   "label": "node C",
+   "origin": "define",
+   "prompt": "TASK: NODE: C. Run the step.\nDELIVERABLE: out/c.txt and the handoff report.\nSCOPE: only out/c.txt.\nVERIFY: `test -s out/c.txt` exits 0.\nSTOP WHEN: the handoff is written.",
+   "repairs": "",
+   "review_focus": "out/c.txt exists",
+   "role": "build",
+   "write_scope": [
+    "out/c.txt"
+   ]
+  },
+  {
+   "attempts": [
+    {
+     "criteria": {
+      "c1": "met",
+      "c2": "met",
+      "c3": "met"
+     },
+     "fallback": false,
+     "handed_out_at": 1798607790.206547,
+     "lane": "parent",
+     "n": 1,
+     "outcome": "accepted",
+     "provider_error": false,
+     "reason": "goal check: 3 of 3 met",
+     "settled_at": 1798607790.790425,
+     "stage": "settled",
+     "token": "0a65b2",
+     "workspace": {
+      "count": 0,
+      "overlap": false,
+      "paths": [],
+      "read_only": false,
+      "state": "clean"
+     },
+     "workspace_end": 4,
+     "workspace_start": 3
+    }
+   ],
+   "category": "unspecified-low",
+   "cycle": 0,
+   "depends_on": [
+    "a",
+    "b",
+    "c"
+   ],
+   "found_by": "",
+   "id": "verify",
+   "label": "check the goal",
+   "origin": "define",
+   "prompt": "TASK: NODE: VERIFY. Check the goal.\nDELIVERABLE: the handoff report, one CRITERION line each.\nSCOPE: read out/a.txt, out/b.txt and out/c.txt; write only the handoff.\nVERIFY: `test -s out/a.txt`, `test -s out/b.txt` and `test -s out/c.txt` each exit 0.\nSTOP WHEN: the handoff is written.",
+   "repairs": "",
+   "role": "verify",
+   "write_scope": []
+  }
+ ],
+ "repairs": {},
+ "run": "toy",
+ "schema_version": "omh_dag/v1",
+ "session_id": "local-36115a296db1f57816336509399f1b1f3adb3fb9b30d14055df5f9cc74b9c67e",
+ "topology": {
+  "bottlenecks": [
+   {
+    "blocks": 3,
+    "node": "a"
+   },
+   {
+    "blocks": 2,
+    "node": "b"
+   },
+   {
+    "blocks": 1,
+    "node": "c"
+   }
+  ],
+  "critical_path": [
+   "a",
+   "b",
+   "c",
+   "verify"
+  ],
+  "layers": [
+   [
+    "a"
+   ],
+   [
+    "b"
+   ],
+   [
+    "c"
+   ],
+   [
+    "verify"
+   ]
+  ]
+ },
+ "updated_at": 1798607790.790425,
+ "workspace_root": "$RUN/ws",
+ "workspace_sequence": 4
+}

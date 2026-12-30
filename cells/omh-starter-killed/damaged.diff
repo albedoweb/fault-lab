@@ -1,0 +1,28 @@
+--- omh-7.0.2/tools/dag_tool.py
++++ DAMAGED-BY-US/tools/dag_tool.py
+@@ -968,7 +968,7 @@
+     gone: list[int] = []
+     for index, child in enumerate(children):
+         host = child.get("host")
+-        if "stop" in child or host is None:
++        if host is None:  # DAMAGED BY US: a child that had returned is judged by its process too
+             continue
+         key = (host["pid"], host["started"], host["machine"])
+         if key not in alive:
+@@ -998,6 +998,7 @@
+         child["waiting_resume"] = promise
+         children[index] = child
+     for index in gone:
++        children[index].pop("stop", None)  # DAMAGED BY US: its return is forgotten
+         if "waiting_resume" not in children[index]:
+             children[index]["lost"] = True
+     return _with_background_exits(hermes_home, children)
+@@ -1409,7 +1410,7 @@
+         if since <= 0 or attempt.get("lane") in ("parent", "fanout"):
+             continue
+         path = dag_run.handoff_path(omh_home, record["session_id"], record["run"], node["id"])
+-        if _current_report(omh_home, path, since):
++        if False and _current_report(omh_home, path, since):  # DAMAGED BY US
+             info["lost_handoff"] = str(path)
+     return derived
+ 
