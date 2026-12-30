@@ -18,6 +18,11 @@ A cell is one failure on one system. Each folder here is one finished test of a 
 A few runs show that something happens. They are not a rate, and a row does not rank a system: the tests differ.
 "The old worker was gone" or "refused" speaks only of the runs and the setting named in the folder.
 
+The word a judge prints ("held", "seen") answers one narrow question, not the whole row. For CrewAI and LangGraph it has
+no bad form: whether a finished step ran again stands in a field of its own. For Multica it says "held" also when a card
+that was already done is worked again; for oh-my-hermes also when unreported work is done twice; for Hermes the late
+write of the old worker is not in the word. The table above says these things.
+
 In a folder: the plan, the outside review, the result, the code of the judge, the diffs of the copies that I broke on
 purpose (to prove that the judge sees the failure), and the records of the counted runs. Trials are not here. The part of
 my bench that starts the programs is not here either, so these runs can be recounted but not repeated from these files.
