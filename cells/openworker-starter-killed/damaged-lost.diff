@@ -1,0 +1,12 @@
+--- a/coworker/automation/scheduler.py
++++ b/coworker/automation/scheduler.py
+@@ -84,6 +84,9 @@
+             # already clear — the task runs twice.
+             if not self._claim(task.id):
+                 continue
++            taken = self.store.get(task.id)
++            taken.run_count += 1
++            self.store.save(taken)
+             spawned = asyncio.create_task(self._run_claimed(task, trigger=trigger))
+             self._spawned.add(spawned)
+             spawned.add_done_callback(self._spawned.discard)

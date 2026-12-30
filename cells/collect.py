@@ -2,9 +2,11 @@
 """collect.py SOURCE_FOLDER NAME: copy one finished test of a cell into cells/NAME, byte for byte.
 
 SOURCE_FOLDER is the test's own git repository. Copied, and only files that git tracks there: the plan, the outside
-review, the result, the judge and sentence code, the diffs of the copies broken on purpose and the counted records
+review, the result, the judge and sentence code, the diffs of the changed copies and the counted records
 (records/, or the newest records-N/ with PLAN-N.md, REVIEW-N.md and RESULT-N.md). Untracked files are never opened, and
-nothing from a folder with "smoke" in its name is read. README.md in cells/NAME is written by a person and is kept.
+nothing from a folder with "smoke" in its name is read.
+A test with records-counted/ is a counted repeat beside older trials: PLAN.md, PLAN-COUNTED.md, REVIEW.md,
+RESULT-COUNTED.md and records-counted/ are copied; the older records, RESULT.md and *first-try* diffs are not. README.md in cells/NAME is written by a person and is kept.
 
 Before anything is written, two checks. Clock: a time that is not UTC, or a time in a text with no word on its zone.
 Anonymity: prereg/check_clean.py over the copy. A finding stops the whole copy and is listed; no file is ever edited.
@@ -50,7 +52,11 @@ def choose(source):
     numbers = [int(m.group(1)) for p in tracked for m in [re.match(r'records-(\d+)/', p)] if m]
     suffix = '-%d' % max(numbers) if numbers else ''
     records = 'records' + suffix
-    need = ['PLAN%s.md' % suffix, 'REVIEW%s.md' % suffix, 'RESULT%s.md' % suffix, 'judge.py']
+    need = ['PLAN%s.md' % suffix, 'REVIEW%s.md' % suffix, 'RESULT%s.md' % suffix]
+    if any(p.startswith('records-counted/') for p in tracked):
+        records = 'records-counted'
+        need = ['PLAN-COUNTED.md', 'REVIEW.md', 'RESULT-COUNTED.md', 'PLAN.md']
+    need.append('judge.py')
     missing = [n for n in need if n not in tracked]
     if missing:
         sys.exit('STOP: not tracked in the test: %s' % ', '.join(missing))
@@ -68,11 +74,12 @@ def choose(source):
                  if os.path.isfile(os.path.join(source, m + '.py'))}
         if local <= set(code) and '.set_aside(' not in text:
             code.append(test)
-    diffs = [p for p in tracked if p.endswith('.diff') and p.split('/')[0].startswith('damaged')]
+    diffs = [p for p in tracked if p.endswith('.diff') and p.split('/')[0].startswith(('damaged', 'repaired'))
+             and 'first-try' not in p]
     runs = [p for p in tracked if p.startswith(records + '/')]
     if not diffs or not runs:
         sys.exit('STOP: no diff of a broken copy, or no records')
-    return need[:3] + code + diffs + runs, records
+    return [p for p in need if p != 'judge.py'] + code + diffs + runs, records
 
 
 def clock(source, paths, records):

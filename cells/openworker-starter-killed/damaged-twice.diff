@@ -1,0 +1,12 @@
+--- a/coworker/automation/scheduler.py
++++ b/coworker/automation/scheduler.py
+@@ -85,6 +85,9 @@
+             if not self._claim(task.id):
+                 continue
+             spawned = asyncio.create_task(self._run_claimed(task, trigger=trigger))
++            if trigger == "catchup":
++                second = asyncio.create_task(self._run_claimed(task, trigger=trigger))
++                self._spawned.add(second)
+             self._spawned.add(spawned)
+             spawned.add_done_callback(self._spawned.discard)
+         if self.extra_tick is not None:

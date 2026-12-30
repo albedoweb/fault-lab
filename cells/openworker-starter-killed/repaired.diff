@@ -1,0 +1,39 @@
+--- a/coworker/server/manager.py
++++ b/coworker/server/manager.py
+@@ -6928,9 +6928,9 @@
+         )
+ 
+     async def _run_scheduled_task(self, task, trigger: str) -> TaskRun:
+-        run = TaskRun(
+-            task_id=task.id, trigger=trigger
+-        )  # __post_init__ sets run.session_id
++        cut = next((r for r in self.task_store.runs(task.id) if r.status == "running"), None)
++        record = self.session_store.load(cut.session_id) if cut else None
++        run = cut if record else TaskRun(task_id=task.id, trigger=trigger)
+         self.task_store.add_run(run)  # mark "running"
+         # UX-026: tell every open app window a SCHEDULED run just started (the 5s
+         # top-right toast). Manual runs never come through here — the user is
+@@ -6952,6 +6952,12 @@
+         # own session id, then saves the transcript. The user can reopen that session and ask a
+         # follow-up — the scheduled agent is no longer fire-and-forget.
+         engine = self._build_task_engine(task, session_id=run.session_id)
++        if record:
++            engine.messages[:] = record.messages
++            done = {m.get("tool_call_id") for m in engine.messages if m.get("role") == "tool"}
++            for c in [c for m in list(engine.messages) for c in (m.get("tool_calls") or []) if c.get("id") not in done]:
++                engine.messages.append({"role": "tool", "tool_call_id": c["id"],
++                                        "content": "cut off by a restart of the server; not run again"})
+         # Register the live engine up-front: a parked approval persists the session
+         # mid-run (durable suspend), and resolving from the Inbox must find this engine.
+         self._engines[run.session_id] = engine
+@@ -6965,8 +6971,8 @@
+             f"{task.instructions}"
+         )
+         try:
+-            async for _event in engine.run(opening):
+-                pass
++            async for _event in engine.run("Go on with the task where it stopped." if record else opening):
++                self.save(run.session_id, engine)
+             run.result_text = _last_assistant_text(engine.messages)
+             run.artifacts = _recent_files(task.workspace, since=run.started_at)
+             run.status = "ok"

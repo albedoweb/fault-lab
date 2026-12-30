@@ -51,7 +51,7 @@ def judges(root):
     return sorted(found)
 
 
-SHARED = ('verdict', 'verdict2', 'table', 'scenarios', 'build')  # names that two folders use
+SHARED = ('verdict', 'verdict2', 'table', 'scenarios', 'build', 'judge')  # names that two folders use
 
 
 def load(path):

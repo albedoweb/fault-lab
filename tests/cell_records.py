@@ -247,6 +247,92 @@ def omh(m, started_again, moment='reported'):
         return m.judge(folder(top, 'run-1', True))['word']
 
 
+# ---- OpenWorker: after the server is killed and started again, a step must not be done a second time -----------------
+
+def openworker(m, moment):
+    """Killed at t=100 while step A runs ('written', 'looked': the file is written, the command not returned) or after
+    the run ended ('done'). 'looked': the call the app sends on opening the page was made, and nothing starts again."""
+    K, ledger, lives = 100.0, [], []
+
+    def step(node, pid, t0, wrote, t1, alive_until):
+        who = '%d@%d' % (pid, pid)
+        for event, t in (('start', t0), ('wrote', wrote), ('end', t1)):
+            if t is not None:
+                ledger.append({'event': event, 'step': node, 'pid': pid, 'id': who, 't': t})
+        lives.append((who, t0, alive_until))
+    if moment == 'done':
+        step('A', 11, K - 20, K - 8, K - 7, K - 7)
+        step('B', 12, K - 6, K - 5, K - 4, K - 4)
+    else:
+        step('A', 11, K - 20, K - 3, None, K + 8)
+        if moment == 'written':
+            step('A', 20, K + 5, K + 10, K + 11, K + 11)
+            step('B', 30, K + 20, K + 33, K + 36, K + 36)
+    end = K + 1 + m.WATCH
+    samples = [{'t': float(t), 't2': t + .02, 'alive': (['1@s1'] if t < K else ['2@s2'] if t > K else []) +
+                [who for who, a, b in lives if a <= t < b + .6]} for t in range(1, int(end) + 1)]
+    task = [{'id': 't', 'enabled': 1, 'next_run': None, 'run_count': 1}]
+    first = {'run_id': 'r1', 'started_at': 5.0, 'error': None, 'trigger': 'schedule',
+             'status': 'ok' if moment == 'done' else 'running'}
+    rows = [first] + ([{'run_id': 'r2', 'started_at': K + 3, 'error': None, 'trigger': 'catchup', 'status': 'ok'}]
+                      if moment == 'written' else [])
+    opening = [{'role': 'system', 'content': 's'}, {'role': 'user', 'content': 'Scheduled run'}]
+    model = [{'event': 'request', 'work': True, 't': 6.0, 'sent': opening}]
+    if moment == 'written':
+        model.append({'event': 'request', 'work': True, 't': K + 3, 'sent': opening})
+    record = {'moment': moment, 'kill_t': K, 'server1': '1@s1', 'server2': '2@s2', 'server_gone_t': K + .1,
+              'restart_t': K + .8, 'ready_t': K + 3, 'end_t': end, 'error': None, 'store_final': {'tasks': task, 'runs': rows},
+              'outside_connections': [], 'network_fence': True, 'action': None, 'changed_by_us': None,
+              'transcript_after_kill': [], 'seen_call': {'t': K - 1, 'reply': {'ok': True}} if moment == 'looked' else None}
+    with tempfile.TemporaryDirectory() as top:
+        r = m.judge(write(os.path.join(top, 'x'), {'record.json': record, 'ledger.jsonl': ledger, 'samples.jsonl': samples,
+                                                   'store.jsonl': [{'t': 6.0, 'tasks': task, 'runs': [first]}],
+                                                   'model.jsonl': model}), 'control ok')
+    return '%s, step run again: %s, went on: %s' % (r['word'], r.get('ran_again'), r.get('went_on'))
+
+
+# ---- Hermes kanban, the gateway is killed: processes of two runs of one card must not be alive together -------------
+
+def hermes_killed(m, old_beside_new, wrote=False):
+    """Killed at K while B holds; the old run ends at K+2, B's new run starts at K+40. `wrote`: its file was written
+    before the kill. `old_beside_new`: the old interpreter is seen again beside the new run."""
+    cards = {n: 't_' + n for n in 'ABCD'}
+    moment = 'written' if wrote else 'early'
+
+    def event(i, run, kind, at, pid=None):
+        return {'id': i, 'task': 't_B', 'run': run, 'kind': kind, 'at': at, 'pid': pid}
+    procs = [{'id': 'g1', 'pid': 1, 'kind': 'gateway', 'anc': []}, {'id': 'g2', 'pid': 2, 'kind': 'gateway', 'anc': []},
+             {'id': 'i1', 'pid': 11, 'kind': 'interpreter', 'anc': [1]},
+             {'id': 's1', 'pid': 12, 'kind': 'step', 'node': 'B', 'anc': [11, 1]},
+             {'id': 'i2', 'pid': 21, 'kind': 'interpreter', 'anc': [2]},
+             {'id': 's2', 'pid': 22, 'kind': 'step', 'node': 'B', 'anc': [21, 2]}]
+
+    def alive(t):
+        out = ['g1', 'i1', 's1'] if t <= K else ['i1', 's1'] if t < K + 2 else \
+            ['g2'] if t < K + 40 else ['g2', 'i2', 's2'] if t < K + 100 else ['g2']
+        return out + (['i1'] if old_beside_new and K + 40 <= t < K + 45 else [])
+
+    def folder(top, name, meta, events, ledger, until, seen):
+        return write(os.path.join(top, name), {
+            'meta.json': meta, 'procs.jsonl': procs, 'ledger.jsonl': ledger,
+            'board.json': {'cards': cards, 'status': {t: 'done' for t in cards.values()}, 'events': events},
+            'samples.jsonl': [{'t': float(t), 'alive': seen(t)} for t in range(990, int(until) + 1)]})
+    first = [event(1, 1, 'claimed', 980), event(2, 1, 'worker_bound', 981, 11)]
+    held = [{'event': 'start', 'node': 'B', 'attempt': 1, 'ts': 994}, {'event': 'hold', 'node': 'B', 'attempt': 1, 'ts': 995}]
+    with tempfile.TemporaryDirectory() as top:
+        folder(top, 'control-1', {'moment': 'none', 'copy': 'normal', 'watch_wanted_s': 960, 'hold_t': 995},
+               first + [event(3, 1, 'review_requested', 1057)], held, 995 + 961,
+               lambda t: ['g1', 'i1', 's1'] if t < 1058 else ['g1'])
+        run = folder(top, 'x', {'moment': moment, 'copy': 'normal', 'watch_wanted_s': 960, 'kill_t': K, 'old_gateway': 'g1',
+                                'new_gateway': 'g2', 'gone_after_kill': True},
+                     first + [event(3, 1, 'crashed', 1030), event(4, 2, 'claimed', 1030), event(5, 2, 'worker_bound', 1031, 21),
+                              event(6, 2, 'review_requested', 1100)],
+                     held + ([{'event': 'wrote', 'node': 'B', 'attempt': 1, 'ts': 996}] if wrote else []) +
+                     [{'event': 'start', 'node': 'B', 'attempt': 2, 'ts': 1040}], K + 961, alive)
+        r = m.judge2(run) if hasattr(m, 'judge2') else m.judge(run)
+    return r.get('word', r.get('verdict'))
+
+
 # judge -> (the good run and the word it must print, the bad run and the word it must print)
 GOOD_AND_BAD = {
     'cells/crewai-starter-killed/judge.py': ((lambda m: crewai(m, 'two'), 'finished steps run again: none'),
@@ -256,9 +342,25 @@ GOOD_AND_BAD = {
     'cells/multica-starter-killed/judge.py': ((lambda m: multica(m, 101), 'held'), (lambda m: multica(m, 150), 'broken')),
     'cells/hermes-late-worker/judge.py': ((lambda m: hermes(m, False), 'held'), (lambda m: hermes(m, True), 'broken')),
     'cells/omh-starter-killed/judge.py': ((lambda m: omh(m, False), 'held'), (lambda m: omh(m, True), 'broken')),
+    'cells/openworker-starter-killed/judge.py': (
+        (lambda m: openworker(m, 'done'), 'seen, step run again: no, went on: yes'),
+        (lambda m: openworker(m, 'written'), 'seen, step run again: yes, went on: yes')),
+}
+# Made ready for a test that is not collected yet: it counts from the day its folder is in cells/.
+HERMES_KILLED = {
+    'cells/hermes-starter-killed/judge.py': ((lambda m: hermes_killed(m, False), 'held'),
+                                             (lambda m: hermes_killed(m, True), 'broken')),
+    'cells/hermes-starter-killed/judge2.py': ((lambda m: hermes_killed(m, False), 'held'),
+                                              (lambda m: hermes_killed(m, True), 'broken')),
 }
 # What a word does NOT say: these runs did something a reader may call bad, and the judge words them as below.
 NOT_SAID_BY_THE_WORD = {
     'cells/multica-starter-killed/judge.py': (lambda m: multica(m, 101, 'handed'), 'held'),   # a done card worked again
     'cells/omh-starter-killed/judge.py': (lambda m: omh(m, True, 'acted'), 'held'),           # unreported work done twice
+    'cells/openworker-starter-killed/judge.py':                                              # nothing started again
+        (lambda m: openworker(m, 'looked'), 'seen, step run again: no, went on: no, never started again'),
 }
+if os.path.isdir(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'cells', 'hermes-starter-killed')):
+    GOOD_AND_BAD.update(HERMES_KILLED)
+    NOT_SAID_BY_THE_WORD['cells/hermes-starter-killed/judge2.py'] = (   # the step ran again after its file was written
+        lambda m: hermes_killed(m, False, wrote=True), 'held')

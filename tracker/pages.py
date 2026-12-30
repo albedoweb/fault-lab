@@ -358,8 +358,10 @@ def system_page(s, setup_note, rows):
         n = sum(1 for c in cells if mine(c) and c['g'] == fid)
         if n:
             out.append('<div class="fam"><h3>%s <span>%d</span></h3>%s</div>' % (e(name), n, squares.strip(cells, lambda c, g=fid: mine(c) and c['g'] == g, build.FILES)))
-    more = ['<p class="sub">A further test, not counted here and without a square: %s.</p>' % link(
-        build.FILES + 'cells/' + folder, 'result and records') for name, folder in cell_tests() if name == s['name']]
+    folders = [folder for name, folder in cell_tests() if name == s['name']]
+    links = [link(build.FILES + 'cells/' + f, 'result and records' + (' (%s)' % f if len(folders) > 1 else '')) for f in folders]
+    head = 'A further test, not counted here and without a square' if len(links) == 1 else 'Further tests, not counted here and without squares'
+    more = ['<p class="sub">%s: %s.</p>' % (head, '; '.join(links))] if links else []
     out += ['</div>' + partly(own), old_worker({k for k, name in squares.SYSTEM_NAME.items() if name == s['name']}), tests_table(s, rows)] + more + ['</section>', '<section class="part"><h2>Findings</h2>']
     found = [r for r in rows if r['system'] == s['name']]
     note = withdrawn_note(s['name'], 'none')
