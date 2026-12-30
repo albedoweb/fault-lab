@@ -5,7 +5,7 @@ A cell is one failure on one system. Each folder here is one finished test of a 
 1. **Planned**: what is broken, what is counted and what may be said, written down first.
 2. **Accepted** by somebody who did not design it (another AI agent), often after refusals.
 3. **Frozen**, and only then **run**.
-4. **Recounted** from the records by a third reader, who says what the sentence may be.
+4. **Recounted** from the records by a third reader (an AI agent too), who says what the sentence may be.
 
 | System and version | The failure | Counted runs, controls and broken copies included | What was seen | Folder |
 |---|---|---|---|---|
